@@ -1,0 +1,37 @@
+{
+  "name": "@hopeful117/reasoning-router",
+  "version": "0.1.0",
+  "description": "Adaptive reasoning effort routing for AI coding agents, starting with OpenCode.",
+  "license": "MIT",
+  "author": "Hopeful117",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Hopeful117/reasoning-router.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Hopeful117/reasoning-router/issues"
+  },
+  "homepage": "https://github.com/Hopeful117/reasoning-router#readme",
+  "keywords": [
+    "opencode",
+    "ai-agents",
+    "reasoning",
+    "llm",
+    "typescript",
+    "token-optimization",
+    "developer-tools",
+    "coding-agents",
+    "claude-code"
+  ],
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "devDependencies": {
+    "@opencode/plugin": "2.4.0",
+    "@types/node": "26.6.11",
+    "typescript": "5.9.3"
+  }
+}
