@@ -27,7 +27,7 @@
   "scripts": {
     "build": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test tests/*.test.ts"
+    "test": "node --experimental-strip-types --test tests/*.test.ts tests/core/*.test.ts"
   },
   "devDependencies": {
     "@opencode/plugin": "2.4.0",

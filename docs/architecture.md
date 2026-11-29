@@ -4,11 +4,12 @@
 
 The initial design separates policy from platform-specific request handling:
 
-- **Core policy (planned):** deterministic classification, capability-aware mapping, and conservative fallback. It should not depend on OpenCode SDK types.
+- **Core classification (implemented; Story 0002):** a pure provider-independent classifier with six reasoning levels and a separate discriminated uncertain result. It does not depend on OpenCode SDK types.
+- **Provider policy/mapping (deferred):** capability-aware translation of a classified level to an effort; uncertain results preserve the original effort. This is not part of Story 0002.
 - **OpenCode adapter:** a fixed-effort PoC exists for OpenAI GPT-6 Luna; the general adapter behavior remains future work.
 - **Observability:** the PoC's temporary local lifecycle diagnostics were removed after owner-led validation; production observability remains future work.
 
-There is no platform-neutral classification core yet. The fixed PoC is not a verified serialized-provider integration.
+The platform-neutral core in `src/core/classification.ts` applies a bounded bilingual rule tree, including bounded negation handling and ASCII/typographic quote boundaries, and does not perform provider mapping. Its lexical rules are intentionally compact heuristics, not a calibrated model; ambiguous or unsupported evidence can remain uncertain. Per-user-turn reuse is a product objective but is deferred from classifier acceptance: the pinned host exposes a turn message ID at `session.prompt`, while `session.context` is per model call; metadata can cross the hooks but is persisted with the session message. A volatile cache would need separate lifecycle and eviction design. The fixed PoC is not a verified serialized-provider integration.
 
 ```mermaid
 flowchart TB
@@ -26,6 +27,7 @@ flowchart TB
 - The selected provider and model remain unchanged.
 - No global model configuration is changed for an individual request.
 - A decision is scoped to the correct session and user turn; no cross-session mutable singleton state.
+- An `uncertain` classifier result is not a reasoning level; future routing preserves the original selected effort.
 - Classification and capability failures preserve the original request.
 - Primary agent-loop work and auxiliary requests (compaction, title, transient generation) are handled deliberately rather than conflated.
 - Tool continuations should remain consistent with their originating turn, subject to proof against the actual host lifecycle.
