@@ -6,8 +6,8 @@ Phases express direction, not a promise or schedule. Each implementation phase r
 |---|---|---|
 | 0 — Feasibility investigation | Completed; CONDITIONAL GO | Preliminary investigation reported native hook feasibility with important unresolved questions. The original report could not be recovered for this repository; see [feasibility note](feasibility/README.md). |
 | 1 — Project bootstrap | Current | Establish the public repository, governance baseline, documentation, and validation workflow. |
-| 2 — Native reasoning override proof of concept | Proposed | Inspect the relevant host source and prove request-option serialization while preserving selected model/provider. No paid inference or host configuration changes without separate authorization. |
-| 3 — Reasoning Router Core | Future | Consider deterministic classification, routing policy, capability-aware effort selection, and safe fallback. |
+| 2 — Native reasoning override proof of concept | PARTIAL PASS — ACCEPTED | Owner-led diagnostics confirmed the OpenAI-direct GPT-6 Luna `session.context` hook and `medium` → `high` request-option mutation. Serialization, provider acceptance, actual reasoning behavior, and full Code Mode runtime compatibility remain outstanding. |
+| 3 — Reasoning classification engine ([Story 0002 proposal](stories/0002-deterministic-reasoning-classification-engine.md)) | Gate 1 proposal | Propose a deterministic, provider-independent estimate of incoming-request reasoning requirements. No implementation is approved yet. |
 | 4 — OpenCode V1 | Future | Consider AUTO/MANUAL modes, session isolation, minimal observability, and installation guidance. |
 | 5 — Real-world calibration | Future | Evaluate quality, latency, token consumption, and engineering outcomes using an agreed method. |
 | 6 — Future extensions | Exploratory | Potential Claude Code support, richer classification, adaptive escalation, or native UI. No commitment. |

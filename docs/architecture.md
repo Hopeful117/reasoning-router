@@ -5,10 +5,10 @@
 The initial design separates policy from platform-specific request handling:
 
 - **Core policy (planned):** deterministic classification, capability-aware mapping, and conservative fallback. It should not depend on OpenCode SDK types.
-- **OpenCode adapter (planned):** translates OpenCode prompt/session context and model capability metadata into core inputs, then applies an eligible decision to request-scoped options.
-- **Observability (planned):** report the router's requested effort without claiming provider acceptance.
+- **OpenCode adapter:** a fixed-effort PoC exists for OpenAI GPT-6 Luna; the general adapter behavior remains future work.
+- **Observability:** the PoC's temporary local lifecycle diagnostics were removed after owner-led validation; production observability remains future work.
 
-No runtime modules are implemented yet. This document describes boundaries, not a verified host integration.
+There is no platform-neutral classification core yet. The fixed PoC is not a verified serialized-provider integration.
 
 ```mermaid
 flowchart TB
@@ -32,7 +32,7 @@ flowchart TB
 
 ## Open questions
 
-The Phase 2 proof of concept must resolve host/SDK compatibility, option precedence, provider serialization, manual variant detection, Code Mode continuation behavior, and plugin coexistence. The preliminary investigation is not runtime validation. See [the report availability note](feasibility/README.md) and [Story 0001 proposal](stories/0001-opencode-native-reasoning-override-poc.md).
+The fixed PoC targets the OpenAI-direct GPT-6 Luna record (`openai` / `gpt-6-luna`) using the primary `session.context` hook. Owner-led diagnostics confirmed hook entry and mutation of request-scoped `reasoningEffort` from `medium` to `high`. Serialized provider output and provider acceptance remain unverified. See [Story 0001](stories/0001-opencode-native-reasoning-override-poc.md) for evidence boundaries and limitations, and [the report availability note](feasibility/README.md).
 
 ## Cross-platform evolution
 
