@@ -11,6 +11,10 @@ export const hookContract: Parameters<typeof Plugin.define>[0]["setup"] = async 
   await ctx.session.hook("context", (request) => {
     void request.sessionID
     void request.model.providerID
+    const message = request.messages[0]
+    void message?.id
+    void message?.role
+    void message?.content
     request.options.temperature = 0.2
   })
 }

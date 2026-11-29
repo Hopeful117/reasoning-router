@@ -1,66 +1,219 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import plugin, {
-  applyReasoningOverride,
-  OVERRIDE_EFFORT,
-  SUPPORTED_EFFORTS,
+import plugin, * as adapter from "../src/adapters/opencode/reasoning-override.ts"
+import {
+  routeRequest,
   TARGET_MODEL_ID,
   TARGET_PROVIDER_ID,
 } from "../src/adapters/opencode/reasoning-override.ts"
+import { classify, type ReasoningLevel } from "../src/core/classification.ts"
+import {
+  CAPABILITY_ROUTE,
+  decideRouting,
+  LEVEL_TO_EFFORT,
+} from "../src/core/routing-policy.ts"
 
-const selectedModel = { providerID: TARGET_PROVIDER_ID, id: TARGET_MODEL_ID }
+const levelRequests: Record<ReasoningLevel, string> = {
+  TRIVIAL: "Hello",
+  SIMPLE: "What is the capital of France?",
+  STANDARD: "Explain closures in JavaScript.",
+  COMPLEX: "Debug this parser failure and explain why it occurs.",
+  ADVANCED: "Audit authentication security and authorization boundaries.",
+  EXPERT: "Formally prove the invariant across distributed services under retries.",
+}
 
-test("overrides an eligible model and preserves identity and unrelated options", () => {
-  const options = { reasoningEffort: "medium", temperature: 0.25, custom: { keep: true } }
-  const model = { ...selectedModel }
+function request(
+  text: string,
+  options: Record<string, unknown> = { reasoningEffort: "medium", temperature: 0.25 },
+  messages?: unknown[],
+) {
+  return {
+    model: { providerID: TARGET_PROVIDER_ID, id: TARGET_MODEL_ID, variant: "medium" },
+    options,
+    messages: messages ?? [{
+      id: "source-supported-user-message-id",
+      role: "user",
+      content: [{ type: "text", text }],
+    }],
+  }
+}
 
-  assert.equal(applyReasoningOverride(model, options), true)
-  assert.equal(options.reasoningEffort, OVERRIDE_EFFORT)
-  assert.deepEqual(options, {
-    reasoningEffort: OVERRIDE_EFFORT,
-    temperature: 0.25,
-    custom: { keep: true },
+function route(current: unknown) {
+  return routeRequest(current, CAPABILITY_ROUTE.hostVersion)
+}
+
+test("route and classify all six levels using the exact source-supported route", () => {
+  for (const [level, text] of Object.entries(levelRequests) as [ReasoningLevel, string][]) {
+    const currentEffort = level === "EXPERT" ? "low" : "max"
+    const current = request(text, { reasoningEffort: currentEffort, temperature: 0.25 })
+    const modelBefore = structuredClone(current.model)
+    const optionsBefore = structuredClone(current.options)
+    const result = route(current)
+
+    assert.equal(result.eligibility, "ELIGIBLE_INITIAL_USER_REQUEST")
+    assert.equal(result.classification?.status, "classified")
+    assert.equal(result.classification?.level, level)
+    assert.deepEqual(result.decision, {
+      kind: "override",
+      effort: LEVEL_TO_EFFORT[level],
+      reason: "OVERRIDE_MAPPED_LEVEL",
+    })
+    assert.equal(current.options.reasoningEffort, LEVEL_TO_EFFORT[level])
+    assert.equal(current.options.temperature, optionsBefore.temperature)
+    assert.deepEqual(current.model, modelBefore)
+  }
+})
+
+test("uncertain classification preserves every option and leaves absent effort absent", () => {
+  const options = { temperature: 0.25, custom: { keep: true } }
+  const before = structuredClone(options)
+  const result = route(request("unrecognized words", options))
+  assert.equal(result.classification?.status, "uncertain")
+  assert.deepEqual(result.decision, { kind: "preserve", reason: "PRESERVE_UNCERTAIN" })
+  assert.deepEqual(options, before)
+  assert.equal(Object.hasOwn(options, "reasoningEffort"), false)
+})
+
+test("already matching effort is a no-op; both downward and upward changes are allowed", () => {
+  const matching = request(levelRequests.STANDARD, { reasoningEffort: "medium", topP: 0.8 })
+  const matchingBefore = structuredClone(matching.options)
+  assert.deepEqual(route(matching).decision, {
+    kind: "preserve",
+    reason: "NOOP_ALREADY_MATCHING",
   })
-  assert.deepEqual(model, selectedModel)
+  assert.deepEqual(matching.options, matchingBefore)
+
+  const downward = request(levelRequests.TRIVIAL, { reasoningEffort: "max" })
+  assert.equal(route(downward).decision.kind, "override")
+  assert.equal(downward.options.reasoningEffort, "none")
+
+  const upward = request(levelRequests.EXPERT, { reasoningEffort: "none" })
+  assert.equal(route(upward).decision.kind, "override")
+  assert.equal(upward.options.reasoningEffort, "max")
 })
 
-test("overrides when the host leaves effort unset", () => {
-  const options: { reasoningEffort?: unknown; temperature: number } = { temperature: 0.25 }
-  assert.equal(applyReasoningOverride(selectedModel, options), true)
-  assert.equal(options.reasoningEffort, OVERRIDE_EFFORT)
-  assert.equal(options.temperature, 0.25)
-})
+test("unsupported route, effort, malformed, oversized, and ambiguous requests preserve options", () => {
+  const cases = [
+    {
+      label: "provider",
+      make: () => ({ ...request(levelRequests.COMPLEX), model: { providerID: "other", id: TARGET_MODEL_ID } }),
+      reason: "PRESERVE_UNSUPPORTED_PROVIDER",
+    },
+    {
+      label: "model",
+      make: () => ({ ...request(levelRequests.COMPLEX), model: { providerID: TARGET_PROVIDER_ID, id: "gpt-6-luna-alias" } }),
+      reason: "PRESERVE_UNSUPPORTED_MODEL",
+    },
+    {
+      label: "unsupported current effort",
+      make: () => request(levelRequests.COMPLEX, { reasoningEffort: "experimental", temperature: 0.2 }),
+      reason: "PRESERVE_UNSUPPORTED_EFFORT",
+    },
+    {
+      label: "multiple transcript messages",
+      make: () => request(levelRequests.COMPLEX, undefined, [
+        { id: "prior", role: "user", content: [{ type: "text", text: "previous request" }] },
+        { id: "current", role: "user", content: [{ type: "text", text: levelRequests.COMPLEX }] },
+      ]),
+      reason: "PRESERVE_INELIGIBLE",
+    },
+    {
+      label: "assistant continuation",
+      make: () => request(levelRequests.COMPLEX, undefined, [
+        { id: "assistant", role: "assistant", content: [{ type: "text", text: levelRequests.COMPLEX }] },
+      ]),
+      reason: "PRESERVE_INELIGIBLE",
+    },
+    {
+      label: "tool continuation",
+      make: () => request(levelRequests.COMPLEX, undefined, [
+        { id: "tool", role: "tool", content: [{ type: "text", text: levelRequests.COMPLEX }] },
+      ]),
+      reason: "PRESERVE_INELIGIBLE",
+    },
+    {
+      label: "unidentified user message",
+      make: () => request(levelRequests.COMPLEX, undefined, [
+        { role: "user", content: [{ type: "text", text: levelRequests.COMPLEX }] },
+      ]),
+      reason: "PRESERVE_INELIGIBLE",
+    },
+    {
+      label: "non-text content",
+      make: () => request(levelRequests.COMPLEX, undefined, [
+        { id: "image-user", role: "user", content: [{ type: "media", media: {} }] },
+      ]),
+      reason: "PRESERVE_INELIGIBLE",
+    },
+    {
+      label: "oversized current request",
+      make: () => request("a".repeat(16 * 1024 + 1)),
+      reason: "PRESERVE_INVALID_INPUT",
+    },
+  ]
 
-test("leaves unsupported providers and models unchanged", () => {
-  for (const model of [
-    { providerID: "openrouter", id: TARGET_MODEL_ID },
-    { providerID: TARGET_PROVIDER_ID, id: "another-model" },
-  ]) {
-    const options = { reasoningEffort: "medium", temperature: 0.25 }
-    const before = structuredClone(options)
-    assert.equal(applyReasoningOverride(model, options), false)
-    assert.deepEqual(options, before)
+  for (const item of cases) {
+    const current = item.make()
+    const before = structuredClone(current.options)
+    const result = route(current)
+    assert.equal(result.decision.reason, item.reason, item.label)
+    assert.deepEqual(current.options, before, item.label)
   }
 })
 
-test("leaves unknown or unsupported existing effort values unchanged", () => {
-  for (const reasoningEffort of ["experimental", "minimal", 3, null]) {
-    const options = { reasoningEffort, temperature: 0.25 }
-    const before = structuredClone(options)
-    assert.equal(applyReasoningOverride(selectedModel, options), false)
-    assert.deepEqual(options, before)
+test("policy preserves when capability or mapping is unavailable", () => {
+  const classified = classify({ requestText: levelRequests.COMPLEX })
+  assert.equal(classified.status, "classified")
+  const common = {
+    eligible: true,
+    validInput: true,
+    providerID: TARGET_PROVIDER_ID,
+    modelID: TARGET_MODEL_ID,
+    classification: classified,
+    currentEffort: "medium",
   }
-  assert.ok(SUPPORTED_EFFORTS.includes("medium"))
-  assert.ok(SUPPORTED_EFFORTS.includes("high"))
+  assert.deepEqual(decideRouting({ ...common, capabilitiesAvailable: false }), {
+    kind: "preserve",
+    reason: "PRESERVE_CAPABILITY_UNAVAILABLE",
+  })
+  assert.deepEqual(decideRouting({ ...common, supportedEfforts: ["low", "medium"] }), {
+    kind: "preserve",
+    reason: "PRESERVE_MAPPING_UNAVAILABLE",
+  })
+  assert.deepEqual(decideRouting({ ...common, eligible: false }), {
+    kind: "preserve",
+    reason: "PRESERVE_INELIGIBLE",
+  })
+
+  const hostMismatch = request(levelRequests.COMPLEX)
+  const hostMismatchBefore = structuredClone(hostMismatch.options)
+  assert.equal(routeRequest(hostMismatch, "2.4.3").decision.reason, "PRESERVE_CAPABILITY_UNAVAILABLE")
+  assert.deepEqual(hostMismatch.options, hostMismatchBefore)
 })
 
-test("plugin registers only the primary context hook and fails open on hook errors", async () => {
+test("invalid requests and thrown option access fail open without writes", () => {
+  assert.deepEqual(route(null).decision, {
+    kind: "preserve",
+    reason: "PRESERVE_INVALID_INPUT",
+  })
+
+  const options = Object.defineProperty({ temperature: 0.2 }, "reasoningEffort", {
+    get() {
+      throw new Error("synthetic access failure")
+    },
+  })
+  assert.deepEqual(route(request(levelRequests.COMPLEX, options)).decision, {
+    kind: "preserve",
+    reason: "PRESERVE_ROUTING_ERROR",
+  })
+  assert.equal(options.temperature, 0.2)
+})
+
+test("primary context hook is registered; continuation and error paths fail open", async () => {
   const hooks: string[] = []
-  let callback: ((request: {
-    model: typeof selectedModel
-    options: { reasoningEffort: unknown; temperature: number }
-  }) => void) | undefined
+  let callback: ((request: unknown) => void) | undefined
   await plugin.setup({
+    app: { version: "2.4.2" },
     session: {
       hook: async (name: string, fn: typeof callback) => {
         hooks.push(name)
@@ -69,22 +222,38 @@ test("plugin registers only the primary context hook and fails open on hook erro
       },
     },
   } as never)
-
   assert.deepEqual(hooks, ["context"])
   assert.ok(callback)
 
-  const request = {
-    model: { ...selectedModel, variant: "medium" },
-    options: { reasoningEffort: "medium", temperature: 0.25 },
-  }
-  callback({ ...request, messages: [{ text: "sensitive prompt sentinel" }] } as never)
-  assert.equal(request.options.reasoningEffort, OVERRIDE_EFFORT)
-  assert.equal(request.options.temperature, 0.25)
+  const eligible = request(levelRequests.COMPLEX, { temperature: 0.4 })
+  callback(eligible)
+  assert.equal(eligible.options.reasoningEffort, "high")
+  assert.equal(eligible.options.temperature, 0.4)
+
+  const continuation = request(levelRequests.EXPERT, { reasoningEffort: "low" }, [
+    { id: "user", role: "user", content: [{ type: "text", text: levelRequests.SIMPLE }] },
+    { id: "assistant", role: "assistant", content: [{ type: "text", text: "tool call" }] },
+    { id: "tool", role: "tool", content: [{ type: "text", text: "tool result" }] },
+  ])
+  const before = structuredClone(continuation.options)
+  callback(continuation)
+  assert.deepEqual(continuation.options, before)
 
   const throwingOptions = Object.defineProperty({}, "reasoningEffort", {
-    get() {
-      throw new Error("synthetic hook failure")
+    set() {
+      throw new Error("synthetic mutation failure")
     },
   })
-  assert.doesNotThrow(() => callback?.({ model: selectedModel, options: throwingOptions as never }))
+  assert.doesNotThrow(() => callback?.(request(levelRequests.COMPLEX, throwingOptions)))
+})
+
+test("mapping capability is exact-route scoped and no fixed PoC fallback remains", () => {
+  assert.deepEqual(CAPABILITY_ROUTE, {
+    providerID: "openai",
+    modelID: "gpt-6-luna",
+    hostVersion: "2.4.2",
+    pluginVersion: "2.4.0",
+    catalogCommit: "fc31a485317970bcf6be7b431a9830aaef875731",
+  })
+  assert.equal("OVERRIDE_EFFORT" in adapter, false)
 })

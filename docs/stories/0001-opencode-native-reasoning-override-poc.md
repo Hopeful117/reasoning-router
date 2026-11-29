@@ -19,7 +19,7 @@ Verify the narrow OpenCode native `session.context` hook mechanism for mutating 
 
 ## Implementation retained
 
-The minimal OpenCode adapter registers only the native `session.context` hook, guards the exact provider/model, changes only request-scoped `reasoningEffort` to the fixed PoC value `high` when the existing value is supported or absent, and fails open if callback work throws. Focused regression tests cover target guards, option/model preservation, supported-value behavior, registration, and fail-open behavior.
+At the time of this PoC, the minimal adapter registered only the native `session.context` hook, guarded the exact provider/model, and changed only request-scoped `reasoningEffort` to the fixed value `high`. Story 0003 intentionally supersedes that fixed-effort implementation with the approved adaptive policy. The historical runtime observations above remain valid evidence for hook execution and mutation only; current focused adapter tests live in `tests/reasoning-override.test.ts` and cover Story 0003 behavior.
 
 ## Limitations and evidence boundaries
 
