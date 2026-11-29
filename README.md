@@ -2,7 +2,7 @@
 
 Adaptive reasoning effort routing for AI coding agents, starting with OpenCode.
 
-> **Status: initial development.** Automatic reasoning routing is not implemented. No provider compatibility, routing accuracy, latency improvement, or token savings are claimed.
+> **Status: initial development.** Story 0001's fixed-effort OpenCode PoC is accepted as a partial pass for hook execution and request-option mutation on one model. Automatic reasoning routing is not implemented; provider serialization, provider acceptance, quality, latency improvement, and token savings are not established.
 
 Reasoning Router explores how an AI coding agent can select an appropriate reasoning effort for a request's complexity, ambiguity, scope, and risk—without switching the model or provider chosen by the user.
 
@@ -45,7 +45,7 @@ These modes are proposed product behavior, not available features. User control,
 
 ## Platforms
 
-- **OpenCode:** primary target; not yet implemented.
+- **OpenCode:** primary target; a narrow fixed-effort PoC exists, but the general router is not implemented.
 - **Claude Code:** planned future integration; not currently supported.
 
 ## Privacy and safety
@@ -69,7 +69,7 @@ npm test
 npm run build
 ```
 
-The repository is currently a documentation and project-bootstrap baseline. There is no plugin entry point or functional router yet.
+The repository contains the Story 0001 OpenCode PoC and focused tests, but no classifier or functional adaptive router. See [Story 0001](docs/stories/0001-opencode-native-reasoning-override-poc.md) for its evidence limits.
 
 ## Contributing
 

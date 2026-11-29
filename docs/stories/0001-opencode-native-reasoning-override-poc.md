@@ -1,39 +1,35 @@
-# Story 0001 proposal — OpenCode Native Reasoning Override Proof of Concept
+# Story 0001 — OpenCode Native Reasoning Override Proof of Concept
 
-**Status:** Proposal only — not approved for implementation.
-**Phase:** 2 — Native reasoning override proof of concept.
+**Status:** PARTIAL PASS — ACCEPTED
+**Owner decision:** Accepted for closure; provider serialization and acceptance limitations are accepted for this milestone.
 
 ## Objective
 
-Establish whether the OpenCode host actually serializes a plugin-modified reasoning effort into the provider request while preserving the user's selected model and provider.
+Verify the narrow OpenCode native `session.context` hook mechanism for mutating request-scoped reasoning effort while preserving the selected model and provider. This was a mechanism proof, not an adaptive router.
 
-## Proposed scope
+## Accepted evidence
 
-1. Inspect the host source matching the intended OpenCode target and the corresponding plugin SDK declarations.
-2. Trace request option precedence from configured provider/model defaults and selected variant through plugin hooks, protocol lowering, and provider request construction.
-3. Inspect the relevant OpenAI and Anthropic provider paths and identify model-specific constraints.
-4. Identify reliable correlation for one user turn, tool continuations, subagents, and concurrent sessions.
-5. Determine whether an explicit manual variant can be distinguished from a default.
-6. Define the smallest safe runtime proof. Execute it only with owner authorization; do not use paid inference or modify active OpenCode configuration without separate authorization.
+- Four plugin setup events and four successful hook registration events.
+- Eighteen native context hook executions and eighteen target matches for `openai / gpt-6-luna`.
+- Eight observed request-option mutations from `medium` to `high`.
+- Four plugin disposal events.
+- Configuration rollback succeeded; the temporary diagnostic file and dedicated directory were removed.
+- Nine automated tests passed; typecheck, build, and `git diff --check` succeeded.
+- Diagnostic records intentionally omitted request/session IDs. They cannot be uniquely correlated with individual prompts.
 
-## Success criteria
+## Implementation retained
 
-- Evidence identifies exact host and SDK versions, symbols, source locations, and relevant limitations.
-- A minimal request-specific override is shown to reach the provider serialization boundary.
-- The selected provider and model remain unchanged.
-- Unsupported models and hook/classification failures preserve the original request.
-- Per-turn isolation and applicable continuation behavior are demonstrated or explicitly documented as unresolved.
-- Requested effort is distinguished from serialized and provider-accepted behavior.
-- No permissions, tools, user prompt text, persistent global configuration, or governance behavior is changed.
+The minimal OpenCode adapter registers only the native `session.context` hook, guards the exact provider/model, changes only request-scoped `reasoningEffort` to the fixed PoC value `high` when the existing value is supported or absent, and fails open if callback work throws. Focused regression tests cover target guards, option/model preservation, supported-value behavior, registration, and fail-open behavior.
 
-## Explicit non-goals
+## Limitations and evidence boundaries
 
-- Implementing classification or the Reasoning Router core.
-- Shipping AUTO/MANUAL controls or UI.
-- Provider/model switching.
-- Paid model requests, broad integration tests, runtime harness infrastructure, or production readiness claims.
-- Claude Code integration.
+- The runtime diagnostics establish hook execution and request-option mutation only.
+- Provider serialization (`reasoning.effort`) and provider acceptance were not evaluated.
+- Actual reasoning behavior and full Code Mode runtime compatibility remain outstanding.
+- Diagnostic records cannot uniquely associate events with prompts.
+- OpenCode host source inspected for this work was v2.4.2; installed `@opencode/plugin` declarations were 2.4.0. Runtime compatibility beyond the observed lifecycle remains unproven.
+- No end-to-end provider behavior is claimed.
 
-## Approval gate
+## Scope exclusions
 
-This document is a proposal, not an Engineering Story approved for implementation. The owner must approve scope and any required runtime experiment before work starts.
+No classifier, adaptive routing policy, additional platform, provider/model switching, production telemetry, permanent plugin activation, or user-interface controls were implemented.
