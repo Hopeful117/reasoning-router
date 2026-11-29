@@ -1,47 +1,147 @@
 import { Plugin } from "@opencode/plugin"
+import { classify, type ClassificationInput, type ClassificationResult } from "../../core/classification.ts"
+import {
+  CAPABILITY_ROUTE,
+  decideRouting,
+  type RoutingDecision,
+} from "../../core/routing-policy.ts"
 
 export const TARGET_PROVIDER_ID = "openai"
 export const TARGET_MODEL_ID = "gpt-6-luna"
-export const SUPPORTED_EFFORTS = ["none", "low", "medium", "high", "xhigh", "max"] as const
-export type ReasoningEffort = (typeof SUPPORTED_EFFORTS)[number]
-export const OVERRIDE_EFFORT: ReasoningEffort = "high"
 
-export interface RequestOptions {
-  reasoningEffort?: unknown
-  [key: string]: unknown
+export type EligibilityReason =
+  | "ELIGIBLE_INITIAL_USER_REQUEST"
+  | "INELIGIBLE_INVALID_REQUEST"
+  | "INELIGIBLE_MESSAGE_COUNT"
+  | "INELIGIBLE_NON_USER_MESSAGE"
+  | "INELIGIBLE_MISSING_MESSAGE_ID"
+  | "INELIGIBLE_NON_TEXT_CONTENT"
+  | "INVALID_REQUEST_TOO_LARGE"
+
+export type RouteResult = {
+  eligibility: EligibilityReason
+  classification?: ClassificationResult
+  decision: RoutingDecision
 }
 
-export interface ModelRef {
-  providerID: string
-  id: string
-  variant?: string | undefined
+const MAX_CURRENT_REQUEST_BYTES = 16 * 1024
+const encoder = new TextEncoder()
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
 }
 
-/** Mutates only the request-scoped effort when the selected target and current value are supported. */
-export function applyReasoningOverride(model: ModelRef, options: RequestOptions): boolean {
-  if (model.providerID !== TARGET_PROVIDER_ID || model.id !== TARGET_MODEL_ID) return false
+/**
+ * The supported initial path is deliberately narrow: a primary context request
+ * with one identified user message and text-only content. Never infer "current"
+ * from the last message in a multi-message transcript.
+ */
+function extractInitialUserRequest(messages: unknown): {
+  eligibility: EligibilityReason
+  input?: ClassificationInput
+} {
+  if (!Array.isArray(messages)) return { eligibility: "INELIGIBLE_INVALID_REQUEST" }
+  if (messages.length !== 1) return { eligibility: "INELIGIBLE_MESSAGE_COUNT" }
 
-  const current = options.reasoningEffort
-  if (
-    current !== undefined &&
-    (typeof current !== "string" || !SUPPORTED_EFFORTS.includes(current as ReasoningEffort))
-  ) {
-    return false
+  const message: unknown = messages[0]
+  if (!isRecord(message) || !Array.isArray(message.content)) {
+    return { eligibility: "INELIGIBLE_INVALID_REQUEST" }
+  }
+  if (message.role !== "user") return { eligibility: "INELIGIBLE_NON_USER_MESSAGE" }
+  if (typeof message.id !== "string" || message.id.trim().length === 0) {
+    return { eligibility: "INELIGIBLE_MISSING_MESSAGE_ID" }
   }
 
-  options.reasoningEffort = OVERRIDE_EFFORT
-  return true
+  const textParts: string[] = []
+  let totalBytes = 0
+  for (const part of message.content as unknown[]) {
+    if (!isRecord(part) || part.type !== "text" || typeof part.text !== "string") {
+      return { eligibility: "INELIGIBLE_NON_TEXT_CONTENT" }
+    }
+    totalBytes += encoder.encode(part.text).byteLength
+    if (totalBytes > MAX_CURRENT_REQUEST_BYTES) {
+      return { eligibility: "INVALID_REQUEST_TOO_LARGE" }
+    }
+    textParts.push(part.text)
+  }
+
+  return {
+    eligibility: "ELIGIBLE_INITIAL_USER_REQUEST",
+    input: { requestText: textParts.join("") },
+  }
+}
+
+/**
+ * Runs the deterministic classifier and mutates only reasoningEffort when the
+ * pure policy authorizes an override. All preservation branches are no-write.
+ */
+export function routeRequest(
+  request: unknown,
+  hostVersion: unknown,
+): RouteResult {
+  try {
+    if (!isRecord(request) || !isRecord(request.model) || !isRecord(request.options)) {
+      return {
+        eligibility: "INELIGIBLE_INVALID_REQUEST",
+        decision: { kind: "preserve", reason: "PRESERVE_INVALID_INPUT" },
+      }
+    }
+    const extracted = extractInitialUserRequest(request.messages)
+    if (!extracted.input) {
+      return {
+        eligibility: extracted.eligibility,
+        decision: {
+          kind: "preserve",
+          reason: extracted.eligibility === "INELIGIBLE_INVALID_REQUEST"
+            || extracted.eligibility === "INVALID_REQUEST_TOO_LARGE"
+            ? "PRESERVE_INVALID_INPUT"
+            : "PRESERVE_INELIGIBLE",
+        },
+      }
+    }
+    if (request.model.providerID !== TARGET_PROVIDER_ID) {
+      return {
+        eligibility: extracted.eligibility,
+        decision: { kind: "preserve", reason: "PRESERVE_UNSUPPORTED_PROVIDER" },
+      }
+    }
+    if (request.model.id !== TARGET_MODEL_ID) {
+      return {
+        eligibility: extracted.eligibility,
+        decision: { kind: "preserve", reason: "PRESERVE_UNSUPPORTED_MODEL" },
+      }
+    }
+    if (hostVersion !== CAPABILITY_ROUTE.hostVersion) {
+      return {
+        eligibility: extracted.eligibility,
+        decision: { kind: "preserve", reason: "PRESERVE_CAPABILITY_UNAVAILABLE" },
+      }
+    }
+    const classification = classify(extracted.input)
+    const decision = decideRouting({
+      eligible: true,
+      validInput: true,
+      providerID: request.model.providerID,
+      modelID: request.model.id,
+      classification,
+      currentEffort: request.options.reasoningEffort,
+      capabilitiesAvailable: hostVersion === CAPABILITY_ROUTE.hostVersion,
+    })
+    if (decision.kind === "override") request.options.reasoningEffort = decision.effort
+    return { eligibility: extracted.eligibility, classification, decision }
+  } catch {
+    return {
+      eligibility: "INELIGIBLE_INVALID_REQUEST",
+      decision: { kind: "preserve", reason: "PRESERVE_ROUTING_ERROR" },
+    }
+  }
 }
 
 export default Plugin.define({
   id: "reasoning-router",
   async setup(ctx) {
     await ctx.session.hook("context", (request) => {
-      try {
-        applyReasoningOverride(request.model, request.options)
-      } catch {
-        // Fail open: a hook failure must not abort or replace the host request.
-      }
+      routeRequest(request, ctx.app.version)
     })
   },
 })
