@@ -5,6 +5,8 @@ import {
   decideRouting,
   type RoutingDecision,
 } from "../../core/routing-policy.ts"
+import { shouldRoute } from "../../core/mode-policy.ts"
+import { setupModeControl } from "./mode-control.ts"
 
 export const TARGET_PROVIDER_ID = "openai"
 export const TARGET_MODEL_ID = "gpt-6-luna"
@@ -140,8 +142,22 @@ export function routeRequest(
 export default Plugin.define({
   id: "reasoning-router",
   async setup(ctx) {
-    await ctx.session.hook("context", (request) => {
-      routeRequest(request, ctx.app.version)
-    })
+    const modeControl = await setupModeControl(ctx)
+    let hookRegistration: Awaited<ReturnType<typeof ctx.session.hook>> | undefined
+
+    try {
+      hookRegistration = await ctx.session.hook("context", (request) => {
+        if (!shouldRoute(modeControl.modes.mode(request.sessionID))) return
+        routeRequest(request, ctx.app.version)
+      })
+    } catch (error) {
+      await modeControl.cleanup()
+      throw error
+    }
+
+    return async () => {
+      await hookRegistration?.dispose().catch(() => undefined)
+      await modeControl.cleanup()
+    }
   },
 })

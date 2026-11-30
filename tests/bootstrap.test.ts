@@ -2,9 +2,12 @@ import assert from "node:assert/strict"
 import { readFile } from "node:fs/promises"
 import test from "node:test"
 
-test("README accurately describes the initial project status", async () => {
+test("README accurately describes the implemented but not permanently installed project status", async () => {
   const readme = await readFile(new URL("../README.md", import.meta.url), "utf8")
-  assert.match(readme, /Automatic reasoning routing is not implemented/)
+  assert.match(readme, /Stories 0002–0004 implement/)
+  assert.match(readme, /The plugin is not permanently installed/)
+  assert.match(readme, /success notifications failed/)
+  assert.match(readme, /TUI plugin activation is blocked/)
   assert.match(readme, /Claude Code/)
   assert.match(readme, /not currently supported/)
 })

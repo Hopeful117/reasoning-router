@@ -12,6 +12,11 @@
     "url": "https://github.com/Hopeful117/reasoning-router/issues"
   },
   "homepage": "https://github.com/Hopeful117/reasoning-router#readme",
+  "exports": {
+    ".": "./src/adapters/opencode/index.ts",
+    "./tui": "./src/adapters/opencode/tui.ts",
+    "./gui-experimental": "./src/adapters/opencode/gui-experimental.cjs"
+  },
   "keywords": [
     "opencode",
     "ai-agents",
@@ -27,9 +32,12 @@
   "scripts": {
     "build": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test tests/*.test.ts tests/core/*.test.ts"
+    "test": "node --experimental-strip-types --test tests/*.test.ts tests/core/*.test.ts",
+    "test:integration:server": "node scripts/story0004-server-proof.mjs",
+    "test:integration:tui": "node scripts/story0004-server-proof.mjs --tui"
   },
   "devDependencies": {
+    "@opencode/client": "2.4.0",
     "@opencode/plugin": "2.4.0",
     "@types/node": "26.6.11",
     "typescript": "5.9.3"
