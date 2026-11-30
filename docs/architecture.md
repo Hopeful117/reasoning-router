@@ -33,9 +33,9 @@ flowchart TB
 - Classification and capability failures preserve the original request.
 - Auxiliary requests are not hooked. Multi-message continuations preserve options; Code Mode continuation behavior was not runtime-evaluated, and consistent per-turn effort is not claimed.
 
-## User control — proposed, not approved
+## User control — Gate 1 and Gate 2 approved
 
-[Story 0004](stories/0004-auto-manual-controls.md) is a Gate 1 proposal for explicit AUTO/MANUAL control. Installed SDK declarations support plugin commands and session-scoped command invocation, while a plugin-owned native-effort-selector mode or dedicated graphical toggle is not established. No mode control is implemented. MANUAL-default semantics, scope, persistence, and command UX require owner approval.
+[Story 0004](stories/0004-auto-manual-controls.md) implements explicit session-scoped AUTO/MANUAL mode. MANUAL is represented by absence from a bounded process-local AUTO-session set (maximum 128); reload resets all sessions to MANUAL. The server command is `reasoning-router`; GUI/TUI palette actions call it through the supported session-command API and are intended to provide transient result feedback. MANUAL bypasses classification and routing without changing request options; AUTO delegates to Story 0003 unchanged. A persistent mode indicator is deferred. Server command behavior passed isolated runtime qualification. Desktop palette discovery was observed, but the required success notifications failed. TUI plugin activation remains blocked and its actions/feedback were not evaluated. Native UI feedback is deferred, not accepted as passed; packaged Release behavior is not established. Permanent installation is not authorized.
 
 ## Open questions
 

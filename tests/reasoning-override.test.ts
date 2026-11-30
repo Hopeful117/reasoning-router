@@ -28,6 +28,7 @@ function request(
   messages?: unknown[],
 ) {
   return {
+    sessionID: "ses_test",
     model: { providerID: TARGET_PROVIDER_ID, id: TARGET_MODEL_ID, variant: "medium" },
     options,
     messages: messages ?? [{
@@ -209,11 +210,39 @@ test("invalid requests and thrown option access fail open without writes", () =>
   assert.equal(options.temperature, 0.2)
 })
 
-test("primary context hook is registered; continuation and error paths fail open", async () => {
+test("primary context hook honors MANUAL default, AUTO routing, and MANUAL disable", async () => {
   const hooks: string[] = []
   let callback: ((request: unknown) => void) | undefined
-  await plugin.setup({
+  let commands: Array<{ name: string; description?: string }> = []
+  let executeCommand: ((input: never) => Promise<void>) | undefined
+  const cleanup = await plugin.setup({
     app: { version: "2.4.2" },
+    command: {
+      list: async () => ({ location: {}, data: commands }),
+      transform: async (register: (editor: { add(definition: {
+        name: string
+        description?: string
+        execute(input: never): Promise<void>
+      }): void }) => void) => {
+        register({
+          add(definition) {
+            executeCommand = definition.execute
+            commands = [{
+              name: definition.name,
+              ...(definition.description === undefined ? {} : { description: definition.description }),
+            }]
+          },
+        })
+        return { dispose: async () => undefined }
+      },
+    },
+    event: {
+      subscribe: ({ signal }: { signal: AbortSignal }) => ({
+        async *[Symbol.asyncIterator]() {
+          await new Promise<void>((resolve) => signal.addEventListener("abort", () => resolve(), { once: true }))
+        },
+      }),
+    },
     session: {
       hook: async (name: string, fn: typeof callback) => {
         hooks.push(name)
@@ -224,6 +253,17 @@ test("primary context hook is registered; continuation and error paths fail open
   } as never)
   assert.deepEqual(hooks, ["context"])
   assert.ok(callback)
+
+  const manualDefault = request(levelRequests.COMPLEX, { temperature: 0.4 })
+  const manualDefaultBefore = structuredClone(manualDefault.options)
+  callback(manualDefault)
+  assert.deepEqual(manualDefault.options, manualDefaultBefore)
+
+  assert.ok(executeCommand)
+  await executeCommand({
+    sessionID: "ses_test",
+    prompt: { text: "auto" },
+  } as never)
 
   const eligible = request(levelRequests.COMPLEX, { temperature: 0.4 })
   callback(eligible)
@@ -245,6 +285,16 @@ test("primary context hook is registered; continuation and error paths fail open
     },
   })
   assert.doesNotThrow(() => callback?.(request(levelRequests.COMPLEX, throwingOptions)))
+
+  await executeCommand({
+    sessionID: "ses_test",
+    prompt: { text: "manual" },
+  } as never)
+  const manualAfterAuto = request(levelRequests.EXPERT, { reasoningEffort: "low", custom: true })
+  const manualAfterAutoBefore = structuredClone(manualAfterAuto.options)
+  callback(manualAfterAuto)
+  assert.deepEqual(manualAfterAuto.options, manualAfterAutoBefore)
+  await cleanup?.()
 })
 
 test("mapping capability is exact-route scoped and no fixed PoC fallback remains", () => {

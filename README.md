@@ -2,7 +2,7 @@
 
 Adaptive reasoning effort routing for AI coding agents, starting with OpenCode.
 
-> **Status: initial development.** Story 0001's fixed-effort OpenCode PoC is accepted as a partial pass for hook execution and request-option mutation on one model. Automatic reasoning routing is not implemented; provider serialization, provider acceptance, quality, latency improvement, and token savings are not established.
+> **Status: initial development.** Stories 0002–0004 implement a deterministic classifier, exact-route adaptive routing, and explicit AUTO/MANUAL controls. Story 0004 is accepted with documented limitations: isolated server controls are qualified; Desktop palette discovery was observed but success notifications failed; TUI plugin activation is blocked and its actions/feedback are unevaluated. The plugin is not permanently installed. Packaged Release qualification, provider serialization/acceptance, actual reasoning behavior, quality, latency improvement, and token savings are not established.
 
 Reasoning Router explores how an AI coding agent can select an appropriate reasoning effort for a request's complexity, ambiguity, scope, and risk—without switching the model or provider chosen by the user.
 
@@ -23,7 +23,7 @@ flowchart LR
   F --> M
 ```
 
-Illustrative outcomes—not implemented or universally supported values:
+Policy examples—not universal provider values or runtime/provider guarantees:
 
 | Request shape | Possible policy outcome |
 |---|---|
@@ -41,11 +41,11 @@ The planned modes are:
 - **AUTO** — adapt effort for eligible requests.
 - **MANUAL** — leave the user's selected reasoning configuration unchanged.
 
-These modes are proposed product behavior, not available features. User control, a safe disable path, and respect for explicit manual choices are design requirements.
+The implementation exposes session-scoped AUTO/MANUAL commands and native GUI/TUI palette actions. MANUAL is the default; AUTO is opt-in and may override the selected reasoning effort for eligible requests. The plugin remains inactive unless explicitly configured by the owner. A persistent mode indicator is not included.
 
 ## Platforms
 
-- **OpenCode:** primary target; a narrow fixed-effort PoC exists, but the general router is not implemented.
+- **OpenCode:** primary target; source implementation is limited to the exact `openai / gpt-6-luna` route and pinned host/SDK version. Desktop palette discovery was observed, but required success notifications failed. TUI plugin activation is blocked and its actions/feedback are unevaluated. Permanent installation and packaged Release qualification are not established.
 - **Claude Code:** planned future integration; not currently supported.
 
 ## Privacy and safety
@@ -69,7 +69,7 @@ npm test
 npm run build
 ```
 
-The repository contains the Story 0001 OpenCode PoC and focused tests, but no classifier or functional adaptive router. See [Story 0001](docs/stories/0001-opencode-native-reasoning-override-poc.md) for its evidence limits.
+The repository contains classifier, adaptive-routing, and mode-control implementations with focused deterministic tests. They are development capabilities, not an active OpenCode configuration. See [Story 0001](docs/stories/0001-opencode-native-reasoning-override-poc.md), [Story 0003](docs/stories/0003-adaptive-reasoning-routing.md), and [Story 0004](docs/stories/0004-auto-manual-controls.md) for evidence boundaries.
 
 ## Contributing
 

@@ -62,7 +62,7 @@ This file governs AI-assisted work in Reasoning Router. Keep process proportiona
 
 - Update product, architecture, roadmap, or security documentation when approved behavior changes.
 - Capture significant decisions as ADRs. Keep Engineering Stories canonical and traceable; stories must include scope, acceptance criteria, constraints, validation, and non-goals.
-- Keep public claims accurate: the project is initial development, routing is not yet implemented, and benefits are unmeasured.
+- Keep public claims accurate: the project is initial development; routing/control code is an unactivated development capability, runtime/provider behavior is unverified, and benefits are unmeasured.
 
 ## Git and delivery
 
