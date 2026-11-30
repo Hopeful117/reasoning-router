@@ -27,6 +27,20 @@ npm run test:integration:server
 
 It requires the installed compatible runtime at `/opt/OpenCode/resources/opencode-cli`, or an explicit compatible binary path via `OPENCODE_242_BIN`. The runner verifies the binary reports exactly `opencode v2.4.2`; it does not search `PATH` or fall back to the shell `opencode`. Each scenario uses disposable HOME/XDG roots, a credential-free environment, a loopback server, and native project-local plugin loading; proof-owned server process groups and temporary roots are cleaned up. The test-only state observer instruments a disposable source copy because no supported mode-state read API exists. It does not change production behavior or establish provider-hook behavior.
 
+### Story 0005 provider qualification
+
+The Increment A preflight runner is invoked with:
+
+```sh
+npm run test:integration:provider
+```
+
+It requires Node.js 26.x, the exact OpenCode 2.4.2 runtime at `/opt/OpenCode/resources/opencode-cli` (or `OPENCODE_242_BIN`), the installed `@opencode/plugin` and `@opencode/client` SDKs at 2.4.0, Bubblewrap (`/usr/bin/bwrap` or `BWRAP_BIN`), and `iproute2` (`/usr/sbin/ip` or `STORY0005_IP_BIN`). The runner starts itself in Bubblewrap's unprivileged `--unshare-net` namespace, verifies the namespace differs from the host, checks that only loopback and no external routes are visible, and tests a local loopback exchange before starting OpenCode. The project override uses the supported `providers.openai` config key and a dummy local API key; no provider or external network request is made. The bounded endpoint only records allowlisted serialized fields and returns a fixed OpenAI Responses SSE completion; temporary evidence and roots are removed during cleanup.
+
+**Current result: blocked before any provider request.** The original runner used the wrong singular `provider` config key; this was corrected to `providers`. Catalog-only diagnostics in the existing network namespace confirm the corrected project config is loaded, but the runtime still exposes neither OpenAI in `provider.list` nor `gpt-6-luna` in `model.list`. No prompts were submitted. The public model-list API is the enabled/available model list, not the unfiltered catalog; why the configured provider remains unavailable is UNKNOWN. Runtime capabilities/variants, serialization, transport selection, MANUAL/AUTO behavior, and Increment B are NOT EVALUATED. Stop for owner review; do not treat this as provider-observed evidence or attempt environment expansion.
+
+For catalog-only diagnostics (no prompts), run `node --experimental-strip-types scripts/story0005-provider-proof.mjs --catalog-only`. It compares an isolated offline-default startup with a dummy-key/loopback-baseURL startup and reports only provider/model availability plus target reasoning metadata if returned. The diagnostic confirms project config visibility through the native config API but does not inspect private cache contents or owner authentication files.
+
 The separate Story 0004 TUI proof is run with:
 
 ```sh

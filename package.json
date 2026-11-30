@@ -34,6 +34,7 @@
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --test tests/*.test.ts tests/core/*.test.ts",
     "test:integration:server": "node scripts/story0004-server-proof.mjs",
+    "test:integration:provider": "node --experimental-strip-types scripts/story0005-provider-proof.mjs",
     "test:integration:tui": "node scripts/story0004-server-proof.mjs --tui"
   },
   "devDependencies": {
