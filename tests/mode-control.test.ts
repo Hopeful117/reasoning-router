@@ -16,6 +16,26 @@ test("session mode set is bounded, isolated, idempotent, and MANUAL always works
   assert.equal(modes.set("ses_one", "auto"), "auto")
   assert.equal(modes.set("ses_one", "auto"), "auto")
   assert.equal(modes.mode("ses_one"), "auto")
+  modes.identities.observe("ses_one", "msg_first")
+  assert.equal(modes.identities.sessionCount, 1)
+  assert.deepEqual(modes.identities.resolve("ses_one", [
+    { id: "msg_first", role: "user", ordinaryTextUser: true },
+  ]), { kind: "matched", messageID: "msg_first" })
+  modes.identities.observe("ses_one", "msg_pending")
+  assert.equal(modes.set("ses_one", "auto"), "auto")
+  assert.deepEqual(modes.identities.resolve("ses_one", [
+    { id: "msg_first", role: "user", ordinaryTextUser: true },
+  ]), { kind: "matched", messageID: "msg_first" })
+  assert.deepEqual(modes.identities.resolve("ses_one", [
+    { id: "msg_pending", role: "user", ordinaryTextUser: true },
+  ]), { kind: "matched", messageID: "msg_pending" })
+  modes.set("ses_one", "manual")
+  assert.equal(modes.identities.sessionCount, 0)
+  modes.set("ses_one", "auto")
+  modes.identities.observe("ses_one", "msg_second")
+  assert.deepEqual(modes.identities.resolve("ses_one", [
+    { id: "msg_second", role: "user", ordinaryTextUser: true },
+  ]), { kind: "matched", messageID: "msg_second" })
   assert.equal(modes.mode("ses_two"), "manual")
 
   for (let index = 0; index < MAX_AUTO_SESSIONS - 1; index++) {
@@ -55,12 +75,17 @@ test("invalid session identity and command text cannot enable AUTO", () => {
 test("deleted sessions are removed and disabled control fails closed", () => {
   const modes = new AutoSessionModes()
   modes.set("ses_delete", "auto")
+  modes.identities.observe("ses_delete", "msg_delete")
+  assert.equal(modes.identities.sessionCount, 1)
   modes.delete("ses_delete")
   assert.equal(modes.mode("ses_delete"), "manual")
+  assert.equal(modes.identities.sessionCount, 0)
 
   modes.set("ses_disable", "auto")
+  modes.identities.observe("ses_disable", "msg_disable")
   modes.disable()
   assert.equal(modes.size, 0)
+  assert.equal(modes.identities.sessionCount, 0)
   assert.equal(modes.mode("ses_disable"), "manual")
   assert.throws(
     () => modes.set("ses_new", "auto"),
@@ -154,9 +179,11 @@ test("server command registration checks collisions, dispatches locally, and dis
   assert.equal(command.name, MODE_COMMAND)
   assert.equal(command.description, MODE_COMMAND_DESCRIPTION)
   control.modes.set("ses_deleted", "auto")
+  control.modes.identities.observe("ses_deleted", "msg_deleted")
   eventSource.emit({ type: "session.deleted", data: { sessionID: "ses_deleted" } })
   await new Promise<void>((resolve) => setImmediate(resolve))
   assert.equal(control.modes.mode("ses_deleted"), "manual")
+  assert.equal(control.modes.identities.sessionCount, 0)
   await command.execute({
     sessionID: "ses_command",
     prompt: { text: "auto" },
@@ -171,6 +198,7 @@ test("server command registration checks collisions, dispatches locally, and dis
   await control.cleanup()
   assert.equal(disposed, true)
   assert.equal(control.modes.size, 0)
+  assert.equal(control.modes.identities.sessionCount, 0)
   assert.equal(control.modes.mode("ses_command"), "manual")
 })
 
@@ -231,10 +259,13 @@ test("later command replacement disables AUTO and clears all tracked sessions", 
 
   await eventSource.ready
   control.modes.set("ses_existing", "auto")
+  control.modes.identities.observe("ses_existing", "msg_existing")
+  assert.equal(control.modes.identities.sessionCount, 1)
   listed = [{ name: MODE_COMMAND, description: "replaced by another plugin" }]
   eventSource.emit({ type: "command.updated", data: {} })
   await new Promise<void>((resolve) => setImmediate(resolve))
   assert.equal(control.modes.mode("ses_existing"), "manual")
+  assert.equal(control.modes.identities.sessionCount, 0)
   assert.throws(
     () => control.modes.set("ses_new", "auto"),
     (error: unknown) => error instanceof ModeCommandError && error.code === "CONTROL_UNAVAILABLE",
@@ -247,7 +278,7 @@ test("MANUAL hook bypasses routing, AUTO delegates to Story 0003, then MANUAL di
     | { name: string; description?: string; execute(input: never): Promise<void> }
     | undefined
   let listing: Array<{ name: string; description?: string }> = []
-  let hook: ((request: unknown) => void) | undefined
+  const hooks = new Map<string, (request: unknown) => void>()
   const pluginEvents = controlledEventStream()
   const ctx = {
     app: { version: "2.4.2" },
@@ -277,8 +308,8 @@ test("MANUAL hook bypasses routing, AUTO delegates to Story 0003, then MANUAL di
       },
     },
     session: {
-      hook: async (_name: string, callback: (request: unknown) => void) => {
-        hook = callback
+      hook: async (name: string, callback: (request: unknown) => void) => {
+        hooks.set(name, callback)
         return { dispose: async () => undefined }
       },
     },
@@ -286,7 +317,10 @@ test("MANUAL hook bypasses routing, AUTO delegates to Story 0003, then MANUAL di
 
   const cleanup = await plugin.setup(ctx)
   assert.ok(registeredCommand)
-  assert.ok(hook)
+  const contextHook = hooks.get("context")
+  const promptHook = hooks.get("prompt")
+  assert.ok(contextHook)
+  assert.ok(promptHook)
 
   const manualRequest = Object.defineProperties({}, {
     sessionID: { value: "ses_manual", enumerable: true },
@@ -294,19 +328,20 @@ test("MANUAL hook bypasses routing, AUTO delegates to Story 0003, then MANUAL di
     model: { get() { throw new Error("MANUAL accessed model") } },
     options: { get() { throw new Error("MANUAL accessed options") } },
   })
-  assert.doesNotThrow(() => hook?.(manualRequest))
+  assert.doesNotThrow(() => contextHook(manualRequest))
 
   await registeredCommand.execute({
     sessionID: "ses_manual",
     prompt: { text: "auto" },
   } as never)
   const autoOptions: Record<string, unknown> = { temperature: 0.4 }
-  hook?.({
+  promptHook({ sessionID: "ses_manual", messageID: "msg_user" })
+  contextHook({
     sessionID: "ses_manual",
     model: { providerID: "openai", id: "gpt-6-luna", variant: "medium" },
     options: autoOptions,
     messages: [{
-      id: "user-message",
+      id: "msg_user",
       role: "user",
       content: [{ type: "text", text: "Debug this parser failure and explain why it occurs." }],
     }],
@@ -319,12 +354,13 @@ test("MANUAL hook bypasses routing, AUTO delegates to Story 0003, then MANUAL di
     prompt: { text: "manual" },
   } as never)
   const afterManual = { temperature: 0.2 }
-  hook?.({
+  promptHook({ sessionID: "ses_manual", messageID: "msg_user_2" })
+  contextHook({
     sessionID: "ses_manual",
     model: { providerID: "openai", id: "gpt-6-luna", variant: "medium" },
     options: afterManual,
     messages: [{
-      id: "user-message-2",
+      id: "msg_user_2",
       role: "user",
       content: [{ type: "text", text: "Explain closures in JavaScript." }],
     }],

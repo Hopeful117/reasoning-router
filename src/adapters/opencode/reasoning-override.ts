@@ -7,6 +7,7 @@ import {
 } from "../../core/routing-policy.ts"
 import { shouldRoute } from "../../core/mode-policy.ts"
 import { setupModeControl } from "./mode-control.ts"
+import type { TranscriptIdentity } from "./turn-identity.ts"
 
 export const TARGET_PROVIDER_ID = "openai"
 export const TARGET_MODEL_ID = "gpt-6-luna"
@@ -31,6 +32,31 @@ const encoder = new TextEncoder()
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value)
+}
+
+function currentText(message: unknown): string | undefined {
+  if (!isRecord(message) || message.role !== "user" || !Array.isArray(message.content)) return
+  const parts: string[] = []
+  let bytes = 0
+  for (const part of message.content as unknown[]) {
+    if (!isRecord(part) || part.type !== "text" || typeof part.text !== "string") return
+    bytes += encoder.encode(part.text).byteLength
+    if (bytes > MAX_CURRENT_REQUEST_BYTES) return
+    parts.push(part.text)
+  }
+  return parts.join("")
+}
+
+function requestWithCurrentMessage(request: unknown, message: unknown): unknown {
+  if (!isRecord(request) || !isRecord(message)) return request
+  return {
+    ...request,
+    messages: [{
+      id: message.id,
+      role: message.role,
+      content: message.content,
+    }],
+  }
 }
 
 /**
@@ -143,20 +169,66 @@ export default Plugin.define({
   id: "reasoning-router",
   async setup(ctx) {
     const modeControl = await setupModeControl(ctx)
-    let hookRegistration: Awaited<ReturnType<typeof ctx.session.hook>> | undefined
+    let promptRegistration: Awaited<ReturnType<typeof ctx.session.hook>> | undefined
+    let contextRegistration: Awaited<ReturnType<typeof ctx.session.hook>> | undefined
 
     try {
-      hookRegistration = await ctx.session.hook("context", (request) => {
-        if (!shouldRoute(modeControl.modes.mode(request.sessionID))) return
-        routeRequest(request, ctx.app.version)
+      promptRegistration = await ctx.session.hook("prompt", (event) => {
+        try {
+          if (!shouldRoute(modeControl.modes.mode(event.sessionID))) return
+          modeControl.modes.identities.observe(event.sessionID, event.messageID)
+        } catch {
+          modeControl.modes.identities.blockSession(event?.sessionID)
+        }
+      })
+      contextRegistration = await ctx.session.hook("context", (request) => {
+        try {
+          if (!shouldRoute(modeControl.modes.mode(request.sessionID))) return
+          if (!isRecord(request)
+            || !isRecord(request.model)
+            || !isRecord(request.options)
+            || request.model.providerID !== TARGET_PROVIDER_ID
+            || request.model.id !== TARGET_MODEL_ID
+            || ctx.app.version !== CAPABILITY_ROUTE.hostVersion
+            || !Array.isArray(request.messages)) return
+
+          const transcript: TranscriptIdentity[] = request.messages.map((message: unknown) => ({
+            id: isRecord(message) ? message.id : undefined,
+            role: isRecord(message) ? message.role : undefined,
+            ordinaryTextUser: currentText(message) !== undefined,
+          }))
+          const resolution = modeControl.modes.identities.resolve(request.sessionID, transcript)
+          let message: unknown
+
+          if (resolution.kind === "matched") {
+            const matches = request.messages.filter((candidate: unknown) =>
+              isRecord(candidate) && candidate.id === resolution.messageID,
+            )
+            if (matches.length !== 1 || currentText(matches[0]) === undefined) {
+              modeControl.modes.identities.blockSession(request.sessionID)
+              return
+            }
+            message = matches[0]
+          } else {
+            return
+          }
+
+          if (currentText(message) === undefined) return
+          routeRequest(requestWithCurrentMessage(request, message), ctx.app.version)
+        } catch {
+          // Hook failures are fail-open; no request option is changed here.
+        }
       })
     } catch (error) {
+      await contextRegistration?.dispose().catch(() => undefined)
+      await promptRegistration?.dispose().catch(() => undefined)
       await modeControl.cleanup()
       throw error
     }
 
     return async () => {
-      await hookRegistration?.dispose().catch(() => undefined)
+      await contextRegistration?.dispose().catch(() => undefined)
+      await promptRegistration?.dispose().catch(() => undefined)
       await modeControl.cleanup()
     }
   },
