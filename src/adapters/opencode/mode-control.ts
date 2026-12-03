@@ -5,6 +5,7 @@ import {
   parseModeArgument,
   type ReasoningMode,
 } from "../../core/mode-policy.ts"
+import { TurnIdentityRegistry } from "./turn-identity.ts"
 
 export const MODE_COMMAND = "reasoning-router"
 export const MODE_COMMAND_DESCRIPTION =
@@ -31,6 +32,7 @@ export function isHostSessionID(value: unknown): value is SessionID {
 
 export class AutoSessionModes {
   readonly #autoSessions = new Set<SessionID>()
+  readonly identities = new TurnIdentityRegistry()
   #enabled = true
 
   get size(): number {
@@ -54,6 +56,7 @@ export class AutoSessionModes {
 
     if (mode === "manual") {
       this.#autoSessions.delete(sessionID)
+      this.identities.clearSession(sessionID)
       return "manual"
     }
 
@@ -66,20 +69,26 @@ export class AutoSessionModes {
     }
 
     this.#autoSessions.add(sessionID)
+    this.identities.initializeSession(sessionID)
     return "auto"
   }
 
   delete(sessionID: unknown): void {
-    if (isHostSessionID(sessionID)) this.#autoSessions.delete(sessionID)
+    if (isHostSessionID(sessionID)) {
+      this.#autoSessions.delete(sessionID)
+      this.identities.clearSession(sessionID)
+    }
   }
 
   disable(): void {
     this.#enabled = false
     this.#autoSessions.clear()
+    this.identities.clear()
   }
 
   clear(): void {
     this.#autoSessions.clear()
+    this.identities.clear()
   }
 }
 
