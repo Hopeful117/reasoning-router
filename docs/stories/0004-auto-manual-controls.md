@@ -374,3 +374,182 @@ The roadmap is revised to propose, in order: Story 0005 — Controlled Provider 
 **Final disposition:** **ACCEPTED WITH DOCUMENTED LIMITATIONS.** The evidence above preserves the failed and unevaluated requirements; acceptance does not certify native feedback, TUI behavior, packaged Release behavior, or provider behavior.
 
 **Closure validation:** `npm test` — **PASS** (36/36); `npm run typecheck` — **PASS**; `npm run build` — **PASS**; `npm run test:integration:server` — **PASS** (2/2 complete scenarios); script syntax checks — **PASS**; `git diff --check` — **PASS**. `npm run test:integration:tui` remains a separate blocked qualification command and intentionally exits nonzero; it is not part of the passing baseline.
+
+### Owner-authorized TUI revalidation — 2026-12-04
+
+After the owner requested TUI validation, the existing isolated `npm run test:integration:tui` runner was rerun once; the command itself performs two repetitions. It used the real OpenCode 2.4.2 TUI, tmux 3.4, and the already-installed Bun 1.4.5. No global TUI configuration was changed.
+
+| Assertion | Result |
+|---|---|
+| Isolated server plugin loaded and returned MANUAL snapshots | **PASS** |
+| Real TUI connected to isolated server and reached plugin manager | **PASS** |
+| TUI Reasoning Router entry activation | **FAIL** — both repetitions showed `inactive, local` |
+| AUTO/MANUAL palette actions | **NOT EVALUATED** — actions did not appear |
+| TUI-triggered mode transitions and feedback | **NOT EVALUATED** |
+| Cleanup | **PASS** — both proof-owned tmux/server process groups and temporary roots were removed |
+
+The failure reproduces the previously documented activation blocker. The runner validates the repository TUI entrypoint in its isolated local-plugin setup; it does not install or activate the user's globally configured package in a normal TUI profile. No further plugin-host investigation or configuration change was made. TUI end-to-end behavior remains **BLOCKED**, not passed.
+
+### Owner-authorized activation diagnostic — 2026-12-04
+
+The owner authorized a focused investigation and minimal correction in the development repository, superseding the earlier stop instruction for this bounded task. No Desktop installation, normal TUI configuration, DevLog Companion, daily service, inference, or Git delivery was touched. DevLog applicability was checked; project slug `reasoning-router` was not registered (`ENTITY_NOT_FOUND`).
+
+Pinned OpenCode 2.4.2 source inspection establishes:
+
+- The Plugins dialog footer `inactive, local` is rendered from a discovered TUI entry whose status is `inactive`; `local` describes its path, not a loader error. A setup/import error is represented separately as `failed` and the manager exposes its error details.
+- `packages/tui/src/plugin/context.tsx` resolves TUI entrypoints using `@opencode/plugin/host`, imports the default export, and activates through `plugin.setup(context)`. The SDK V2 contract is `{ id, setup }`; the repository's `tui.ts` conforms to that shape and the installed `@opencode/plugin` 2.4.0 declarations expose the used keymap, router, client, and toast APIs.
+- The isolated runner creates a local plugin directory with `tui.ts`, symlinked dependencies, and a `cli.json` plugin entry. This is a documented discovery/configuration form for CLI-only plugins. Its server-side project plugin is a separate wrapper and does not by itself prove TUI loading.
+- The manager's Enter selection toggles a registered TUI plugin. The earlier runner's observed `inactive` status does not establish an import exception or SDK incompatibility; no `failed` diagnostic was captured.
+
+**Root cause:** **NOT ESTABLISHED.** The source evidence narrows the symptom to activation state, but it does not identify why the isolated manager remained inactive. In particular, no controlled minimal working-plugin comparison or new runtime reproduction was completed in this diagnostic pass. No production code was changed and no correction is claimed.
+
+| Requested evidence | Result |
+|---|---|
+| Exact-version status meaning, discovery and entrypoint contracts | **SOURCE-INSPECTED** as above |
+| Initialization exception / dependency-resolution diagnosis | **UNKNOWN**; no failed status/error detail captured |
+| Minimal known-working plugin comparison | **NOT RUN** |
+| Corrected two-scenario TUI integration run | **NOT RUN** |
+| AUTO/MANUAL visibility, transitions and notifications in this diagnostic | **NOT EVALUATED** |
+| Prior two-run TUI qualification | **FAIL** for activation in both runs; downstream behavior **NOT EVALUATED**; cleanup **PASS** (see preceding record) |
+
+TUI qualification remains **BLOCKED** and Story 0004 remains open. The next safe step is a disposable side-by-side minimal-plugin probe that records the actual TUI plugin state/error before changing the runner or production entrypoint.
+
+### Owner authorization — isolated side-by-side TUI activation investigation — 2026-12-04
+
+The owner confirms the experimental Desktop version is working and explicitly authorizes resuming isolated TUI qualification investigation in parallel. This authorization supersedes the prior stop on further TUI investigation only within the stated scope; it does not change Story 0004's accepted status or documented qualification limitations.
+
+Authorized work: use the existing isolated runner and exact OpenCode 2.4.2 / `@opencode/plugin` 2.4.0 runtime to compare a disposable minimal native TUI plugin outside the repository against the canonical repository package and its `./tui` export. Repeat the controlled comparison, capture bounded discovery/import/setup/activation/registration evidence, and clean up only proof-owned temporary resources. A minimal test-runner adjustment is permitted if needed to perform this comparison; no production fix is authorized absent demonstrated root cause and owner review.
+
+Boundaries: do not touch the working Desktop installation, normal Desktop/TUI configuration, DevLog Companion, daily service, routing/classifier behavior, dependencies, provider inference, Story 0005, or Git delivery. Retain all prior accepted status and limitations. Timebox is an indicative 60–90 minutes; stop at owner review with evidence, uncertainty, and the smallest justified next step.
+
+#### Side-by-side result — activation succeeds; keymap actions remain unavailable
+
+The existing isolated runner was minimally extended to test one candidate per TUI process. It configures the canonical repository package path (therefore resolves its declared `./tui` export, not the Desktop artifact) or a temporary package outside the repository. The temporary comparison entry uses the V2 `{ id, setup }` contract and a single global keymap layer with a bound palette command, modeled on OpenCode 2.4.2's `packages/tui/test/fixture/plugin/setup-keymap/tui.tsx`. It records only setup, layer-factory, and action markers. Runtime, server, tmux/PTy, deadlines, and cleanup remain the existing isolated setup.
+
+Exact versions: OpenCode `2.4.2`, `@opencode/plugin` `2.4.0`, Bun `1.4.5`, tmux `3.4`.
+
+| Candidate / reproduction | Discovery | Import / setup | Native activation | Keymap layer | Palette action | Repetitions / cleanup |
+|---|---|---|---|---|---|---|
+| Minimal V2 plugin — `npm run test:integration:tui -- --tui-minimal` | **PASS** | **PASS** — setup marker and layer-factory marker recorded | **PASS** — manager row becomes active; no failed/error state | **PASS** — factory evaluated | **FAIL** — query returns `No results found`; action was not invoked | 2/2 reproduced; no messages/execution events in the guarded runs; process groups and temp roots removed |
+| Canonical Reasoning Router package — `npm run test:integration:tui` | **PASS** | **PASS** — activation reaches active state with no failed/error state | **PASS** | **NOT DIRECTLY INSTRUMENTED** | **FAIL** — AUTO query returns `No results found`; neither mode action was invoked | 2/2 reproduced; no messages/execution events; process groups and temp roots removed |
+
+No activation/import/setup exception was surfaced for either candidate. This comparison therefore rules against a Reasoning Router-specific package-resolution or setup failure as the explanation for the prior `inactive, local` symptom in this harness: with one candidate per run and the native enable selection, both entries activate. It does **not** establish why the palette/keymap command layer is unavailable. The minimal layer factory ran, yet its command was absent; Reasoning Router's two commands were likewise absent. The upstream keymap fixture uses a local app fixture/config path, whereas this proof uses the isolated CLI-only `cli.json` entry while connected to an isolated server. That host/path difference is a remaining hypothesis, not a proven cause.
+
+**Root cause:** the prior inactive-state report was not reproducible with the corrected one-candidate activation procedure. The remaining shared failure is keymap-command availability in this isolated remote-server/CLI-plugin path. Exact upstream compatibility or a production defect is **not established**. Do not change the Reasoning Router TUI adapter based on this evidence. AUTO/MANUAL execution, transitions, session isolation through TUI, and notifications remain **NOT EVALUATED**.
+
+**Safety note:** an earlier exploratory `Ctrl+G` probe in the isolated minimal run produced unexpected TUI activity and a non-empty test-session message count. No message content, prompt, credential, or provider data was inspected; the test process and its temporary session/server/data were cleaned up. A provider request is **not confirmed**, but cannot be ruled out from the captured evidence. That keypress was removed; the final repeated comparison only searches the palette and confirms zero messages and zero `session.execution.started` events. No further key binding or action is to be triggered until the owner reviews this finding.
+
+The accepted status of Story 0004 and all existing limitations remain unchanged. The smallest next diagnostic, for owner approval, is to compare the same two candidates when supplied as active server plugins exposing their TUI exports (the normal combined-package path), rather than the CLI-only `cli.json` path. No production correction is proposed.
+
+### Owner authorization — native TUI command-registration source investigation — 2026-12-04
+
+The owner accepts the controlled comparison above: both the minimal plugin and Reasoning Router reached the native manager's active state, while their commands remained unavailable in the palette; no Reasoning Router-specific activation defect has been established. The owner authorizes a focused source-level investigation of native TUI command registration, including the exact OpenCode `2.4.2` implementation and `@opencode/plugin` SDK `2.4.0` contracts. This newer authorization supersedes prior stop language only for this bounded source investigation; Story status and previous runtime evidence remain unchanged.
+
+Scope: trace discovery, TUI export resolution, loading, activation, setup, command registration and ownership, palette population/filter/context, disposal, and combined server/TUI package loading versus TUI-only loading. Compare the temporary minimal plugin, `src/adapters/opencode/tui.ts`, a successful upstream example, and DevLog Companion's adapter as source only; do not infer runtime qualification from that comparison.
+
+The investigation is limited to 60 minutes. No runtime scenario may be launched unless a concrete discriminating hypothesis and a minimal probe proposal—including expected outcomes, effective prevention of external provider requests, isolation, and cleanup—are returned for owner approval first. No production code, dependencies, packaging, existing runner/test infrastructure, Desktop installation, daily TUI configuration, routing/classifier behavior, or DevLog Companion installation may be changed. Do not investigate Story 0005, execute provider inference, commit, or push. Preserve all pre-existing work. The previous exploratory `Ctrl+G` incident and its uncertainty remain documented above.
+
+#### Source findings — palette reachability and active-state boundary
+
+Source was inspected against OpenCode tag `v2.4.2`, resolved to commit [`fc31a485317970bcf6be7b431a9830aaef875731`](https://github.com/anomalyco/opencode/tree/fc31a485317970bcf6be7b431a9830aaef875731). The installed project contract is `@opencode/plugin` `2.4.0` (`node_modules/@opencode/plugin`); its exact local `dist/tui/plugin.d.ts` and `dist/tui/context.d.ts` were checked. OpenCode's pinned monorepo package itself is version 2.4.2, so those source declarations were not mislabeled as the installed SDK 2.4.0 package. The keymap engine dependency in that host lock is `@opentui/keymap` `0.9.9`, tag commit [`c93d6f5a57c6d206399d2506aa7e05153b88ffd5`](https://github.com/anomalyco/opentui/tree/c93d6f5a57c6d206399d2506aa7e05153b88ffd5). Context7 served current OpenCode documentation rather than a 2.4.2 archive; conclusions below rely on these pinned host sources and installed SDK declarations, not the current docs.
+
+**Lifecycle and discovery.** `packages/tui/src/plugin/context.tsx` reconciles TUI candidates from discovered plugin directories, active server plugins with `features.tui === true` and package/local source, and explicit TUI config entries. For a server-discovered combined package, the TUI host resolves the package's `./tui` entry independently; only active server entries advertising the TUI feature are implicitly added. An explicitly configured/discovered TUI package does not need a server plugin activation. `packages/plugin/src/host.ts` reads package exports and resolves `name/tui` (or a local entry), then `Host.load` imports it. `resolvePlugin` requires a default-exported V2 `{ id, setup }` definition. The separate server loader reports feature flags from resolved entrypoints (`packages/core/src/plugin/module.ts`).
+
+**What `active` means.** The TUI manager's `active` value is the TUI `PluginProvider` registration's boolean. The host sets it and updates the row to `status: "active"` only after `plugin.setup(context)` resolves successfully. A thrown setup/initial command-shape validation instead yields `failed`. Thus `active` establishes successful module resolution and completed setup as observed by that provider; it does not assert that a keymap command is currently reachable, enabled in the current mode/focus, marked for palette display, or returned by the palette query. Server-plugin active state is a separate inventory and is not TUI command registration.
+
+**Registration ownership/lifetime.** SDK 2.4.0's local declaration says `keymap.layer(factory): void`; there is no per-layer disposer returned to plugin code. OpenCode's `createPluginContext` first validates `untrack(factory).commands`, then creates a Solid root and calls `Keymap.createLayer(factory)`. That root is owned by plugin activation and is disposed on deactivation; if called from a component/reactive owner it can be disposed earlier with that owner. The layer is backed by the host Keymap provider and reactive `useBindings`; no plugin-authored subscription or session context is required merely to register. The contract requires a pure factory. A setup callback can successfully return while a later reactive factory update has an error; `active` is not a continuous command-health signal.
+
+**Palette population and visibility.** OpenCode's `CommandPaletteDialog` reads `Keymap.useCommands()`, which queries the keymap with `visibility: "reachable"`, not `"registered"`. In pinned `@opentui/keymap` 0.9.9, reachable entries are the current winner entries in the active command view; registration alone is insufficient. The TUI wrapper maps `palette: true` to the keymap's palette namespace. The palette then requires a named command with `palette: true`; its fuzzy filter searches title, category, and supplemental search text. `bind: false` only omits a keyboard binding; it does not itself disable palette registration. A command need not have a session route to appear: the current Reasoning Router route check is inside `run`, after selection.
+
+The decisive scope interaction is source-confirmed: `DialogProvider` pushes keymap mode `"modal"` whenever a dialog is open, including the command palette. A plugin layer with omitted `mode` is assigned OpenCode's `"base"` mode. The Reasoning Router adapter (`src/adapters/opencode/tui.ts`) omits `mode`, so its AUTO/MANUAL commands are base-scoped and are not reachable while the modal palette queries reachable commands. The exact upstream successful palette fixture (`packages/tui/test/fixture/plugin/setup-keymap/tui.tsx`) explicitly sets `mode: "global"` for its `palette: true` command; `packages/tui/test/plugin-keymap.test.tsx` verifies palette discovery/invocation and disable/enable removal. **Source-level root cause for the Reasoning Router palette failure: mode-scope mismatch (`base` command layer versus `modal` palette).** This does not establish that the earlier isolated CLI-only runner exercised every part of the same host state path, and no runtime validation of a correction was authorized or performed.
+
+**Comparison.** Reasoning Router and the inspected DevLog Companion adapter both define named `palette: true`, `bind: false` commands in a layer with omitted/default mode; DevLog Companion also adds a slash command and UI slots, neither of which changes the command layer's mode. The inspected DevLog Companion copy was the read-only deploy snapshot at repository commit `0526f34ea35b59567448b17fbad6743d64d1b321`; it was not treated as canonical installation state or runtime-qualified. The temporary minimal comparison plugin explicitly set `mode: "global"`, unlike those two adapters.
+
+**Evidence limitation discovered in this investigation.** The temporary plugin's `minimal-tui-layer-factory` marker was written inside the factory itself. In the SDK/host implementation, the factory is called once untracked for validation before the actual reactive `Keymap.createLayer` path. Because the factory was intentionally side-effecting for instrumentation (contrary to the pure-factory contract), presence of that marker alone does **not** prove the keymap layer was installed or remained reachable. Existing palette `No results found` observations remain valid observations, but the prior document's “layer factory evaluated” assertion must not be read as proof of actual command registration. No new runtime run was made to disambiguate it.
+
+**Remaining uncertainty and smallest owner-review probe.** The source root cause for Reasoning Router is established; runtime confirmation is still useful before any production change. Proposed probe, not executed: in the existing isolated runner, use one pure temporary plugin and compare otherwise-identical command layers with omitted/default `mode` versus `mode: "global"`; record setup only outside the factory, search the palette after confirming it is open, and never select/invoke the command. Expected: base-mode command absent while modal palette is open; global command present. If both are absent, this points to layer installation/ownership or runner path, not mode scope. If both appear, the observed previous failure has another transient/path explanation. To prevent provider requests effectively, run the proof-owned TUI and server inside an OS-level network namespace with loopback-only connectivity and no provider credentials; fail closed if that isolation cannot be established. Preserve current process-group/temp-root cleanup. Obtain owner approval before any such runtime probe.
+
+### Owner authorization — isolated base/global TUI reachability probe — 2026-12-04
+
+The owner accepts the source findings and explicitly authorizes the focused base-versus-global palette reachability probe proposed above. This authorization supersedes only the prior stop pending approval for this specific runtime comparison; it does not authorize a production correction.
+
+Use the existing isolated TUI runner, OpenCode 2.4.2, and SDK 2.4.0. In each of two repetitions, load two otherwise-identical temporary fixtures through the same native TUI configuration/activation path: one default/base layer and one explicit global layer; distinct IDs/titles; `palette: true`, `bind: false`; pure layer factories. Confirm activation and actual palette-open state, search each label without selecting or invoking it, and collect command-reachability evidence outside the factory. Verify zero session messages and zero `session.execution.started` events.
+
+Mandatory fail-closed isolation: both proof-owned server and TUI must run in a verified loopback-only network namespace, with no inherited provider credentials or provider configuration. Reuse an established mechanism if available; otherwise establish and verify namespace isolation before scenario launch. Do not run if isolation or provider-config exclusion cannot be proven. Preserve the prior Ctrl+G incident and uncertainty.
+
+No production changes, command invocation, inference requests, dependencies, new test infrastructure, daily configuration, Desktop or DevLog Companion changes, Story 0005 work, commit, or push. Preserve all existing worktree changes. Maximum timebox 45 minutes; update this Story and Story 0009 with actual results and stop for owner review.
+
+#### Runtime probe outcome — 2026-12-04
+
+The authorized comparison ran in the existing isolated TUI runner with a temporary focused extension, then that extension was removed; the pre-existing runner changes were restored exactly. OpenCode reported `v2.4.2`; installed `@opencode/plugin`/`@opencode/client` were `2.4.0`; TUI host Bun was `1.4.5`; tmux was `3.4`.
+
+The valid comparison consisted of four launches: base then global in repetition 1, and base then global in repetition 2. Each run used the same `cli.json` native TUI package discovery and manager activation path. Temporary fixtures were otherwise the same and each had one named command with `palette: true`, `bind: false`, no shortcut, and a pure `keymap.layer` factory. Base omitted `mode`; global set `mode: "global"`. IDs/titles were `rr-tui-reachability-base` / `RR Probe BASE reachability` and `rr-tui-reachability-global` / `RR Probe GLOBAL reachability`. The manager displayed each candidate and reported it active in all four valid launches.
+
+After activation, the source-verified `Ctrl+P` interaction opened the command palette; the terminal screen showed its search field before typing each title. Search results were:
+
+| Repetition | Base command | Global command |
+|---|---|---|
+| 1 | absent (`No results found`) | absent (`No results found`) |
+| 2 | absent (`No results found`) | absent (`No results found`) |
+
+This is **not** the predicted palette result. The SDK keymap command view, sampled outside the layer factory, provides a useful distinction: in both base runs the command ID appeared in the live `base` view and not the live `modal` view; in both global runs it appeared in the live `base` and `modal` views. The palette was visibly open in modal mode during each search. Thus the mode change behaved as predicted at the keymap reachability boundary, but explicitly global mode did **not** make the palette return the command. The source-derived mode mismatch is runtime-supported as a reachability difference, but is **not established as a sufficient explanation or complete correction for palette absence**. No production correction is proposed as validated; the minimal candidate remains adding `mode: "global"` to the Reasoning Router layer, but the palette result means further owner direction is required before any implementation.
+
+All four valid runs reported zero session messages and zero `session.execution.started` events. No prompt was submitted and no palette command was selected or invoked. The proof ran with bubblewrap `--unshare-net --clearenv`: the namespace ID differed from the host, only loopback was present, the route table was empty, binding `127.0.0.1` worked, and a connect attempt to `1.1.1.1:443` failed with `ENETUNREACH` (101). Runner-created server and TUI environments were allow-listed and used isolated HOME/XDG roots; provider credentials and inherited provider configuration were absent. All valid-run server process groups and tmux groups stopped, tmux sessions were removed, and temporary roots were removed.
+
+An initial harness iteration targeted the old minimal fixture ID and timed out before activation; it submitted no prompt, and its process groups and temporary roots were cleaned. The corrected four-run comparison above is the qualifying result. The runner was restored to its pre-probe worktree content. No production, Desktop, daily configuration, or DevLog Companion changes were made. The Companion adapter remains only source-inspected; these runtime results do not qualify it.
+
+Reproduction command (from the repository root; the environment variables below point only to installed runtime binaries):
+
+```sh
+bwrap --unshare-net --clearenv \
+  --setenv PATH /home/ludo/.nvm/versions/node/v26.10.0/bin:/usr/bin:/bin \
+  --setenv HOME /tmp/probe-home --setenv TMPDIR /tmp \
+  --setenv OPENCODE_QUALIFICATION_BUN /home/ludo/.cache/opencode-qualification/bun-v1.4.5/bun \
+  --setenv OPENCODE_242_BIN /opt/OpenCode/resources/opencode-cli \
+  --ro-bind / / --tmpfs /tmp --dev /dev --proc /proc -- \
+  /bin/sh -eu -c 'mkdir -m 700 -p "$HOME"; node scripts/story0004-server-proof.mjs --tui --tui-minimal --tui-reachability'
+```
+
+The one-off `--tui-reachability` extension was temporary and has been removed; the command documents the executed probe, not a persistent runner option.
+
+### Owner authorization — source investigation of palette-only visibility — 2026-12-04
+
+The owner accepts the controlled probe: base-versus-global reachability is runtime-confirmed, but global mode alone did not make the command palette show the command. The owner authorizes a focused source-only investigation of this remaining visibility gap against the exact OpenCode 2.4.2 revision `fc31a485317970bcf6be7b431a9830aaef875731`.
+
+Use the upstream `packages/tui/test/plugin-keymap.test.tsx` and `packages/tui/test/fixture/plugin/setup-keymap/tui.tsx` as primary references. Trace their initialization, layer registration, activation timing, reactive updates, registry access, palette opening/population/search/assertions, and distinguish test substitutes from runtime behavior. Compare the SDK command view used in the completed probe with the palette query, including candidate filtering, metadata, reactivity, snapshots, normalization/matching, and the empty-results condition. Compare concretely with the completed global fixture and existing isolated runner; do not repeat the base/global investigation or infer equivalence to the upstream test.
+
+Source inspection only; no further runtime scenario without separate owner approval. Do not change production code, add dependencies/infrastructure, submit prompts, alter Desktop or DevLog Companion, investigate Story 0005, commit, or push. Preserve all worktree changes and Story statuses/history. If a concrete discriminating runtime hypothesis emerges, propose the smallest test, preferring upstream test/fixture reuse and retaining the proven Bubblewrap loopback isolation and cleanup. Timebox: at most 45 minutes; update this Story and Story 0009 with findings and stop for owner review.
+
+#### Source investigation outcome — upstream fixture versus isolated runtime
+
+The pinned OpenCode test and fixture exercise the actual TUI app and command palette, but under a test renderer and an in-process fixture server rather than a packaged OpenCode TUI connected to the isolated remote server used in the prior probe. `createAppFixture` constructs the app with `createTestRenderer`, supplies a mockable fetch handler through a local Bun server, injects isolated temporary global directories, and sets `packages.prepare` to an empty prepared directory. The test copies its fixture plugin into a temporary directory, symlinks the TUI test package's `node_modules`, and loads it through `config.plugins`. It waits for the plugin's setup toast before searching. The fixture registers a global palette command, and its title changes reactively as the command runs; the test searches, asserts the entry, invokes it, then verifies removal on disable and restoration on re-enable. Separate tests cover component-owner disposal, reload cleanup, and failed setup/error reporting. These tests establish behavior for that in-process app/config path; they do not establish equivalence with the CLI-only `cli.json` discovery plus remote-server path in the isolated runtime probe.
+
+The remaining registry-to-palette path is:
+
+- `Keymap.useCommands()` subscribes through the TUI keymap selector and requests `getCommandEntries({ visibility: "reachable" })`. It maps each engine entry into the OpenCode command shape, including ID, title, group, description, and `palette` derived from the engine's palette namespace.
+- `CommandPaletteDialog` reactively derives options from that accessor. It drops entries without an ID, without `palette: true`, and the palette command itself. Its search fields are title, category/group, command ID, and description.
+- `DialogSelect` uses its generic fuzzy filter here (no custom `search` callback): for a non-empty lowercased query it searches title, category, and supplemental search text using the palette's `filterThreshold={0.7}`. `No results found` is rendered when the resulting grouped option list is empty and the filter is non-empty. Therefore that screen text alone cannot distinguish an entry omitted during command-to-option conversion from a candidate rejected by fuzzy matching.
+
+The prior probe's live SDK command-view sample established that the global fixture is in the modal reachable view, while the actual palette returned no result. It did not capture the full `Keymap.useCommands()` output or the derived palette options at the same moment. Thus source inspection narrows the unobserved boundary: either the TUI accessor/mapping does not yield the expected `id`/`palette` data in that host path, the reactive palette options do not reflect the accessor at the relevant time, or the candidate is lost during palette filtering/search. The source and available run evidence do not select among these possibilities. The base/global source mismatch explains the base-vs-modal reachability distinction but is not a sufficient explanation for the global palette miss.
+
+**Conclusion:** the upstream test proves the fixture's global palette command is searchable and invocable in its own app/config harness; the completed isolated probe proves only that the global command appeared in the sampled modal keymap view while the palette showed no matching result. The host-path difference is a concrete coverage gap, not a demonstrated root cause. No production correction is validated or proposed as ready to apply.
+
+**Smallest probe for separate owner approval, if desired:** adapt the existing isolated, loopback-only run to record, without factory side effects, the exact TUI `Keymap.useCommands()` entry fields and the command-palette option/filter result for the global candidate after opening the palette and before typing. Keep the existing no-invocation/no-prompt assertions, credential exclusion, network-namespace verification, and cleanup. Expected distinctions: missing/malformed accessor entry isolates registration-to-SDK adaptation; a correct accessor entry but absent option isolates palette conversion/reactivity/filtering; a present option before typing but absent after typing isolates query matching. No such probe was run or authorized by this source-only investigation.
+
+### Owner decision — suspend TUI qualification investigation — 2026-12-04
+
+The owner suspends further TUI qualification investigation. Preserve the findings and proposed probe above; do not perform further source investigation or runtime probes without new owner authorization. This administrative decision does not reopen or change the accepted status of this Story.
+
+Current TUI evidence and limits:
+
+- Native plugin discovery and activation succeeded for both the disposable candidate and Reasoning Router in the recorded isolated comparison.
+- Command registration/reachability was observed in the live keymap command view: the base command appeared in base mode only; the global command appeared in both base and modal mode, in both repetitions.
+- The palette still returned no results for either command, including the global command. Palette visibility remains unresolved; `mode: "global"` alone is not a validated fix.
+- TUI command execution and user feedback remain unqualified. No palette action was invoked in the qualifying reachability runs.
+- The historical Bubblewrap isolation evidence, zero-message/execution observations, cleanup record, and earlier `Ctrl+G` incident and uncertainty remain preserved above.
+
+The unresolved TUI palette issue does not block Desktop usage or packaging delivery. TUI investigation and qualification remain suspended; Story status and prior acceptance are unchanged.
+
+The owner separately authorized preserving this TUI evidence and its proposed future probe in a documentation-only delivery, while keeping the remaining TUI runner changes on a dedicated local investigation branch. Packaging delivery is independent and may proceed without reopening or qualifying this TUI work. The exact consolidation approval and validation scope are recorded in Story 0009. Neither delivery pull request is to be merged before owner review.
+
+The owner has now reviewed and approved packaging PR #9 and documentation PR #10 for delivery. This acceptance does not resume TUI investigation, qualify palette visibility, validate `mode: "global"` as a fix, or change any accepted Story status. Desktop packaging delivery proceeds independently; the suspended TUI limits remain non-blocking.
