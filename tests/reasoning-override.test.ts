@@ -43,8 +43,10 @@ function route(current: unknown) {
   return routeRequest(current, CAPABILITY_ROUTE.hostVersion)
 }
 
-async function setupAdapterHarness() {
+async function setupAdapterHarness(rpcUnavailable = false) {
   const callbacks = new Map<string, (request: unknown) => void>()
+  let rpcHandlers: { getSnapshot(input: { sessionID: string }): Promise<unknown> } | undefined
+  const rpcEvents: unknown[] = []
   let commands: Array<{ name: string; description?: string }> = []
   let executeCommand: ((input: never) => Promise<void>) | undefined
   const cleanup = await plugin.setup({
@@ -75,6 +77,18 @@ async function setupAdapterHarness() {
         },
       }),
     },
+    rpc: {
+      register: async (_definition: unknown, handlers: NonNullable<typeof rpcHandlers>) => {
+        if (rpcUnavailable) throw new Error("RPC unavailable")
+        rpcHandlers = handlers
+        return {
+          events: {
+            emit: async (name: string, data: unknown) => rpcEvents.push({ name, data }),
+          },
+          dispose: async () => undefined,
+        }
+      },
+    },
     session: {
       hook: async (name: string, callback: (request: unknown) => void) => {
         callbacks.set(name, callback)
@@ -88,6 +102,8 @@ async function setupAdapterHarness() {
     setMode: async (sessionID: string, text: string) => {
       await executeCommand?.({ sessionID, prompt: { text } } as never)
     },
+    snapshot: async (sessionID: string) => rpcHandlers?.getSnapshot({ sessionID }),
+    rpcEvents,
     cleanup,
   }
 }
@@ -412,6 +428,78 @@ test("primary context hook honors MANUAL default, AUTO routing, and MANUAL disab
   assert.deepEqual(reactivated.options, reactivatedBefore)
   await cleanup?.()
   assert.deepEqual(disposedHooks, ["context", "prompt"])
+})
+
+test("read-only projection RPC tracks only correlated finite session snapshots and emits empty invalidations", async () => {
+  const harness = await setupAdapterHarness()
+  await harness.setMode("ses_projection", "auto")
+  assert.deepEqual(await harness.snapshot("ses_projection"), {
+    schemaVersion: 1,
+    revision: 1,
+    mode: "auto",
+    status: "idle",
+  })
+
+  harness.prompt({ sessionID: "ses_projection", messageID: "msg_projection" })
+  assert.equal((await harness.snapshot("ses_projection") as { status: string }).status, "awaiting")
+
+  const routed = request(levelRequests.COMPLEX, { reasoningEffort: "medium" }, [
+    { id: "msg_projection", role: "user", content: [{ type: "text", text: levelRequests.COMPLEX }] },
+  ])
+  routed.sessionID = "ses_projection"
+  harness.context(routed)
+  const snapshot = await harness.snapshot("ses_projection") as {
+    revision: number
+    mode: string
+    status: string
+    evaluation: Record<string, unknown>
+  }
+  assert.equal(snapshot.mode, "auto")
+  assert.equal(snapshot.status, "evaluated")
+  assert.equal(snapshot.evaluation.classificationStatus, "classified")
+  assert.equal(snapshot.evaluation.level, "COMPLEX")
+  assert.equal(snapshot.evaluation.mappedEffort, "high")
+  assert.equal(snapshot.evaluation.optionEffect, "applied")
+  assert.equal("signals" in snapshot.evaluation, false)
+  assert.equal(JSON.stringify(snapshot).includes(levelRequests.COMPLEX), false)
+  assert.ok(snapshot.revision > 2)
+
+  harness.prompt({ sessionID: "ses_projection", messageID: "msg_projection_next" })
+  const awaiting = await harness.snapshot("ses_projection") as {
+    revision: number
+    status: string
+    evaluation?: unknown
+  }
+  assert.equal(awaiting.status, "awaiting")
+  assert.equal("evaluation" in awaiting, false)
+
+  await harness.setMode("ses_projection", "manual")
+  assert.deepEqual(await harness.snapshot("ses_projection"), {
+    schemaVersion: 1,
+    revision: awaiting.revision + 1,
+    mode: "manual",
+    status: "idle",
+  })
+  await Promise.resolve()
+  assert.ok(harness.rpcEvents.length > 0)
+  assert.ok(harness.rpcEvents.every((event) =>
+    JSON.stringify(event) === JSON.stringify({ name: "invalidated", data: {} }),
+  ))
+  if (typeof harness.cleanup === "function") await harness.cleanup()
+})
+
+test("RPC registration failure leaves AUTO routing behavior fail-open and unchanged", async () => {
+  const harness = await setupAdapterHarness(true)
+  await harness.setMode("ses_rpc_failure", "auto")
+  harness.prompt({ sessionID: "ses_rpc_failure", messageID: "msg_rpc_failure" })
+  const routed = request(levelRequests.COMPLEX, { reasoningEffort: "medium" }, [
+    { id: "msg_rpc_failure", role: "user", content: [{ type: "text", text: levelRequests.COMPLEX }] },
+  ])
+  routed.sessionID = "ses_rpc_failure"
+  harness.context(routed)
+  assert.equal(routed.options.reasoningEffort, "high")
+  assert.equal(await harness.snapshot("ses_rpc_failure"), undefined)
+  if (typeof harness.cleanup === "function") await harness.cleanup()
 })
 
 test("overlapping admissions block ambiguous transcripts through the adapter until lifecycle reset", async () => {

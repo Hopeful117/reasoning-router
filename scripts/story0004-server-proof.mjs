@@ -45,6 +45,18 @@ function check(condition, message) {
   if (!condition) throw new Error(message)
 }
 
+async function waitForRpcInvalidation(events, afterCount) {
+  const deadline = Date.now() + requestTimeoutMs
+  while (Date.now() < deadline) {
+    const event = events.slice(afterCount).find((candidate) =>
+      candidate.type === "rpc.reasoning-router.invalidated",
+    )
+    if (event) return event
+    await sleep(25)
+  }
+  throw new Error("No native Reasoning Router invalidation event arrived before timeout.")
+}
+
 function makeIsolatedEnvironment(root, evidencePath, tui = false) {
   const directories = {
     home: path.join(root, "home"),
@@ -546,6 +558,20 @@ async function readMode(client, sessionID) {
   )
 }
 
+async function readDecisionSnapshot(client, directory, sessionID) {
+  const response = await bounded(
+    client.rpc.call({
+      rpcID: "reasoning-router",
+      method: "getSnapshot",
+      location: { directory },
+      input: { sessionID },
+    }),
+    requestTimeoutMs,
+    "Native decision snapshot RPC",
+  )
+  return response.output
+}
+
 async function waitForEvidence(evidencePath, predicate, label, afterCount = 0) {
   const deadline = Date.now() + requestTimeoutMs
   while (Date.now() < deadline) {
@@ -618,23 +644,26 @@ async function observeMode(client, evidencePath, sessionID, expectedMode) {
 async function beginExecutionEventMonitor(client) {
   const controller = new AbortController()
   const started = []
+  const rpcEvents = []
   let readyResolve
   const ready = new Promise((resolve) => { readyResolve = resolve })
   const task = (async () => {
     for await (const event of client.event.subscribe({
-      types: ["session.execution.started"],
       signal: controller.signal,
     })) {
       if (event.type === "server.connected") {
         readyResolve()
       } else if (event.type === "session.execution.started") {
         started.push(event)
+      } else if (event.type === "rpc.reasoning-router.invalidated") {
+        rpcEvents.push(event)
       }
     }
   })()
   await bounded(ready, requestTimeoutMs, "Server event stream readiness")
   return {
     started,
+    rpcEvents,
     close: async () => {
       controller.abort()
       await bounded(task.catch(() => undefined), 2_000, "Server event stream shutdown")
@@ -675,7 +704,15 @@ async function runScenario(index, binary) {
       requestTimeoutMs,
       "Create session B",
     )
-    check(sessionA.id !== sessionB.id, "OpenCode did not create two distinct sessions.")
+    const sessionC = await bounded(
+      client.session.create({ title: `Story 0004 proof ${index} C`, location: { directory: project } }),
+      requestTimeoutMs,
+      "Create session C",
+    )
+    check(
+      new Set([sessionA.id, sessionB.id, sessionC.id]).size === 3,
+      "OpenCode did not create three distinct sessions.",
+    )
 
     const pluginState = await waitForPlugin(client, project)
     const commands = await bounded(
@@ -700,6 +737,15 @@ async function runScenario(index, binary) {
     await observeMode(client, evidencePath, sessionA.id, "manual")
     await observeMode(client, evidencePath, sessionB.id, "manual")
     assertions.push({ id: "initial-manual-default", result: "PASS", evidence: "Temporary in-process observer read MANUAL independently for sessions A and B." })
+    const initialSnapshotA = await readDecisionSnapshot(client, project, sessionA.id)
+    const initialSnapshotB = await readDecisionSnapshot(client, project, sessionB.id)
+    check(initialSnapshotA?.mode === "manual" && initialSnapshotA?.status === "idle", "Snapshot RPC did not return the authoritative initial MANUAL state for session A.")
+    check(initialSnapshotB?.mode === "manual" && initialSnapshotB?.status === "idle", "Snapshot RPC did not return the authoritative initial MANUAL state for session B.")
+    assertions.push({
+      id: "snapshot-rpc-availability-and-manual-state",
+      result: "PASS",
+      evidence: "The native client RPC returned finite MANUAL/idle snapshots for both isolated sessions.",
+    })
 
     let tuiReport
     if (tuiMode) {
@@ -717,10 +763,30 @@ async function runScenario(index, binary) {
       await observeMode(client, evidencePath, sessionA.id, "manual")
     }
 
+    const invalidationStart = executionMonitor.rpcEvents.length
     const autoA = await command(client, evidencePath, sessionA.id, "auto", "accepted")
     check(autoA.mode === "auto", "AUTO command instrumentation did not observe the accepted AUTO state.")
     await observeMode(client, evidencePath, sessionA.id, "auto")
     await observeMode(client, evidencePath, sessionB.id, "manual")
+    const autoSnapshotA = await readDecisionSnapshot(client, project, sessionA.id)
+    const isolatedSnapshotB = await readDecisionSnapshot(client, project, sessionB.id)
+    check(autoSnapshotA?.mode === "auto" && autoSnapshotA?.status === "idle", "Snapshot RPC did not expose AUTO for session A after its accepted mode transition.")
+    check(isolatedSnapshotB?.mode === "manual" && isolatedSnapshotB?.status === "idle", "Snapshot RPC leaked session A's AUTO state into session B.")
+    const invalidation = await waitForRpcInvalidation(executionMonitor.rpcEvents, invalidationStart)
+    check(
+      invalidation.data && Object.keys(invalidation.data).length === 0,
+      "Native invalidation event contained an unexpected business payload.",
+    )
+    assertions.push({
+      id: "snapshot-rpc-session-isolation",
+      result: "PASS",
+      evidence: "After AUTO(A), RPC snapshots reported A=AUTO and B=MANUAL.",
+    })
+    assertions.push({
+      id: "snapshot-rpc-empty-invalidation",
+      result: "PASS",
+      evidence: "The native event stream delivered rpc.reasoning-router.invalidated with an empty data object after AUTO(A).",
+    })
     assertions.push({ id: "auto-session-isolation", result: "PASS", evidence: "After AUTO(A), observer read A=AUTO and B=MANUAL." })
 
     const manualA = await command(client, evidencePath, sessionA.id, "manual", "accepted")
@@ -752,6 +818,31 @@ async function runScenario(index, binary) {
       evidence: "No session.execution.started event and no persisted messages in either session; proof invoked only native command and observer APIs.",
     })
 
+    await command(client, evidencePath, sessionC.id, "auto", "accepted")
+    const snapshotBeforeDeletion = await readDecisionSnapshot(client, project, sessionC.id)
+    check(snapshotBeforeDeletion?.mode === "auto", "Snapshot RPC did not expose AUTO for the session-deletion cleanup check.")
+    await bounded(
+      client.session.remove({ sessionID: sessionC.id }),
+      requestTimeoutMs,
+      "Delete projection cleanup session",
+    )
+    const deletionDeadline = Date.now() + requestTimeoutMs
+    let snapshotAfterDeletion
+    while (Date.now() < deletionDeadline) {
+      snapshotAfterDeletion = await readDecisionSnapshot(client, project, sessionC.id)
+      if (snapshotAfterDeletion?.mode === "manual" && snapshotAfterDeletion?.status === "idle") break
+      await sleep(25)
+    }
+    check(
+      snapshotAfterDeletion?.mode === "manual" && snapshotAfterDeletion?.status === "idle",
+      "Session deletion did not clear AUTO/projection state in the native snapshot RPC.",
+    )
+    assertions.push({
+      id: "snapshot-rpc-session-deletion-cleanup",
+      result: "PASS",
+      evidence: "After deleting an AUTO session, the native snapshot RPC returned MANUAL/idle rather than retaining its projection.",
+    })
+
     const beforeRestartA = sessionA.id
     const beforeRestartB = sessionB.id
     await observeMode(client, evidencePath, beforeRestartB, "auto")
@@ -767,6 +858,15 @@ async function runScenario(index, binary) {
     check((await bounded(client.session.get({ sessionID: beforeRestartB }), requestTimeoutMs, "Find session B after restart")).id === beforeRestartB, "Session B was not retained by the isolated runtime.")
     await observeMode(client, evidencePath, beforeRestartA, "manual")
     await observeMode(client, evidencePath, beforeRestartB, "manual")
+    const restartedSnapshotA = await readDecisionSnapshot(client, project, beforeRestartA)
+    const restartedSnapshotB = await readDecisionSnapshot(client, project, beforeRestartB)
+    check(restartedSnapshotA?.mode === "manual" && restartedSnapshotA?.status === "idle", "Snapshot RPC retained session A projection state across server restart.")
+    check(restartedSnapshotB?.mode === "manual" && restartedSnapshotB?.status === "idle", "Snapshot RPC retained session B projection state across server restart.")
+    assertions.push({
+      id: "snapshot-rpc-restart-cleanup",
+      result: "PASS",
+      evidence: "RPC snapshots reported MANUAL/idle for both persisted sessions after a clean server restart.",
+    })
     assertions.push({ id: "volatile-state-reset", result: "PASS", evidence: "B was observed AUTO before process restart and both persisted sessions were observed MANUAL after restart." })
 
     return {

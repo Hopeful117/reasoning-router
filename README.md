@@ -2,7 +2,7 @@
 
 Adaptive reasoning effort routing for AI coding agents, starting with OpenCode.
 
-> **Status: initial development.** Stories 0002–0004 implement a deterministic classifier, exact-route adaptive routing, and explicit AUTO/MANUAL controls. Story 0004 is accepted with documented limitations: isolated server controls are qualified; Desktop palette discovery was observed but success notifications failed; TUI plugin activation is blocked and its actions/feedback are unevaluated. The plugin is not permanently installed. Packaged Release qualification, provider serialization/acceptance, actual reasoning behavior, quality, latency improvement, and token savings are not established.
+> **Status: initial development.** Stories 0002–0004 implement a deterministic classifier, exact-route adaptive routing, and explicit AUTO/MANUAL controls. Story 0009 is accepted for integration and adds a bounded server projection, read-only snapshot RPC, and native ComposerPill session UI. The ComposerPill is implemented but has not been runtime-qualified in OpenCode Desktop; GUI synchronization tests are mocked. Story 0004's required Desktop success notifications failed to appear and that limitation remains unresolved; TUI plugin activation is blocked. The plugin is not permanently installed. Packaged Release qualification, provider serialization/acceptance, actual reasoning behavior, quality, latency improvement, and token savings are not established.
 
 Reasoning Router explores how an AI coding agent can select an appropriate reasoning effort for a request's complexity, ambiguity, scope, and risk—without switching the model or provider chosen by the user.
 
@@ -41,11 +41,11 @@ The planned modes are:
 - **AUTO** — adapt effort for eligible requests.
 - **MANUAL** — leave the user's selected reasoning configuration unchanged.
 
-The implementation exposes session-scoped AUTO/MANUAL commands and native GUI/TUI palette actions. MANUAL is the default; AUTO is opt-in and may override the selected reasoning effort for eligible requests. The plugin remains inactive unless explicitly configured by the owner. A persistent mode indicator is not included.
+The implementation exposes session-scoped AUTO/MANUAL commands and native GUI/TUI palette actions. MANUAL is the default; AUTO is opt-in and may override the selected reasoning effort for eligible requests. The experimental ComposerPill displays server-confirmed mode and a bounded latest-decision summary through a read-only snapshot RPC. Its GUI synchronization behavior is mocked-test validated, but its rendering, accessibility, and runtime reconnection behavior have not been verified in Desktop. The plugin remains inactive unless explicitly configured by the owner.
 
 ## Platforms
 
-- **OpenCode:** primary target; source implementation is limited to the exact `openai / gpt-6-luna` route and pinned host/SDK version. Desktop palette discovery was observed, but required success notifications failed. TUI plugin activation is blocked and its actions/feedback are unevaluated. Permanent installation and packaged Release qualification are not established.
+- **OpenCode:** primary target; source implementation is limited to the exact `openai / gpt-6-luna` route and pinned host/SDK version. Story 0009's ComposerPill and server snapshot RPC are implemented; the isolated OpenCode 2.4.2 server integration verified RPC snapshots, empty invalidations, session isolation, and lifecycle reset. Desktop rendering/accessibility/reconnection remain unverified. Story 0004's required success notifications were not visible and that limitation remains unresolved. TUI plugin activation is blocked and its actions/feedback are unevaluated. Permanent installation and packaged Release qualification are not established.
 - **Claude Code:** planned future integration; not currently supported.
 
 ## Privacy and safety

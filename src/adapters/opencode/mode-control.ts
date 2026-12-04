@@ -32,6 +32,7 @@ export function isHostSessionID(value: unknown): value is SessionID {
 
 export class AutoSessionModes {
   readonly #autoSessions = new Set<SessionID>()
+  readonly #listeners = new Set<(sessionID: SessionID, mode: "auto" | "manual") => void>()
   readonly identities = new TurnIdentityRegistry()
   #enabled = true
 
@@ -57,6 +58,7 @@ export class AutoSessionModes {
     if (mode === "manual") {
       this.#autoSessions.delete(sessionID)
       this.identities.clearSession(sessionID)
+      this.#notify(sessionID, mode)
       return "manual"
     }
 
@@ -70,25 +72,44 @@ export class AutoSessionModes {
 
     this.#autoSessions.add(sessionID)
     this.identities.initializeSession(sessionID)
+    this.#notify(sessionID, mode)
     return "auto"
+  }
+
+  onChange(listener: (sessionID: SessionID, mode: "auto" | "manual") => void): () => void {
+    this.#listeners.add(listener)
+    return () => this.#listeners.delete(listener)
   }
 
   delete(sessionID: unknown): void {
     if (isHostSessionID(sessionID)) {
       this.#autoSessions.delete(sessionID)
       this.identities.clearSession(sessionID)
+      this.#notify(sessionID, "manual")
     }
   }
 
   disable(): void {
     this.#enabled = false
+    for (const sessionID of this.#autoSessions) this.#notify(sessionID, "manual")
     this.#autoSessions.clear()
     this.identities.clear()
   }
 
   clear(): void {
+    for (const sessionID of this.#autoSessions) this.#notify(sessionID, "manual")
     this.#autoSessions.clear()
     this.identities.clear()
+  }
+
+  #notify(sessionID: SessionID, mode: "auto" | "manual"): void {
+    for (const listener of this.#listeners) {
+      try {
+        listener(sessionID, mode)
+      } catch {
+        // Observers cannot change mode-command outcomes.
+      }
+    }
   }
 }
 
