@@ -178,25 +178,43 @@ function instructionText(text: string, signals: Set<SignalCode>): string {
   return out.join("")
 }
 
+function hasInteractingConstraints(text: string): boolean {
+  const constraints = [
+    /\b(?:backward compatibility|compatibility)\b/u,
+    /\b(?:public response|existing behavior|existing behaviour)\b/u,
+    /\b(?:rollback|roll back|recovery plan)\b/u,
+    /\b(?:no downtime|without downtime|availability|service continuity|sans interruption|disponibilite|continuite du service)\b/u,
+    /\b(?:authorization|tenant isolation|data integrity|consistency)\b/u,
+    /\b(?:performance|latency|resource limit|cost)\b/u,
+  ]
+  const distinct = constraints.filter((pattern) => pattern.test(text)).length
+  return distinct >= 2
+    || /\b(?:trade-?off|simultaneously|at the same time|interdependent constraints?)\b/u.test(text)
+}
+
+function isBoundedDefinition(text: string): boolean {
+  return /\b(?:meaning of|ce que signifie|what .{1,60} means|what .{1,60} mean|briefly explain|explain briefly|explain in (?:one|two|one or two) sentences|en une ou deux phrases)\b/u.test(text)
+}
+
 const rules: Array<[Intent, RegExp, SignalCode]> = [
   ["greeting", /^(hi|hello|hey|bonjour|salut|coucou)\b[!. ]*$/u, "INTENT_GREETING"],
   ["ack", /^(thanks|thank you|merci|d'accord|c'est clair|je valide|ok|okay)\b.*$/u, "INTENT_ACKNOWLEDGEMENT"],
   ["continue", /\b(continue|do the same|same fix|next step|carry on|poursuis|fais pareil|meme chose|etape suivante|corrige egalement|je valide.*contin\w*|ok.*continue|approved.*continue|you have my approval.*continue)\b/u, "INTENT_CONTINUE"],
-  ["transform", /\b(translate|traduire|traduis|traduit|traduisez|format|formater|formate|formatez|reformat|summari[sz]e|resume|resumer|resumes|resumez|synthesize|synthesise|extract|rename|reecrire|reecris|reecrivez|reformuler|reformule|reformulez|paraphraser|paraphrase|mets en forme|mettre en forme)\b/u, "INTENT_TRANSFORM"],
-  ["audit", /\b(audit|auditer|audite|review security|security review|revue de securite|controle de securite)\b/u, "INTENT_AUDIT"],
+  ["transform", /\b(translate|traduire|traduis|traduit|traduisez|format|formater|formate|formatez|reformat|rewrite|turn (?:this )?.{1,40} into|transform|transformer|transforme|transformez|summari[sz]e|resume|resumer|resumes|resumez|synthesize|synthesise|extract|rename|reecrire|reecris|reecrivez|reformuler|reformule|reformulez|paraphraser|paraphrase|mets en forme|mettre en forme)\b/u, "INTENT_TRANSFORM"],
+  ["audit", /(?:^|[;.!?:]\s*|\b(?:please|also|then|and|et|puis|veuillez)\s+)(?:audit(?:er|e)?\b|review security|security review|revue de securite|controle de securite|review|inspect(?:er)?|relis(?:ez|ent)?|relire)\b/u, "INTENT_AUDIT"],
   ["verify", /\b(prove|formally verify|verify|validate|establish .*invariant|prouve|verifie|demontrer|demontrer formellement)\b/u, "INTENT_VERIFY"],
-  ["debug", /\b(debug|debugger|diagnose|diagnostiquer|fix|fixe|corrige|bug|error|fails?|failing|doesn't work|ne fonctionne pas|erreur|echoue|why does|why can|pourquoi|analyse .*error|analyze .*error|analyser .*erreur)\b/u, "INTENT_DEBUG"],
-  ["design", /\b(design|architect|redesign|concois|concevoir|migration|propose .*architecture)\b/u, "INTENT_DESIGN"],
+  ["debug", /\b(debug|debugger|diagnose|diagnostiquer|fix|fixe|corrige|bug|error|fails?|failing|doesn't work|ne fonctionne pas|erreur|echoue|echec|why does|why can|pourquoi|trace (?:the )?(?:failure|error|stack|execution)|tracer? (?:le )?(?:chemin|parcours)|analy[sz]e .*error|analy[sz]e .*failure|analyser .*erreur|analyser .*echec|analyse .*chemin d'echec)\b/u, "INTENT_DEBUG"],
+  ["design", /(?:^|[;.!?:]\s*|\b(?:please|also|then|and|et|puis|veuillez)\s+)(?:design|architect|concois|concevoir)\b|\bredesign\b|\bpropose\b.{0,60}\barchitecture\b/u, "INTENT_DESIGN"],
   ["compare", /\b(compare|comparer|versus|trade-?offs?|compromis)\b/u, "INTENT_COMPARE"],
   ["implement", /\b(implement|add|change|create|build|write|update|modify|ajoute|ajouter|implemente|modifier|cree|ecris|corrige)\b/u, "INTENT_IMPLEMENT"],
-  ["explain", /\b(explain|describe|what does|how does|expliquer|decris|qu'est-ce que|comment fonctionne)\b/u, "INTENT_EXPLAIN"],
+  ["explain", /\b(explain|describe|what does|how does|expliqu\w*|decris|qu'est-ce que|comment fonctionne)\b/u, "INTENT_EXPLAIN"],
   ["fact", /\b(what is|who is|where is|when did|capital|quelle est|quel est|qui est|combien|define|definition)\b/u, "INTENT_FACT"],
  ]
 
 const NEGATABLE_OPERATIONS =
-  String.raw`(?:audit(?:er|e)?|debug(?:ger)?|diagnose|diagnostiquer|fixe?|corrige|verifie|verify|prove|prouve|design|concevoir|concois|implement(?:er|e)?|delete|supprimer|effacer|drop|erase|translate|traduire|traduis|formater|formate|resumer|reecrire|reformuler|paraphraser)`
+  String.raw`(?:audit(?:er|e)?|review|inspect(?:er)?|debug(?:ger)?|diagnose|diagnostiquer|trace|tracer|analy[sz]e|analyser|fixe?|corrige|verifie|verify|prove|prouve|design|concevoir|concois|implement(?:er|e)?|delete|supprimer|effacer|drop|erase|translate|traduire|traduis|rewrite|transform(?:er|e|ez)?|formater|formate|resumer|reecrire|reformuler|paraphraser)`
 const OPERATION_WORDS = new RegExp(
-  String.raw`\b(?:audit(?:er|e)?|debug(?:ger)?|diagnose|diagnostiquer|fixe?|corrige|verifie|verify|prove|prouve|design|concevoir|concois|implement(?:er|e)?|delete|supprimer|effacer|drop|erase|translate|traduire|traduis|format(?:er|e)?|resumer|reecrire|reformuler|paraphraser)\b`,
+  String.raw`\b(?:audit(?:er|e)?|review|inspect(?:er)?|debug(?:ger)?|diagnose|diagnostiquer|trace|tracer|analy[sz]e|analyser|fixe?|corrige|verifie|verify|prove|prouve|design|concevoir|concois|implement(?:er|e)?|delete|supprimer|effacer|drop|erase|translate|traduire|traduis|rewrite|transform(?:er|e|ez)?|format(?:er|e)?|resumer|reecrire|reformuler|paraphraser)\b`,
   "u",
 )
 const NEGATION_PATTERNS = [
@@ -223,7 +241,13 @@ function evidence(text: string, role: ContextMessage["role"] | "current"): Evide
   const unresolvedNegation = NEGATION_MARKERS.test(intentLookup) && OPERATION_WORDS.test(intentLookup)
   if (intentLookup !== lookup || NEGATION_MARKERS.test(lookup)) add(signals, "OPERATION_NEGATED_OR_QUOTED")
   if (unresolvedNegation) add(signals, "SIGNALS_CONFLICT")
-  const found = rules.filter(([, re]) => re.test(intentLookup))
+  const operationLookup = intentLookup
+    .replace(/\b(?:if|when|unless|si|lorsque)\b[^.;!?]{0,100}\b(?:fail\w*|error|echec|echou\w*|unavailable)\b/gu, " ")
+    .replace(
+      /\b(?:please\s+)?(?:include|add|ajoute|ajouter|inclure)\b.{0,80}\b(?:smallest|minimum|minimal|useful|verification)\b[\s\S]*$/u,
+      " ",
+    )
+  const found = rules.filter(([, re]) => re.test(operationLookup))
   let intent: Intent = found[0]?.[0] ?? "unknown"
   const approvalToContinue = /\b(je valide.*contin\w*|ok.*continue|approved.*continue|you have my approval.*continue)\b/u.test(lookup)
   if (approvalToContinue) intent = "continue"
@@ -257,22 +281,84 @@ function evidence(text: string, role: ContextMessage["role"] | "current"): Evide
   for (const [, , code] of found) add(signals, code)
   if (intentSignal[intent]) add(signals, intentSignal[intent]!)
   if (approvalToContinue) add(signals, "INTENT_ACKNOWLEDGEMENT")
-  if (/\b(and|then|also|plus|ainsi que|puis|egalement|et|aussi)\b/u.test(intentLookup)) add(signals, "SCOPE_MULTISTEP")
-  if (/\b(across|between|multiple|both|services|subsystems|modules|boundary|api and worker|entre|plusieurs|deux services|composants)\b/u.test(intentLookup)) add(signals, "SCOPE_MULTICOMPONENT")
+  const distinctOperations = new Set(found
+    .map(([operation]) => operation)
+    .filter((operation) => !["fact", "ack", "greeting", "continue", "unknown"].includes(operation)))
+  if (/\b(then|also|plus|puis|ensuite|ainsi que|egalement|aussi)\b/u.test(operationLookup)
+    || distinctOperations.size > 1) add(signals, "SCOPE_MULTISTEP")
+  if (/\b(across|between|multiple|both|services|subsystems|modules|api and worker|entre|plusieurs|deux services|composants)\b/u.test(intentLookup)) add(signals, "SCOPE_MULTICOMPONENT")
   if (/\b(after|before|then|until|once|retry|following|apres|avant|jusqu'a|retries?)\b/u.test(intentLookup)) add(signals, "DEPENDENCY_CHAIN")
-  if (/\b(preserve|while|without|backward compatibility|under .*constraint|maintain|tout en|sans interruption|retour arriere)\b/u.test(intentLookup)) add(signals, "CONSTRAINT_INTERACTION")
+  if (hasInteractingConstraints(intentLookup)) add(signals, "CONSTRAINT_INTERACTION")
   if (intent === "compare" || /\b(cost|trade-?off|compromis|compare .*for)\b/u.test(intentLookup)) add(signals, "TRADEOFF_REQUIRED")
   if (!signals.has("SCOPE_MULTISTEP") && !signals.has("SCOPE_MULTICOMPONENT")) add(signals, "SCOPE_SINGLE")
 
-  const engages = ["audit", "debug", "design", "verify", "implement"].includes(intent)
-  if (engages && /\b(security|authentication|authorization|privilege|auth|securite|authentification|autorisation)\b/u.test(intentLookup)) add(signals, "RISK_SECURITY_ENGAGED")
-  if (engages && /\b(delete|drop|erase|data loss|irreversible|supprimer|effacer|perte de donnees)\b/u.test(intentLookup)) add(signals, "RISK_DATA_LOSS_ENGAGED")
-  if (engages && /\b(invariants?|correctness|double-charge|double charge|consistency|integrity|coherence|integrite)\b/u.test(intentLookup)) add(signals, "RISK_CORRECTNESS_CRITICAL")
-  if (engages && /\b(race condition|concurren|concurrent|atomic|check-then-write)\b/u.test(intentLookup)) add(signals, "RISK_CONCURRENCY")
-  if (engages && /\b(distributed|service-to-service|microservice|distributed system|retries across|distribue|inter-services)\b/u.test(intentLookup)) add(signals, "RISK_DISTRIBUTED_SYSTEM")
-  if (engages && /\b(edge cases?|corner cases?|precision|boundary conditions|cas limites)\b/u.test(intentLookup)) add(signals, "PRECISION_EDGE_CASES")
+  add(signals, ...engagedRiskSignals(intent, intentLookup))
   const artifact = [...signals].some((s) => s.startsWith("ARTIFACT_"))
   return { intent, signals, text: intentLookup, artifact, ambiguousOperation }
+}
+
+function engagedRiskSignals(intent: Intent, text: string): SignalCode[] {
+  const explicitRiskAnalysis = /\b(?:assess|evaluat\w*|evalue\w*|analy[sz]e|analyser|identify|mitigat\w*|mitiger|viol\w*|breach|exploit|vulnerabilit\w*|threat|break|fail\w*)\b/u.test(text)
+  const engages = ["audit", "debug", "design", "verify", "implement"].includes(intent)
+    || (intent === "explain" && explicitRiskAnalysis)
+  if (!engages) return []
+
+  const result: SignalCode[] = []
+  if (/\b(security|authentication|authorization|privilege|auth|securite|authentification|autorisation)\b/u.test(text)) {
+    result.push("RISK_SECURITY_ENGAGED")
+  }
+  if (/\b(delete|drop|erase|data loss|irreversible|supprimer|effacer|perte de donnees)\b/u.test(text)) {
+    result.push("RISK_DATA_LOSS_ENGAGED")
+  }
+  if (/\b(invariants?|correctness|double-charge|double charge|consistency|integrity|coherence|integrite)\b/u.test(text)) {
+    result.push("RISK_CORRECTNESS_CRITICAL")
+  }
+
+  const explicitConcurrency = /\b(race condition|concurren\p{L}*|atomic|check-then-write)\b/u.test(text)
+  const retryDuplicateInteraction = /\b(?:retries?|tentatives)\b/u.test(text)
+    && /\b(?:duplicates?|doublons?|duplicate delivery)\b/u.test(text)
+    && /\b(?:workers?|processing|traitements?|delivery|livraison)\b/u.test(text)
+    && /\b(?:interact\w*|interag\w*|between|entre)\b/u.test(text)
+  if (explicitConcurrency || retryDuplicateInteraction) result.push("RISK_CONCURRENCY")
+  if (/\b(distributed|service-to-service|microservice|distributed system|retries across|distribue|inter-services)\b/u.test(text)
+    || retryDuplicateInteraction) result.push("RISK_DISTRIBUTED_SYSTEM")
+  if (/\b(edge cases?|corner cases?|precision|boundary conditions|cas limites)\b/u.test(text)) {
+    result.push("PRECISION_EDGE_CASES")
+  }
+  return result
+}
+
+function requiresSpecificArtifact(text: string): boolean {
+  const request = normalize(instructionText(text, new Set())).normalize("NFD").replace(/\p{M}/gu, "")
+  return /\b(?:review|inspect|assess|evaluate|analyze|analyse|relis|examiner)\b.{0,100}\b(?:proposed (?:git )?change|changement (?:git )?(?:propose)?|this change|the change|pull request|pr|diff|patch|merge request)\b/u.test(request)
+    || /\b(?:review|inspect|assess|evaluate|analyze|analyse|relis|examiner)\b.{0,80}\b(?:(?:proposed|proposee|this|the|la|le|cette|ce)\s+)?(?:engineering\s+)?story\b/u.test(request)
+    || /\b(?:review|inspect|assess|evaluate|analyze|analyse|relis|examiner)\b.{0,70}\bstory\b.{0,30}\b(?:proposed|proposee)\b/u.test(request)
+    || /\b(?:audit|auditer)\s+(?:(?:this|the|proposed|current|ce|cette|le|la)\s+)?(?:proposed\s+)?(?:git\s+)?(?:change|diff|patch|pull request|pr)\b/u.test(request)
+    || /\b(?:prepare|draft|write)\b.{0,80}\b(?:pull request|pr)\b.{0,60}\b(?:summary|description|resume)\b/u.test(request)
+    || /\b(?:prepare|draft|write)\b.{0,80}\b(?:summary|description|resume)\b.{0,50}\b(?:for|of|de)\b.{0,30}\b(?:pull request|pr)\b/u.test(request)
+    || /\b(?:summari[sz]e|resumer|preparer|relire)\b.{0,60}\b(?:this|the|proposed|current|ce|cette|la|le)\s+(?:pull request|pr|change|diff)\b/u.test(request)
+}
+
+function requiresPriorDecisionContext(text: string): boolean {
+  const request = normalize(instructionText(text, new Set())).normalize("NFD").replace(/\p{M}/gu, "")
+  return /\b(?:approve|approves|approved|j'approuve|je valide)\b.{0,100}\b(?:next|prochaine|suivante)\s+(?:(?:limited|bounded|limitee)\s+)?(?:step|etape)\b(?:\s+(?:limited|bounded|limitee))?/u.test(request)
+    && /\b(?:summari[sz]e|resumer|what would change|ce qui changerait|before changing|avant toute modification)\b/u.test(request)
+}
+
+function hasPriorStepDetails(messages: readonly ContextMessage[]): boolean {
+  return messages.some((message) => message.role !== "tool"
+    && message.text.length >= 30
+    && /\b(?:step|etape|change|modification|implement|add|update|fix|migrate|proposal|proposition)\b/u.test(
+      normalize(instructionText(message.text, new Set())).normalize("NFD").replace(/\p{M}/gu, ""),
+    ))
+}
+
+function containsArtifactPayload(text: string): boolean {
+  return /(?:^|\n)\s*(?:diff --git\b|@@\s|---\s+\S|\+\+\+\s+\S|(?:\+|-)\s+\S)/u.test(text)
+    || /```(?:[a-z+#.-]+)?\s*\n[\s\S]{20,}?```/iu.test(text)
+    || /\b(?:changed|added|removed|replaced|modifié|ajouté|supprimé|remplacé)\b.{0,80}\b(?:from|to|par|avec|pour)\b.{10,}/iu.test(text)
+    || /\b(?:changes?|modifications?|changements?)\s*:\s*[\p{L}\p{N}][\s\S]{20,}/iu.test(text)
+    || /\b(?:acceptance criteria|scope|non-goals|constraints|criteres d'acceptation|portee)\s*:\s*[\p{L}\p{N}][\s\S]{20,}/iu.test(text)
 }
 
 function levelFor(e: Evidence): { level?: ReasoningLevel; reason?: UncertaintyReason; confidence: "MEDIUM" | "HIGH" } {
@@ -283,6 +369,9 @@ function levelFor(e: Evidence): { level?: ReasoningLevel; reason?: UncertaintyRe
   if (e.intent === "greeting" || e.intent === "ack") return { level: "TRIVIAL", confidence: "HIGH" }
   if (e.intent === "fact") return { level: "SIMPLE", confidence: "HIGH" }
   if (e.intent === "transform") return { level: "SIMPLE", confidence: e.artifact ? "MEDIUM" : "HIGH" }
+  if (e.intent === "explain" && isBoundedDefinition(e.text)) {
+    return { level: "SIMPLE", confidence: "HIGH" }
+  }
   if (e.intent === "explain" || e.intent === "implement") {
     let level: ReasoningLevel = "STANDARD"
     if (s.has("SCOPE_MULTISTEP") || s.has("SCOPE_MULTICOMPONENT") || s.has("CONSTRAINT_INTERACTION")) level = "COMPLEX"
@@ -358,6 +447,29 @@ export function classify(input: ClassificationInput): ClassificationResult {
   if (incomplete) add(signals, "CONTEXT_WINDOW_INCOMPLETE")
   const current = evidence(request, "current")
   current.signals.forEach((s) => signals.add(s))
+  const artifactInRequest = containsArtifactPayload(request)
+  const artifactInContext = consulted.some((message) => containsArtifactPayload(message.text))
+  const requiresArtifact = requiresSpecificArtifact(request)
+  const artifactContextResolved = requiresArtifact && !artifactInRequest && artifactInContext && !incomplete
+  const priorStepContextResolved = requiresPriorDecisionContext(request)
+    && hasPriorStepDetails(consulted)
+    && !incomplete
+  if (requiresArtifact && !artifactInRequest && (!artifactInContext || incomplete)) {
+    add(signals, "CONTEXT_REFERENCE")
+    return uncertain([incomplete ? "CONTEXT_INCOMPLETE" : "CONTEXT_REQUIRED"], signals, {
+      status: "unresolved",
+      messagesConsulted: consulted.length,
+      incomplete,
+    })
+  }
+  if (requiresPriorDecisionContext(request) && !priorStepContextResolved) {
+    add(signals, "CONTEXT_REFERENCE")
+    return uncertain([incomplete ? "CONTEXT_INCOMPLETE" : "CONTEXT_REQUIRED"], signals, {
+      status: "unresolved",
+      messagesConsulted: consulted.length,
+      incomplete,
+    })
+  }
   if (/\b(el problema|concurrencia|por favor|resolver el problema)\b/u.test(current.text)) {
     return uncertain(["UNSUPPORTED_LANGUAGE"], signals, {
       status: "none",
@@ -418,7 +530,7 @@ export function classify(input: ClassificationInput): ClassificationResult {
   }
   const decision = levelFor(current)
   const context: ContextDependency = {
-    status: hasReference ? "resolved" : "none",
+    status: hasReference || artifactContextResolved || priorStepContextResolved ? "resolved" : "none",
     messagesConsulted: consulted.length,
     incomplete,
   }

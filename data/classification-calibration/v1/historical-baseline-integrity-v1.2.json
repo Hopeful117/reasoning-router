@@ -1,0 +1,36 @@
+{
+  "schemaVersion": "1.2",
+  "benchmarkIdentity": "7ba251f8e10dc7129addebfb0e3a99456a5591d6ac8a799d1490a122bf26a5e9",
+  "immutableIdentityKeys": [
+    "annotationGuide",
+    "corpus",
+    "limitedReviewSample",
+    "metricDefinitionsAndThresholds",
+    "partitionMembership",
+    "referenceAnnotations",
+    "reviewDecisions",
+    "reviewDispositions",
+    "schema",
+    "targetedReviewQueue"
+  ],
+  "freezeManifestSha256": "9a9230d1edb39d8000f992ad6328b4b5e6cbea55698ee40d3b3b92b0f458ddbf",
+  "historicalBaseline": {
+    "calibration": {
+      "path": "calibration-evaluation-v1.2.json",
+      "sha256": "b7fc9ddb50d1e77e28c57077b5fc28709fdc0f3ee2126feb39fe941a6e15a517",
+      "partition": "calibration",
+      "evaluatedExamples": 140
+    },
+    "heldOut": {
+      "path": "held-out-evaluation-v1.2.json",
+      "sha256": "c3ffdd9f0502dc429c05a1099e8efd2a51a79f875a2bdd69c542c33a05e1f325",
+      "partition": "held-out",
+      "evaluatedExamples": 60
+    }
+  },
+  "originalRevisions": {
+    "classifier": "5b335a78d60f150466ee54f27c0f605e2758a348544f2181e79f1127a8ee862d",
+    "evaluator": "49e319672e3a1c312374b2b41c5d3e951b54792c5a8fc4795d96903f80593431",
+    "cli": "6e3d0ba63c792c6946c45f18d40c9a016549aa49c9a8537f4388ce5501cd906c"
+  }
+}

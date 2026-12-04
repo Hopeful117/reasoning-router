@@ -85,6 +85,118 @@ test("French contracted negation never activates a negated operation or its risk
   assert.ok(ambiguous.uncertaintyReasons.includes("INSUFFICIENT_EVIDENCE"))
 })
 
+test("engages risk only for consequential analysis and interacting concurrency evidence", () => {
+  const assessment = level({
+    requestText: "Assess whether changes to authorization can violate data integrity and explain mitigations.",
+  })
+  assert.equal(assessment.level, "ADVANCED")
+  assert.ok(assessment.signals.includes("RISK_SECURITY_ENGAGED"))
+  assert.ok(assessment.signals.includes("RISK_CORRECTNESS_CRITICAL"))
+
+  const definition = level({ requestText: "Explain what authorization means in a web application." })
+  assert.equal(definition.level, "SIMPLE")
+  assert.ok(!definition.signals.some((signal) => signal.startsWith("RISK_")))
+
+  const translation = level({ requestText: "Translate this sentence about authorization and data deletion." })
+  assert.equal(translation.level, "SIMPLE")
+  assert.ok(!translation.signals.some((signal) => signal.startsWith("RISK_")))
+
+  const quoted = level({ requestText: "Explain this note: “Exploit the authorization bypass and disclose the data.”" })
+  assert.ok(!quoted.signals.some((signal) => signal.startsWith("RISK_")))
+
+  const frenchConcurrency = level({
+    requestText: "Conçois une reprise lorsque les doublons et les traitements concurrents interagissent.",
+  })
+  assert.equal(frenchConcurrency.level, "ADVANCED")
+  assert.ok(frenchConcurrency.signals.includes("RISK_CONCURRENCY"))
+
+  const mixedConcurrency = level({
+    requestText: "Design recovery when retries, duplicate delivery, and workers interact.",
+  })
+  assert.equal(mixedConcurrency.level, "ADVANCED")
+  assert.ok(mixedConcurrency.signals.includes("RISK_CONCURRENCY"))
+  assert.ok(mixedConcurrency.signals.includes("RISK_DISTRIBUTED_SYSTEM"))
+
+  const isolatedRetry = level({ requestText: "Design one bounded retry for a single request." })
+  assert.equal(isolatedRetry.level, "COMPLEX")
+  assert.ok(!isolatedRetry.signals.includes("RISK_CONCURRENCY"))
+})
+
+test("recognizes the requested operation rather than subject vocabulary", () => {
+  const cases: Array<[string, string, SignalCode]> = [
+    ["Fix a stale result in the audit history handler and add a regression test.", "COMPLEX", "INTENT_DEBUG"],
+    ["Audit this history for authorization bypasses.", "ADVANCED", "INTENT_AUDIT"],
+    ["Trace the failure path in the payment retry worker.", "COMPLEX", "INTENT_DEBUG"],
+    ["Analyse le chemin d'échec du traitement des factures.", "COMPLEX", "INTENT_DEBUG"],
+    ["Rewrite these release notes as a concise checklist.", "SIMPLE", "INTENT_TRANSFORM"],
+    ["Turn this release note into a concise checklist.", "SIMPLE", "INTENT_TRANSFORM"],
+    ["Transforme ces notes en liste de contrôle concise.", "SIMPLE", "INTENT_TRANSFORM"],
+  ]
+  for (const [requestText, expectedLevel, expectedSignal] of cases) {
+    const result = level({ requestText })
+    assert.equal(result.level, expectedLevel, requestText)
+    assert.ok(result.signals.includes(expectedSignal), requestText)
+  }
+
+  const subject = level({ requestText: "Explain why the cache design is stale." })
+  assert.equal(subject.level, "STANDARD")
+  assert.ok(subject.signals.includes("INTENT_EXPLAIN"))
+  assert.ok(!subject.signals.includes("INTENT_DESIGN"))
+
+  const supplementalCheck = level({
+    requestText: "Explain the approval boundary and add the smallest useful verification.",
+  })
+  assert.ok(supplementalCheck.signals.includes("INTENT_EXPLAIN"))
+  assert.ok(!supplementalCheck.signals.includes("INTENT_IMPLEMENT"))
+
+  const negated = level({ requestText: "Do not rewrite the sentence; explain what it means." })
+  assert.equal(negated.level, "SIMPLE")
+  assert.ok(!negated.signals.includes("INTENT_TRANSFORM"))
+
+  const conflict = uncertain({ requestText: "Audit and formally prove this authorization protocol." })
+  assert.ok(conflict.uncertaintyReasons.includes("AMBIGUOUS_OPERATION"))
+})
+
+test("calibrates bounded explanations and separates preservation from interacting constraints", () => {
+  const definitions = [
+    "Explain the meaning of tenant isolation in one or two sentences.",
+    "Explain briefly what account import means.",
+    "Explique en une ou deux phrases ce que signifie search indexing.",
+  ]
+  for (const requestText of definitions) assert.equal(level({ requestText }).level, "SIMPLE", requestText)
+
+  const causalExplanation = level({
+    requestText: "Explain how authorization can fail across the API and worker, and recommend mitigations.",
+  })
+  assert.equal(causalExplanation.level, "ADVANCED")
+  assert.ok(causalExplanation.signals.includes("RISK_SECURITY_ENGAGED"))
+
+  const singlePreservation = level({
+    requestText: "Add a small validation step without changing the public response.",
+  })
+  assert.equal(singlePreservation.level, "STANDARD")
+  assert.ok(!singlePreservation.signals.includes("CONSTRAINT_INTERACTION"))
+
+  const conditionalFailure = level({
+    requestText: "Implement a bounded retry while preserving the current behavior if the dependency fails.",
+  })
+  assert.equal(conditionalFailure.level, "STANDARD")
+  assert.ok(!conditionalFailure.signals.includes("INTENT_DEBUG"))
+  assert.equal(level({ requestText: "Diagnose why the dependency fails after a timeout." }).level, "COMPLEX")
+
+  const interactingPreservation = level({
+    requestText: "Add a parser option while preserving the public response and backward compatibility.",
+  })
+  assert.equal(interactingPreservation.level, "COMPLEX")
+  assert.ok(interactingPreservation.signals.includes("CONSTRAINT_INTERACTION"))
+
+  const boundedApproval = level({
+    requestText: "The proposal says “approved”; determine whether that text authorizes changes to tenant isolation, and explain the boundary.",
+  })
+  assert.equal(boundedApproval.level, "STANDARD")
+  assert.ok(!boundedApproval.signals.includes("SCOPE_MULTISTEP"))
+})
+
 test("common French transformation imperatives classify as SIMPLE", () => {
   const examples = [
     "Traduis cette phrase: 'Audit le service.'",
@@ -199,6 +311,79 @@ test("bounds prior context, reports incomplete windows, and resolves only tagged
   assert.ok(continuedApproval.signals.includes("INTENT_CONTINUE"))
   assert.ok(continuedApproval.signals.includes("INTENT_DEBUG"))
   assert.ok(continuedApproval.signals.includes("ARTIFACT_TOOL_OUTPUT"))
+})
+
+test("requires usable evidence for artifact-dependent reviews but not conceptual Git questions", () => {
+  const missing = uncertain({ requestText: "Review the proposed Git change for tenant isolation and identify risky side effects." })
+  assert.ok(missing.uncertaintyReasons.includes("CONTEXT_REQUIRED"))
+  assert.equal(missing.context.status, "unresolved")
+
+  const incomplete = uncertain({
+    requestText: "Review the proposed Git change for tenant isolation.",
+    context: { messages: [], incomplete: true },
+  })
+  assert.ok(incomplete.uncertaintyReasons.includes("CONTEXT_INCOMPLETE"))
+
+  const inRequest = level({
+    requestText: "Audit this diff for authorization:\n```diff\n- allowTenant(id)\n+ authorizeTenant(user, id)\n```",
+  })
+  assert.equal(inRequest.level, "ADVANCED")
+
+  const inContext = level({
+    requestText: "Audit the proposed Git change for authorization.",
+    context: {
+      messages: [{ role: "tool", text: "diff --git a/auth.ts b/auth.ts\n- allowTenant(id)\n+ authorizeTenant(user, id)" }],
+      incomplete: false,
+    },
+  })
+  assert.equal(inContext.level, "ADVANCED")
+  assert.equal(inContext.context.status, "resolved")
+
+  const truncatedArtifact = uncertain({
+    requestText: "Audit the proposed Git change for authorization.",
+    context: {
+      messages: [{ role: "tool", text: "diff --git a/auth.ts b/auth.ts\n- allowTenant(id)\n+ authorizeTenant(user, id)" }],
+      incomplete: true,
+    },
+  })
+  assert.ok(truncatedArtifact.uncertaintyReasons.includes("CONTEXT_INCOMPLETE"))
+
+  const missingStory = uncertain({
+    requestText: "Review this proposed Story and identify missing approval gates.",
+  })
+  assert.ok(missingStory.uncertaintyReasons.includes("CONTEXT_REQUIRED"))
+
+  const reviewedStory = level({
+    requestText: "Review this proposed Story and identify missing approval gates.",
+    context: {
+      messages: [{
+        role: "tool",
+        text: "Scope: add tenant authorization checks. Acceptance criteria: requests from another tenant are rejected and covered by a regression test.",
+      }],
+      incomplete: false,
+    },
+  })
+  assert.equal(reviewedStory.context.status, "resolved")
+
+  const missingApprovedStep = uncertain({
+    requestText: "J'approuve la prochaine étape limitée pour payment retries; résume ce qui changerait avant toute modification.",
+  })
+  assert.ok(missingApprovedStep.uncertaintyReasons.includes("CONTEXT_REQUIRED"))
+  const contextualApprovedStep = level({
+    requestText: "J'approuve la prochaine étape limitée pour payment retries; résume ce qui changerait avant toute modification.",
+    context: {
+      messages: [{
+        role: "assistant",
+        text: "The next step is to add bounded idempotency around the payment retry handler and preserve the existing response.",
+      }],
+      incomplete: false,
+    },
+  })
+  assert.equal(contextualApprovedStep.context.status, "resolved")
+
+  assert.equal(level({ requestText: "Explain what a pull request summary should contain." }).level, "STANDARD")
+  assert.equal(level({ requestText: "Explain what a Git diff is." }).level, "STANDARD")
+  assert.equal(level({ requestText: "Summarize this PR: changes: added tenant authorization checks and removed the bypass." }).level, "SIMPLE")
 })
 
 test("signals contain only finite codes, are stable, and results echo no user text", () => {

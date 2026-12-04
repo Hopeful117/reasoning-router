@@ -11,6 +11,7 @@ import {
 } from "../../src/core/classification.ts"
 
 export type Partition = "calibration" | "held-out"
+export type EvaluationMode = "baseline" | "candidate"
 type Language = "en" | "fr" | "mixed"
 
 type Annotation =
@@ -430,7 +431,11 @@ export async function evaluateFile(
   partition: Partition,
   approvalPath: string,
   freezePath: string,
+  mode: EvaluationMode = "baseline",
 ): Promise<Evaluation> {
+  if (mode === "candidate" && partition !== "calibration") {
+    throw new Error("Candidate evaluation is limited to the calibration partition")
+  }
   const absolute = resolve(path)
   const text = await readFile(absolute, "utf8")
   const parsed = JSON.parse(text) as unknown
@@ -438,7 +443,11 @@ export async function evaluateFile(
   validateCompleteBenchmark(records)
   const approval = JSON.parse(await readFile(resolve(approvalPath), "utf8")) as unknown
   validateBenchmarkAcceptance(records, approval)
-  await verifyFrozenArtifacts(absolute, resolve(approvalPath), resolve(freezePath))
+  if (mode === "candidate") {
+    await verifyCandidateBenchmarkInputs(absolute, resolve(approvalPath), resolve(freezePath))
+  } else {
+    await verifyFrozenArtifacts(absolute, resolve(approvalPath), resolve(freezePath))
+  }
   return evaluate(records, partition)
 }
 
@@ -479,6 +488,171 @@ export async function artifactHashes(
     evaluatorRevision: await sha256(fileURLToPath(import.meta.url)),
     cli: await sha256(resolve(root, "scripts/classification-calibration/cli.ts")),
     packageManifest: await sha256(resolve(root, "package.json")),
+  }
+}
+
+const BENCHMARK_IDENTITY_KEYS = [
+  "annotationGuide",
+  "corpus",
+  "limitedReviewSample",
+  "metricDefinitionsAndThresholds",
+  "partitionMembership",
+  "referenceAnnotations",
+  "reviewDecisions",
+  "reviewDispositions",
+  "schema",
+  "targetedReviewQueue",
+] as const
+
+type HistoricalBaselineIntegrity = {
+  schemaVersion: "1.2"
+  benchmarkIdentity: string
+  immutableIdentityKeys: string[]
+  freezeManifestSha256: string
+  historicalBaseline: {
+    calibration: { path: string; sha256: string; partition: "calibration"; evaluatedExamples: 140 }
+    heldOut: { path: string; sha256: string; partition: "held-out"; evaluatedExamples: 60 }
+  }
+  originalRevisions: { classifier: string; evaluator: string; cli: string }
+}
+
+const HISTORICAL_INTEGRITY_SHA256 = "30e5d0aae5ffbcf7970933a87d9cdaa9ae404b384d326ef883667f8af12f7c95"
+
+function benchmarkIdentity(hashes: Record<string, string>): string {
+  const identity = Object.fromEntries(
+    [...BENCHMARK_IDENTITY_KEYS].map((key) => [key, hashes[key]]),
+  )
+  return createHash("sha256").update(JSON.stringify(identity)).digest("hex")
+}
+
+async function historicalBaselineIntegrityPath(): Promise<string> {
+  const root = resolve(fileURLToPath(new URL("../..", import.meta.url)))
+  return resolve(root, "data/classification-calibration/v1/historical-baseline-integrity-v1.2.json")
+}
+
+async function readHistoricalBaselineIntegrity(): Promise<HistoricalBaselineIntegrity> {
+  const contents = await readFile(await historicalBaselineIntegrityPath(), "utf8")
+  if (createHash("sha256").update(contents).digest("hex") !== HISTORICAL_INTEGRITY_SHA256) {
+    throw new Error("Historical baseline integrity record changed")
+  }
+  const integrity = JSON.parse(contents) as unknown
+  if (!isRecord(integrity) || integrity.schemaVersion !== "1.2"
+    || typeof integrity.benchmarkIdentity !== "string"
+    || !Array.isArray(integrity.immutableIdentityKeys)
+    || typeof integrity.freezeManifestSha256 !== "string"
+    || !isRecord(integrity.historicalBaseline)
+    || !isRecord(integrity.originalRevisions)) {
+    throw new Error("Historical baseline integrity record is invalid")
+  }
+  return integrity as unknown as HistoricalBaselineIntegrity
+}
+
+/**
+ * Confirms the immutable V1.2 inputs and the byte-preserved historical results.
+ * It reads only baseline artifact hashes and partition metadata from the output
+ * JSON; it does not inspect held-out examples or recompute held-out metrics.
+ */
+export async function verifyHistoricalBaseline(
+  corpusPath: string,
+  approvalPath: string,
+  freezePath: string,
+): Promise<{ benchmarkIdentity: string; hashes: Record<string, string> }> {
+  const freeze = JSON.parse(await readFile(resolve(freezePath), "utf8")) as unknown
+  if (!isRecord(freeze) || freeze.schemaVersion !== "1.2" || freeze.status !== "FROZEN"
+    || !isRecord(freeze.hashes)) throw new Error("A valid V1.2 benchmark freeze manifest is required")
+  const frozenHashes = freeze.hashes
+  const integrity = await readHistoricalBaselineIntegrity()
+  const root = resolve(fileURLToPath(new URL("../..", import.meta.url)))
+  const freezeSha = await sha256(resolve(freezePath))
+  if (freezeSha !== integrity.freezeManifestSha256) {
+    throw new Error("Historical freeze manifest changed")
+  }
+  const actual = await artifactHashes(corpusPath, approvalPath)
+  const immutableKeys = [...BENCHMARK_IDENTITY_KEYS]
+  if (JSON.stringify([...integrity.immutableIdentityKeys].sort())
+    !== JSON.stringify([...immutableKeys].sort())) {
+    throw new Error("Historical benchmark identity keys changed")
+  }
+  for (const key of immutableKeys) {
+    if (typeof frozenHashes[key] !== "string" || frozenHashes[key] !== actual[key]) {
+      throw new Error(`Frozen benchmark input hash mismatch: ${key}`)
+    }
+  }
+  if (benchmarkIdentity(actual) !== integrity.benchmarkIdentity) {
+    throw new Error("Historical benchmark identity mismatch")
+  }
+
+  const expectedRevisions = {
+    classifier: frozenHashes.classifierRevision,
+    evaluator: frozenHashes.evaluatorRevision,
+    cli: frozenHashes.cli,
+  }
+  if (JSON.stringify(expectedRevisions) !== JSON.stringify(integrity.originalRevisions)) {
+    throw new Error("Historical baseline revision evidence differs from the original freeze")
+  }
+  const baselineEntries = [
+    integrity.historicalBaseline.calibration,
+    integrity.historicalBaseline.heldOut,
+  ]
+  for (const entry of baselineEntries) {
+    const outputPath = resolve(root, "data/classification-calibration/v1", entry.path)
+    if (await sha256(outputPath) !== entry.sha256) {
+      throw new Error(`Historical ${entry.partition} baseline output changed`)
+    }
+    const output = JSON.parse(await readFile(outputPath, "utf8")) as unknown
+    if (!isRecord(output) || output.partition !== entry.partition
+      || output.evaluatedExamples !== entry.evaluatedExamples
+      || !isRecord(output.artifactHashes)
+      || JSON.stringify(output.artifactHashes) !== JSON.stringify(frozenHashes)) {
+      throw new Error(`Historical ${entry.partition} baseline revision evidence is invalid`)
+    }
+  }
+  return { benchmarkIdentity: integrity.benchmarkIdentity, hashes: actual }
+}
+
+/**
+ * Candidate mode ignores only the intentionally changed code revisions.
+ * Every immutable benchmark/provenance/metric hash remains compared to V1.2.
+ */
+export async function verifyCandidateBenchmarkInputs(
+  corpusPath: string,
+  approvalPath: string,
+  freezePath: string,
+): Promise<{
+  benchmarkIdentity: string
+  hashes: Record<string, string>
+  baselineRevisions: HistoricalBaselineIntegrity["originalRevisions"]
+}> {
+  const historical = await verifyHistoricalBaseline(corpusPath, approvalPath, freezePath)
+  const integrity = await readHistoricalBaselineIntegrity()
+  return { ...historical, baselineRevisions: integrity.originalRevisions }
+}
+
+export async function evaluateCandidateFile(
+  corpusPath: string,
+  approvalPath: string,
+  freezePath: string,
+): Promise<{
+  evaluation: Evaluation
+  benchmarkIdentity: string
+  baselineRevisions: HistoricalBaselineIntegrity["originalRevisions"]
+  candidateRevisions: { classifier: string; evaluator: string; cli: string }
+}> {
+  const absolute = resolve(corpusPath)
+  const records = validateRecords(JSON.parse(await readFile(absolute, "utf8")) as unknown)
+  validateCompleteBenchmark(records)
+  const approval = JSON.parse(await readFile(resolve(approvalPath), "utf8")) as unknown
+  validateBenchmarkAcceptance(records, approval)
+  const verification = await verifyCandidateBenchmarkInputs(absolute, resolve(approvalPath), resolve(freezePath))
+  return {
+    evaluation: evaluate(records, "calibration"),
+    benchmarkIdentity: verification.benchmarkIdentity,
+    baselineRevisions: verification.baselineRevisions,
+    candidateRevisions: {
+      classifier: verification.hashes.classifierRevision!,
+      evaluator: verification.hashes.evaluatorRevision!,
+      cli: verification.hashes.cli!,
+    },
   }
 }
 

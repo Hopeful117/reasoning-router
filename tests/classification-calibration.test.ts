@@ -3,14 +3,18 @@ import test from "node:test"
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { spawnSync } from "node:child_process"
 import {
   artifactHashes,
   evaluate,
+  evaluateCandidateFile,
   thresholdResults,
   validateFamilyIsolation,
   validateBenchmarkAcceptance,
   validateRecords,
+  verifyCandidateBenchmarkInputs,
   verifyFrozenArtifacts,
+  verifyHistoricalBaseline,
   type CalibrationRecord,
 } from "../scripts/classification-calibration/evaluator.ts"
 
@@ -254,10 +258,11 @@ test("freeze verification permits Story lifecycle edits but rejects evaluation-i
   const testDirectory = await mkdtemp(join(tmpdir(), "story-0007-freeze-test-"))
   const temporaryFreezePath = join(testDirectory, "freeze.json")
   try {
-    // The repository freeze preserves the original Story and evaluator hashes.
-    // Lifecycle edits are allowed only while the independently hashed metric
-    // contract and the pinned verifier-only evaluator correction match.
-    await assert.doesNotReject(() => verifyFrozenArtifacts(corpusPath, approvalPath, freezePath))
+    // Historical baseline mode remains strict and rejects changed code revisions.
+    await assert.rejects(
+      () => verifyFrozenArtifacts(corpusPath, approvalPath, freezePath),
+      /Frozen benchmark artifact hash mismatch/,
+    )
 
     await writeFile(temporaryFreezePath, JSON.stringify({ ...frozen, hashes: {
       ...actual,
@@ -282,4 +287,53 @@ test("freeze verification permits Story lifecycle edits but rejects evaluation-i
   } finally {
     await rm(testDirectory, { recursive: true, force: true })
   }
+})
+
+test("candidate evaluation accepts changed code revisions and verifies historical evidence", async () => {
+  const corpusPath = "data/classification-calibration/v1/reference-corpus-v1.2.json"
+  const approvalPath = "data/classification-calibration/v1/reference-review-decisions-v1.2.json"
+  const freezePath = "data/classification-calibration/v1/benchmark-freeze-v1.2.json"
+  const result = await evaluateCandidateFile(corpusPath, approvalPath, freezePath)
+  assert.equal(result.evaluation.partition, "calibration")
+  assert.equal(result.evaluation.evaluatedExamples, 140)
+  assert.equal(result.benchmarkIdentity, "7ba251f8e10dc7129addebfb0e3a99456a5591d6ac8a799d1490a122bf26a5e9")
+  assert.notEqual(result.candidateRevisions.classifier, result.baselineRevisions.classifier)
+  assert.notEqual(result.candidateRevisions.evaluator, result.baselineRevisions.evaluator)
+  assert.notEqual(result.candidateRevisions.cli, result.baselineRevisions.cli)
+  await assert.doesNotReject(() => verifyHistoricalBaseline(corpusPath, approvalPath, freezePath))
+})
+
+test("candidate evaluation rejects immutable benchmark tampering", async () => {
+  const corpusPath = "data/classification-calibration/v1/reference-corpus-v1.2.json"
+  const approvalPath = "data/classification-calibration/v1/reference-review-decisions-v1.2.json"
+  const freezePath = "data/classification-calibration/v1/benchmark-freeze-v1.2.json"
+  const directory = await mkdtemp(join(tmpdir(), "story-0008-candidate-"))
+  const changedCorpusPath = join(directory, "corpus.json")
+  try {
+    const records = JSON.parse(await readFile(corpusPath, "utf8")) as CalibrationRecord[]
+    records[0]!.tags.push("tampered")
+    await writeFile(changedCorpusPath, JSON.stringify(records))
+    await assert.rejects(
+      () => verifyCandidateBenchmarkInputs(changedCorpusPath, approvalPath, freezePath),
+      /Frozen benchmark input hash mismatch: corpus/,
+    )
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
+test("CLI rejects held-out candidate evaluation before opening benchmark input", () => {
+  const result = spawnSync(process.execPath, [
+    "--experimental-strip-types",
+    "scripts/classification-calibration/cli.ts",
+    "--mode=candidate",
+    "--partition=held-out",
+    "--file=/definitely/not/read.json",
+    "--approval-file=/definitely/not/read.json",
+    "--freeze-file=/definitely/not/read.json",
+    "--output=/tmp/story-0008-must-not-be-created.json",
+  ], { encoding: "utf8" })
+  assert.equal(result.status, 2)
+  assert.match(result.stderr, /partition=calibration/)
+  assert.doesNotMatch(result.stderr, /ENOENT/)
 })
