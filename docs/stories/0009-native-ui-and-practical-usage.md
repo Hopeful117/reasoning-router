@@ -638,7 +638,7 @@ No production change is proposed. TUI transitions, session isolation via TUI, fe
 
 **Final recommendation: CONDITIONAL GO for Git delivery**, subject to owner acceptance of the explicit Desktop/runtime validation limitation. The reviewed implementation and isolated server integration are technically passing after the bounded schema correction, but native Desktop behavior is not established. This report does not authorize Git delivery; stop for final owner review.
 
-## 21. Final owner acceptance and Git delivery authorization — 2026-12-04
+## 24. Final owner acceptance and Git delivery authorization — 2026-12-04
 
 The owner accepts Story 0009 for integration and explicitly accepts the documented limitations in §20 concerning actual OpenCode Desktop rendering, accessibility, and runtime reconnection behavior. This acceptance **does not** constitute full Desktop runtime qualification or production release approval.
 
@@ -648,7 +648,7 @@ Preserve the qualification boundaries in §18 and §20: unit/contract results, a
 
 The accepted implementation scope remains increments B–E, including bounded session projection, read-only snapshot RPC, empty invalidation events, ComposerPill synchronization and lifecycle handling, and the narrowly scoped OpenCode 2.4.2 schema compatibility correction. Do not add functional scope, change classifier/routing policy, activate a permanent plugin, investigate TUI/Story 0005, add Desktop automation, bump versions, or publish a release.
 
-## 22. Owner authorization — native TUI command-registration source investigation — 2026-12-04
+## 25. Owner authorization — native TUI command-registration source investigation — 2026-12-04
 
 The owner accepts the controlled comparison: the disposable minimal plugin and Reasoning Router both reached active state, but their TUI commands were unavailable in the command palette. No Reasoning Router-specific activation defect has been established. The owner now authorizes a focused **source-only** investigation of the native OpenCode TUI command-registration lifecycle against OpenCode `2.4.2` and `@opencode/plugin` SDK `2.4.0`. This newer bounded authorization supersedes the earlier prohibition on TUI investigation only for this work; it does not change Story 0009's status, authorize runtime qualification, or alter any previously recorded evidence.
 
@@ -675,7 +675,7 @@ DevLog Companion source was inspected read-only from local deploy snapshot commi
 
 **Proposed runtime probe for owner approval (not run):** use the existing isolated runner and a side-effect-free temporary plugin, comparing only default/base versus global mode for one named palette command. Confirm the palette is open, search without Enter, and observe visibility. Expected: base absent, global present; both absent implicates registration/ownership or runner path; both present implies a different transient/path cause. Prevent external provider requests with proof-owned server and TUI processes in an OS network namespace allowing loopback only, no provider credentials, and fail closed if network isolation cannot be established. Use existing cleanup; no execution/action dispatch. Owner approval is required before running.
 
-## 23. Owner authorization — isolated TUI command reachability probe — 2026-12-04
+## 26. Owner authorization — isolated TUI command reachability probe — 2026-12-04
 
 The owner accepts the source-level findings and explicitly authorizes the focused runtime comparison of default/base versus explicit global command reachability. This supersedes the prior runtime approval gate only for this probe; it does not approve any production correction.
 
@@ -695,7 +695,7 @@ Every valid run had zero session messages and zero `session.execution.started` e
 
 No Reasoning Router production source or persistent runner code was changed. No Desktop or DevLog Companion runtime was used; Companion applicability remains a source-only concern, not a runtime finding. The proposed minimal code change (`mode: "global"` on the Reasoning Router keymap layer) remains unapproved and is not sufficient on this evidence. Stop for owner review before further investigation or implementation. Full run evidence, exact command, and cleanup record are in Story 0004.
 
-## 24. Owner authorization — source investigation of command palette visibility — 2026-12-04
+## 27. Owner authorization — source investigation of command palette visibility — 2026-12-04
 
 The owner accepts the prior runtime result: command reachability differs between base and global modes, but global mode alone did not resolve palette visibility. This authorization is for a bounded **source-only** investigation of the remaining gap against OpenCode `2.4.2`, exact commit `fc31a485317970bcf6be7b431a9830aaef875731`.
 
