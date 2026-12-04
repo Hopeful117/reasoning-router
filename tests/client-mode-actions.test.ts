@@ -2,9 +2,14 @@ import assert from "node:assert/strict"
 import { readFile } from "node:fs/promises"
 import { runInNewContext } from "node:vm"
 import test from "node:test"
+import { createRequire } from "node:module"
 import tuiPlugin from "../src/adapters/opencode/tui.ts"
 import { requestSessionMode } from "../src/adapters/opencode/client-mode-action.ts"
 import { MODE_COMMAND, MODE_COMMAND_DESCRIPTION } from "../src/adapters/opencode/mode-control.ts"
+
+const require = createRequire(import.meta.url)
+const decisionRpc = require("../src/adapters/opencode/decision-rpc.cjs")
+const decisionView = require("../src/adapters/opencode/decision-view.cjs")
 
 test("client mode request verifies the server command and awaits its confirmed result", async () => {
   const calls: unknown[] = []
@@ -143,7 +148,9 @@ test("GUI CJS entrypoint exposes palette actions with confirmed success and reje
     "utf8",
   )
   const registrations: Array<{ id: string; title: string; run: () => void | Promise<void> }> = []
+  const pills: Array<{ show(input: { session: unknown }): unknown }> = []
   const sdkCommand = {}
+  const sdkComposerPill = {}
   const pluginDefinition = {
     define: (input: unknown) => input,
   }
@@ -152,60 +159,144 @@ test("GUI CJS entrypoint exposes palette actions with confirmed success and reje
     module,
     exports: module.exports,
     require: (name: string) => {
-      assert.equal(name, "@opencode/plugin/gui")
-      return { Command: sdkCommand, Plugin: pluginDefinition }
+      if (name === "@opencode/plugin/gui") {
+        return { Command: sdkCommand, ComposerPill: sdkComposerPill, Plugin: pluginDefinition }
+      }
+      if (name === "./decision-rpc.cjs") return decisionRpc
+      if (name === "./decision-view.cjs") return decisionView
+      throw new Error(`Unexpected require: ${name}`)
     },
   })
   const definition = (module.exports as { default: {
-    setup(ctx: { add(token: unknown, item: () => typeof registrations[number]): void }): void
+    setup(ctx: unknown): (() => void) | void
   } }).default
   const toasts: unknown[] = []
   const sent: unknown[] = []
   let shouldReject = false
+  let leaveModeUnchanged = false
+  let serverMode = "manual"
+  let serverRevision = 0
+  let serverEvaluation: Record<string, unknown> | undefined
+  let invalidationHandler: (() => void) | undefined
+  const rpcLocations: unknown[] = []
+  const viewStore: Record<string, unknown> = {}
+  const guiClient = {
+    command: {
+      list: async () => ({
+        data: [{ name: MODE_COMMAND, description: MODE_COMMAND_DESCRIPTION }],
+      }),
+    },
+    session: {
+      command: async (input: unknown) => {
+        sent.push(input)
+        if (shouldReject) throw new Error("capacity")
+        if (!leaveModeUnchanged) {
+          serverMode = (input as { text: string }).text
+          serverRevision++
+          serverEvaluation = serverMode === "auto"
+            ? {
+                classificationStatus: "classified",
+                level: "COMPLEX",
+                confidence: "HIGH",
+                mappedEffort: "high",
+                outcome: "override",
+                optionEffect: "applied",
+                reasonCategory: "NONE",
+              }
+            : undefined
+        }
+      },
+    },
+    rpc: () => ({
+      getSnapshot: async (_input: unknown, options: unknown) => {
+        rpcLocations.push(options)
+        return {
+          schemaVersion: 1,
+          revision: serverRevision,
+          mode: serverMode,
+          status: serverEvaluation ? "evaluated" : "idle",
+          ...(serverEvaluation ? { evaluation: serverEvaluation } : {}),
+        }
+      },
+      events: {
+        on: (_name: string, handler: () => void) => {
+          invalidationHandler = handler
+          return () => { invalidationHandler = undefined }
+        },
+      },
+    }),
+  }
+  const guiServer = { id: "server", connected: true, client: guiClient }
+  const guiSession = {
+    key: "server\nses_gui",
+    id: "ses_gui",
+    directory: "/workspace",
+    server: guiServer,
+  }
   const ctx = {
     signal: new AbortController().signal,
     sessions: {
-      current: () => ({
-        id: "ses_gui",
-        server: {
-          client: {
-            command: {
-              list: async () => ({
-                data: [{ name: MODE_COMMAND, description: MODE_COMMAND_DESCRIPTION }],
-              }),
-            },
-            session: {
-              command: async (input: unknown) => {
-                sent.push(input)
-                if (shouldReject) throw new Error("capacity")
-              },
-            },
-          },
-        },
-      }),
+      current: () => guiSession,
     },
     toast: { show: (toast: unknown) => toasts.push(toast) },
-    add(token: unknown, item: () => typeof registrations[number]) {
-      assert.equal(token, sdkCommand)
-      registrations.push(item())
+    storage: {
+      memory: () => [
+        viewStore,
+        (mutation: (draft: Record<string, unknown>) => void) => mutation(viewStore),
+      ],
+    },
+    add(token: unknown, item: unknown) {
+      if (token === sdkCommand) registrations.push((item as () => typeof registrations[number])())
+      else if (token === sdkComposerPill) pills.push(item as typeof pills[number])
+      else assert.fail("Unexpected GUI contribution")
     },
   }
-  definition.setup(ctx)
+  const cleanup = definition.setup(ctx)
   assert.deepEqual(registrations.map((item) => item.title), [
     "Reasoning Router: Enable AUTO",
     "Reasoning Router: Enable MANUAL",
   ])
+  assert.equal(pills.length, 1)
+
+  const session = guiSession
+  const shown = pills[0]!.show({ session }) as { label: string }
+  assert.equal(shown.label, "Reasoning: unavailable")
+  await new Promise<void>((resolve) => setImmediate(resolve))
+  assert.equal((pills[0]!.show({ session }) as { label: string }).label, "Reasoning: MANUAL")
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(rpcLocations[0])),
+    { location: { directory: "/workspace" } },
+  )
 
   await registrations[0]?.run()
-  assert.match(String((toasts[0] as { description: string }).description), /AUTO enabled/)
+  assert.match(String((toasts[0] as { description: string }).description), /AUTO confirmed/)
+  const autoPill = pills[0]!.show({ session }) as {
+    label: string
+    rows: Array<{ label: string }>
+  }
+  assert.equal(autoPill.label, "Reasoning: AUTO")
+  assert.ok(autoPill.rows.some((row) => row.label.includes("COMPLEX (HIGH confidence)")))
+  assert.ok(autoPill.rows.some((row) => row.label.includes("Recommended effort: high")))
+  assert.ok(autoPill.rows.some((row) => row.label.includes("Provider-received effort: not verified")))
+  assert.equal(JSON.stringify(autoPill).includes("signals"), false)
   assert.deepEqual(JSON.parse(JSON.stringify(sent[0])), {
     sessionID: "ses_gui",
     name: MODE_COMMAND,
     text: "auto",
   })
 
+  await registrations[1]?.run()
+  assert.match(String((toasts[1] as { description: string }).description), /MANUAL confirmed/)
+
+  leaveModeUnchanged = true
+  await registrations[0]?.run()
+  assert.match(String((toasts[2] as { description: string }).description), /Unable to confirm AUTO/)
+  assert.equal((toasts[2] as { variant: string }).variant, "error")
+
   shouldReject = true
   await registrations[1]?.run()
-  assert.match(String((toasts[1] as { description: string }).description), /Unable to enable MANUAL/)
-  assert.equal((toasts[1] as { variant: string }).variant, "error")
+  assert.match(String((toasts[3] as { description: string }).description), /Unable to confirm MANUAL/)
+  assert.equal((toasts[3] as { variant: string }).variant, "error")
+  assert.ok(invalidationHandler)
+  if (typeof cleanup === "function") cleanup()
 })

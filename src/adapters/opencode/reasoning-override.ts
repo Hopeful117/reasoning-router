@@ -6,6 +6,8 @@ import {
   type RoutingDecision,
 } from "../../core/routing-policy.ts"
 import { shouldRoute } from "../../core/mode-policy.ts"
+import { DecisionState } from "./decision-state.ts"
+import { DecisionRouterRpc } from "./decision-rpc.cjs"
 import { setupModeControl } from "./mode-control.ts"
 import type { TranscriptIdentity } from "./turn-identity.ts"
 
@@ -169,14 +171,57 @@ export default Plugin.define({
   id: "reasoning-router",
   async setup(ctx) {
     const modeControl = await setupModeControl(ctx)
+    const decisionState = new DecisionState()
     let promptRegistration: Awaited<ReturnType<typeof ctx.session.hook>> | undefined
     let contextRegistration: Awaited<ReturnType<typeof ctx.session.hook>> | undefined
+    let rpcRegistration: Awaited<ReturnType<typeof ctx.rpc.register<typeof DecisionRouterRpc>>> | undefined
+    let unsubscribeState: (() => void) | undefined
+    let unsubscribeModes: (() => void) | undefined
+    let invalidationPending = false
+    let invalidationRunning = false
+
+    const invalidate = () => {
+      if (!rpcRegistration) return
+      invalidationPending = true
+      if (invalidationRunning) return
+      invalidationRunning = true
+      void (async () => {
+        while (invalidationPending && rpcRegistration) {
+          invalidationPending = false
+          await rpcRegistration.events.emit("invalidated", {}).catch(() => undefined)
+        }
+      })().finally(() => {
+        invalidationRunning = false
+        if (invalidationPending) invalidate()
+      })
+    }
 
     try {
+      if (ctx.rpc) {
+        try {
+          rpcRegistration = await ctx.rpc.register(DecisionRouterRpc, {
+            getSnapshot: async (input) => {
+              const { sessionID } = input as { sessionID: string }
+              return decisionState.snapshot(sessionID, modeControl.modes.mode(sessionID))
+            },
+          })
+          unsubscribeState = decisionState.subscribe(invalidate)
+          unsubscribeModes = modeControl.modes.onChange((sessionID, mode) => {
+            decisionState.modeChanged(sessionID, mode)
+          })
+        } catch {
+          // Projection transport failure must not change routing or mode behavior.
+          await rpcRegistration?.dispose().catch(() => undefined)
+          rpcRegistration = undefined
+        }
+      }
+
       promptRegistration = await ctx.session.hook("prompt", (event) => {
         try {
-          if (!shouldRoute(modeControl.modes.mode(event.sessionID))) return
+          const mode = modeControl.modes.mode(event.sessionID)
+          if (!shouldRoute(mode)) return
           modeControl.modes.identities.observe(event.sessionID, event.messageID)
+          decisionState.awaiting(event.sessionID, mode)
         } catch {
           modeControl.modes.identities.blockSession(event?.sessionID)
         }
@@ -187,9 +232,6 @@ export default Plugin.define({
           if (!isRecord(request)
             || !isRecord(request.model)
             || !isRecord(request.options)
-            || request.model.providerID !== TARGET_PROVIDER_ID
-            || request.model.id !== TARGET_MODEL_ID
-            || ctx.app.version !== CAPABILITY_ROUTE.hostVersion
             || !Array.isArray(request.messages)) return
 
           const transcript: TranscriptIdentity[] = request.messages.map((message: unknown) => ({
@@ -214,7 +256,12 @@ export default Plugin.define({
           }
 
           if (currentText(message) === undefined) return
-          routeRequest(requestWithCurrentMessage(request, message), ctx.app.version)
+          const result = routeRequest(requestWithCurrentMessage(request, message), ctx.app.version)
+          const optionEffect = result.decision.kind === "override" &&
+              request.options.reasoningEffort === result.decision.effort
+            ? "applied"
+            : "preserved"
+          decisionState.record(request.sessionID, modeControl.modes.mode(request.sessionID), result, optionEffect)
         } catch {
           // Hook failures are fail-open; no request option is changed here.
         }
@@ -222,6 +269,10 @@ export default Plugin.define({
     } catch (error) {
       await contextRegistration?.dispose().catch(() => undefined)
       await promptRegistration?.dispose().catch(() => undefined)
+      unsubscribeModes?.()
+      unsubscribeState?.()
+      await rpcRegistration?.dispose().catch(() => undefined)
+      decisionState.clear()
       await modeControl.cleanup()
       throw error
     }
@@ -229,6 +280,10 @@ export default Plugin.define({
     return async () => {
       await contextRegistration?.dispose().catch(() => undefined)
       await promptRegistration?.dispose().catch(() => undefined)
+      unsubscribeModes?.()
+      unsubscribeState?.()
+      await rpcRegistration?.dispose().catch(() => undefined)
+      decisionState.clear()
       await modeControl.cleanup()
     }
   },
