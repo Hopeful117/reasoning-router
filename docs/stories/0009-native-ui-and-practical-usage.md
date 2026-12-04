@@ -728,3 +728,9 @@ The owner authorizes separating the existing work into two focused deliveries: (
 The owner approves validation against the repository lockfile, review of the installed artifact's five differing transitive lockfile versions, and the specified unit, typecheck, build, bundle syntax, package-content, isolated server-integration, and Git diff checks. No dependency upgrade or installed Desktop/configuration change is authorized or needed to resolve the provenance discrepancy. The packaging work is considered separately from suspended TUI qualification; no new functional Story work is authorized.
 
 Both delivery branches may be committed, pushed, and opened as pull requests under this approval. Neither pull request may be merged before owner review. Previously accepted Story statuses remain unchanged.
+
+## 28. Owner acceptance — final delivery consolidation — 2026-12-04
+
+The owner confirms review and approves Desktop packaging PR #9 and the documentation-only PR #10 for merge. The owner accepts the documented five-package transitive lockfile difference as a reproducibility/provenance limitation: the installed Desktop source, package manifest, and generated bundle match the repository artifact, while its local dependency lock differs from the repository-lock validation reference. Do not reconcile this difference by changing or upgrading dependencies or modifying the installed Desktop package.
+
+Merge the two approved PRs using the repository's merge-commit convention, then synchronize local `main`. Preserve `investigation/tui-suspended` and `story/0005-controlled-provider-qualification`. The TUI investigation remains suspended, its unresolved palette/execution/feedback limitations do not block Desktop packaging, and no accepted Story status is reopened or changed. This records delivery approval; it does not claim either PR has already merged.

@@ -551,3 +551,5 @@ Current TUI evidence and limits:
 The unresolved TUI palette issue does not block Desktop usage or packaging delivery. TUI investigation and qualification remain suspended; Story status and prior acceptance are unchanged.
 
 The owner separately authorized preserving this TUI evidence and its proposed future probe in a documentation-only delivery, while keeping the remaining TUI runner changes on a dedicated local investigation branch. Packaging delivery is independent and may proceed without reopening or qualifying this TUI work. The exact consolidation approval and validation scope are recorded in Story 0009. Neither delivery pull request is to be merged before owner review.
+
+The owner has now reviewed and approved packaging PR #9 and documentation PR #10 for delivery. This acceptance does not resume TUI investigation, qualify palette visibility, validate `mode: "global"` as a fix, or change any accepted Story status. Desktop packaging delivery proceeds independently; the suspended TUI limits remain non-blocking.
