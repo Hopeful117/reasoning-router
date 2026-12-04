@@ -142,9 +142,9 @@ test("TUI exposes two palette actions and notifies only after server command com
   })
 })
 
-test("GUI CJS entrypoint exposes palette actions with confirmed success and rejection toasts", async () => {
+test("built GUI CJS bundle exposes palette actions and the ComposerPill", async () => {
   const source = await readFile(
-    new URL("../src/adapters/opencode/gui-experimental.cjs", import.meta.url),
+    new URL("../dist/gui-experimental.cjs", import.meta.url),
     "utf8",
   )
   const registrations: Array<{ id: string; title: string; run: () => void | Promise<void> }> = []

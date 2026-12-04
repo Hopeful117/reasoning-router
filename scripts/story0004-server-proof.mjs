@@ -91,6 +91,7 @@ function makeIsolatedEnvironment(root, evidencePath, tui = false) {
 function installTemporaryInstrumentedPlugin(root, includeTuiPlugin = false) {
   const pluginRoot = path.join(root, "plugin-copy")
   cpSync(path.join(repository, "src"), path.join(pluginRoot, "src"), { recursive: true })
+  cpSync(path.join(repository, "dist"), path.join(pluginRoot, "dist"), { recursive: true })
   cpSync(path.join(repository, "package.json"), path.join(pluginRoot, "package.json"))
   symlinkSync(path.join(repository, "node_modules"), path.join(pluginRoot, "node_modules"), "dir")
 

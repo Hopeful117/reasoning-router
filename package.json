@@ -15,8 +15,14 @@
   "exports": {
     ".": "./src/adapters/opencode/index.ts",
     "./tui": "./src/adapters/opencode/tui.ts",
-    "./gui-experimental": "./src/adapters/opencode/gui-experimental.cjs"
+    "./gui-experimental": "./dist/gui-experimental.cjs"
   },
+  "files": [
+    "src/**",
+    "dist/**",
+    "README.md",
+    "LICENSE"
+  ],
   "keywords": [
     "opencode",
     "ai-agents",
@@ -30,17 +36,22 @@
   ],
   "type": "module",
   "scripts": {
-    "build": "tsc --noEmit",
+    "build": "npm run build:gui && tsc --noEmit",
+    "build:gui": "vite build",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test tests/*.test.ts tests/core/*.test.ts",
+    "test": "npm run build:gui && node --experimental-strip-types --test tests/*.test.ts tests/core/*.test.ts",
     "evaluate:classification": "node --experimental-strip-types scripts/classification-calibration/cli.ts",
-    "test:integration:server": "node scripts/story0004-server-proof.mjs",
-    "test:integration:tui": "node scripts/story0004-server-proof.mjs --tui"
+    "test:integration:server": "npm run build:gui && node scripts/story0004-server-proof.mjs",
+    "test:integration:tui": "npm run build:gui && node scripts/story0004-server-proof.mjs --tui"
+  },
+  "dependencies": {
+    "@opencode/plugin": "2.4.0"
   },
   "devDependencies": {
     "@opencode/client": "2.4.0",
-    "@opencode/plugin": "2.4.0",
     "@types/node": "26.6.11",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "vite": "7.3.7",
+    "vite-plugin-solid": "2.11.10"
   }
 }

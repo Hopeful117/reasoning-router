@@ -1,6 +1,6 @@
-const { Command, ComposerPill, Plugin } = require("@opencode/plugin/gui")
-const { DecisionRouterRpc } = require("./decision-rpc.cjs")
-const { SnapshotCoordinator } = require("./decision-view.cjs")
+import { Command, ComposerPill, Plugin } from "@opencode/plugin/gui"
+import { DecisionRouterRpc } from "./decision-rpc.cjs"
+import { SnapshotCoordinator } from "./decision-view.cjs"
 
 const MODE_COMMAND = "reasoning-router"
 const MODE_COMMAND_DESCRIPTION =
@@ -118,8 +118,7 @@ function displayRows(view, changeMode) {
   return rows
 }
 
-module.exports = {
-  default: Plugin.define({
+export default Plugin.define({
     setup(ctx) {
       const coordinator = new SnapshotCoordinator()
       const [view, setView] = ctx.storage.memory("decision-view", {
@@ -286,5 +285,4 @@ module.exports = {
         })
       }
     },
-  }),
-}
+})
