@@ -1,0 +1,213 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "reasoning-router/classification-calibration/v1.1",
+  "title": "Story 0007 AI-assisted annotation corpus record",
+  "description": "First AI annotation, blinded separate-context AI review, and human adjudication provenance. AI passes are not independent human validation or statistically independent.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "exampleId",
+    "requestText",
+    "language",
+    "taskCategory",
+    "tags",
+    "familyId",
+    "partition",
+    "annotationStatus",
+    "firstAnnotation"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "1.1" },
+    "exampleId": { "type": "string", "pattern": "^rr7-[0-9]{3}$" },
+    "requestText": { "type": "string", "minLength": 1 },
+    "context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["messages", "incomplete"],
+      "properties": {
+        "messages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["role", "text"],
+            "properties": {
+              "role": { "enum": ["user", "assistant", "tool"] },
+              "text": { "type": "string" }
+            }
+          }
+        },
+        "incomplete": { "type": "boolean" }
+      }
+    },
+    "language": { "enum": ["en", "fr", "mixed"] },
+    "taskCategory": {
+      "enum": [
+        "acknowledgement_approval",
+        "factual",
+        "mechanical_transform",
+        "implementation",
+        "debugging",
+        "architecture_design",
+        "security_correctness",
+        "concurrency_distributed",
+        "engineering_story",
+        "gate_scope_authorization",
+        "git_pull_request",
+        "long_multiconstraint",
+        "ambiguous_context",
+        "adversarial_lexical"
+      ]
+    },
+    "tags": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "familyId": { "type": "string", "pattern": "^fam-[0-9]{3}$" },
+    "partition": { "enum": ["calibration", "held-out"] },
+    "annotationStatus": {
+      "enum": ["first_annotated", "blind_reviewed", "awaiting_adjudication", "ready"]
+    },
+    "firstAnnotation": { "$ref": "#/$defs/aiPass" },
+    "blindReview": { "$ref": "#/$defs/aiPass" },
+    "adjudication": { "$ref": "#/$defs/adjudication" },
+    "finalAnnotation": { "$ref": "#/$defs/annotation" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "annotationStatus": { "const": "first_annotated" } } },
+      "then": { "not": { "anyOf": [{ "required": ["blindReview"] }, { "required": ["finalAnnotation"] }] } }
+    },
+    {
+      "if": { "properties": { "annotationStatus": { "const": "blind_reviewed" } } },
+      "then": {
+        "required": ["blindReview"],
+        "not": { "anyOf": [{ "required": ["adjudication"] }, { "required": ["finalAnnotation"] }] }
+      }
+    },
+    {
+      "if": { "properties": { "annotationStatus": { "const": "awaiting_adjudication" } } },
+      "then": {
+        "required": ["blindReview", "adjudication"],
+        "properties": { "adjudication": { "properties": { "status": { "const": "pending" } } } },
+        "not": { "required": ["finalAnnotation"] }
+      }
+    },
+    {
+      "if": { "properties": { "annotationStatus": { "const": "ready" } } },
+      "then": {
+        "required": ["blindReview", "adjudication", "finalAnnotation"],
+        "properties": {
+          "adjudication": {
+            "properties": { "status": { "enum": ["not_required", "resolved"] } }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "annotation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "rationale"],
+      "properties": {
+        "status": { "enum": ["classified", "uncertain"] },
+        "level": {
+          "enum": ["TRIVIAL", "SIMPLE", "STANDARD", "COMPLEX", "ADVANCED", "EXPERT"]
+        },
+        "acceptableLevels": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": ["TRIVIAL", "SIMPLE", "STANDARD", "COMPLEX", "ADVANCED", "EXPERT"]
+          }
+        },
+        "uncertaintyReasons": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "EMPTY_REQUEST",
+              "INVALID_INPUT",
+              "INPUT_LIMIT_EXCEEDED",
+              "CONTEXT_REQUIRED",
+              "CONTEXT_INCOMPLETE",
+              "AMBIGUOUS_OPERATION",
+              "CONFLICTING_EVIDENCE",
+              "INSUFFICIENT_EVIDENCE",
+              "UNSUPPORTED_LANGUAGE"
+            ]
+          }
+        },
+        "safetyFloor": {
+          "enum": ["TRIVIAL", "SIMPLE", "STANDARD", "COMPLEX", "ADVANCED", "EXPERT"]
+        },
+        "rationale": { "type": "string", "minLength": 1 }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "status": { "const": "classified" } } },
+          "then": {
+            "required": ["level"],
+            "not": { "required": ["uncertaintyReasons"] }
+          }
+        },
+        {
+          "if": { "properties": { "status": { "const": "uncertain" } } },
+          "then": {
+            "required": ["uncertaintyReasons"],
+            "not": {
+              "anyOf": [
+                { "required": ["level"] },
+                { "required": ["acceptableLevels"] },
+                { "required": ["safetyFloor"] }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "aiPass": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provenance", "annotation"],
+      "properties": {
+        "provenance": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "model", "runId", "contextDescription", "createdAt"],
+          "properties": {
+            "kind": { "enum": ["first_ai_assisted", "blinded_ai_assisted"] },
+            "model": { "type": "string", "minLength": 1 },
+            "runId": { "type": "string", "minLength": 1 },
+            "contextDescription": { "type": "string", "minLength": 1 },
+            "createdAt": { "type": "string", "format": "date-time" }
+          }
+        },
+        "annotation": { "$ref": "#/$defs/annotation" }
+      }
+    },
+    "adjudication": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status"],
+      "properties": {
+        "status": { "enum": ["pending", "not_required", "resolved"] },
+        "adjudicator": { "type": "string", "minLength": 1 },
+        "note": { "type": "string", "minLength": 1 }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "status": { "const": "resolved" } } },
+          "then": { "required": ["adjudicator", "note"] }
+        },
+        {
+          "if": { "properties": { "status": { "const": "not_required" } } },
+          "then": { "not": { "anyOf": [{ "required": ["adjudicator"] }, { "required": ["note"] }] } }
+        }
+      ]
+    }
+  }
+}

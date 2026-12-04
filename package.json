@@ -33,6 +33,7 @@
     "build": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --test tests/*.test.ts tests/core/*.test.ts",
+    "evaluate:classification": "node --experimental-strip-types scripts/classification-calibration/cli.ts",
     "test:integration:server": "node scripts/story0004-server-proof.mjs",
     "test:integration:tui": "node scripts/story0004-server-proof.mjs --tui"
   },

@@ -1,0 +1,6 @@
+# These frozen Markdown artifacts use two trailing spaces for hard line breaks.
+# Preserve their bytes (and recorded freeze hashes) while keeping diff checks useful.
+data/classification-calibration/v1/annotation-guide.md whitespace=-blank-at-eol
+data/classification-calibration/v1/annotation-guide-v1.1-double-annotation-historical.md whitespace=-blank-at-eol
+data/classification-calibration/v1/baseline-evaluation-report-v1.2.md whitespace=-blank-at-eol
+data/classification-calibration/v1/owner-review-sample-v1.2.md whitespace=-blank-at-eol

@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "reasoning-router/classification-calibration/blinded-response/v1.1",
+  "title": "Story 0007 blinded AI annotation response",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "exampleId", "annotation"],
+  "properties": {
+    "schemaVersion": { "const": "1.1" },
+    "exampleId": { "type": "string", "pattern": "^rr7-[0-9]{3}$" },
+    "annotation": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "level", "rationale"],
+          "properties": {
+            "status": { "const": "classified" },
+            "level": {
+              "enum": ["TRIVIAL", "SIMPLE", "STANDARD", "COMPLEX", "ADVANCED", "EXPERT"]
+            },
+            "acceptableLevels": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "enum": ["TRIVIAL", "SIMPLE", "STANDARD", "COMPLEX", "ADVANCED", "EXPERT"]
+              }
+            },
+            "safetyFloor": {
+              "enum": ["TRIVIAL", "SIMPLE", "STANDARD", "COMPLEX", "ADVANCED", "EXPERT"]
+            },
+            "rationale": { "type": "string", "minLength": 1 }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "uncertaintyReasons", "rationale"],
+          "properties": {
+            "status": { "const": "uncertain" },
+            "uncertaintyReasons": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "EMPTY_REQUEST",
+                  "INVALID_INPUT",
+                  "INPUT_LIMIT_EXCEEDED",
+                  "CONTEXT_REQUIRED",
+                  "CONTEXT_INCOMPLETE",
+                  "AMBIGUOUS_OPERATION",
+                  "CONFLICTING_EVIDENCE",
+                  "INSUFFICIENT_EVIDENCE",
+                  "UNSUPPORTED_LANGUAGE"
+                ]
+              }
+            },
+            "rationale": { "type": "string", "minLength": 1 }
+          }
+        }
+      ]
+    }
+  }
+}

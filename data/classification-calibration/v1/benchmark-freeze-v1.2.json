@@ -1,0 +1,27 @@
+{
+  "schemaVersion": "1.2",
+  "status": "FROZEN",
+  "frozenAt": "2026-12-04",
+  "purpose": "Baseline evaluation of the provisionally accepted AI-assisted development benchmark; no independent ground-truth claim.",
+  "partitions": {
+    "calibration": 140,
+    "held-out": 60
+  },
+  "hashes": {
+    "corpus": "5c3a99dac6c3a0c597f065506f96315d6867b47c48b002fb52ee98abd2a35a75",
+    "partitionMembership": "603d3ac293ad48a0b99d8cfed4bc2397bc38c3bb44f32f24bac1b6be78a89665",
+    "referenceAnnotations": "d69cf1bfaa176bcf4e1e9af60617fbcf76db436cbba8a66d98ce3e7aa8c7000a",
+    "reviewDispositions": "8c487586a22ff3aa9aed892a4fe8e6b900218824795e1f8ce879616552561c8f",
+    "reviewDecisions": "bc3f18ff2d98f66af86d9ef662b0d1edef3f11f0e41a43f0c8751017fff48521",
+    "targetedReviewQueue": "766f41b41a99198854e42e6e9ab79c347d83f38a49d6cada26a5dc8308ae340e",
+    "limitedReviewSample": "0a2cc19149f9830566b29bc98e81d72be555f4a30afbd08a0698bac2e883df7b",
+    "annotationGuide": "d84a72b44f41f05524a39e24bc110b4813b26053f17a774ef4ba1f3379e63c17",
+    "schema": "f391f9c0cbcc0373d7e016c4c05d16d69c3ea023ddea59deda4d6128eea94b14",
+    "storyAndThresholds": "0145ae980a3229e485af51025613f36be80df201382ede4e1e44bd8235c5e4be",
+    "metricDefinitionsAndThresholds": "7eee0b97cb33ab730c72bef13856ae94177b18a50c8d40851ad438b933f867e0",
+    "classifierRevision": "5b335a78d60f150466ee54f27c0f605e2758a348544f2181e79f1127a8ee862d",
+    "evaluatorRevision": "49e319672e3a1c312374b2b41c5d3e951b54792c5a8fc4795d96903f80593431",
+    "cli": "6e3d0ba63c792c6946c45f18d40c9a016549aa49c9a8537f4388ce5501cd906c",
+    "packageManifest": "44fcdc9dfb145fc5602d1549d89833019dfb91f5b85423c77f2dcdebfd5af54d"
+  }
+}

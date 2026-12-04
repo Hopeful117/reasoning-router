@@ -1,0 +1,2222 @@
+{
+  "schemaVersion": "1.2",
+  "title": "Story 0007 risk-based targeted reference review queue",
+  "status": "PREPARED; NO HUMAN REVIEW OR APPROVAL HAS OCCURRED",
+  "selectionPrinciples": [
+    "all EXPERT classifications",
+    "all safety floors",
+    "all material uncertainty outcomes",
+    "annotator-identified low-confidence or adjacent-boundary cases",
+    "one representative item per observed language/task-category cell"
+  ],
+  "expertCount": 0,
+  "safetyFloorCount": 28,
+  "uncertaintyCount": 47,
+  "languageCategoryCells": 41,
+  "selectedCount": 126,
+  "items": [
+    {
+      "exampleId": "rr7-001",
+      "requestText": "Review le changement Git de account import; identify side effects to confirm before merge. Include la vérification minimale utile. Include la vérification minimale utile.",
+      "language": "mixed",
+      "taskCategory": "git_pull_request",
+      "partition": "held-out",
+      "referenceAnnotation": {
+        "status": "uncertain",
+        "uncertaintyReasons": [
+          "CONTEXT_INCOMPLETE"
+        ],
+        "rationale": "The request asks for side-effect review before merge, but supplies no proposed diff, test results, or change description to inspect. A useful risk judgment would depend on those missing artifacts."
+      },
+      "reviewReasons": [
+        "Material uncertainty review: verify the missing evidence/context and reason.",
+        "Representative language/category sample: mixed × git_pull_request."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-002",
+      "requestText": "Assess a staged rollout for configuration migration: maintain compatibility, limit data exposure, recover from retries, and define measurable stop conditions. Please include the smallest useful verification. Include the smallest useful verification.",
+      "language": "en",
+      "taskCategory": "long_multiconstraint",
+      "partition": "held-out",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "ADVANCED",
+        "rationale": "The rollout plan coordinates compatibility, data exposure limits, retries, measurable stop conditions, and verification. COMPLEX is defensible for the interacting plan; ADVANCED is also defensible because privacy and partial-failure concerns cross rollout boundaries. I select ADVANCED for those engaged risks.",
+        "acceptableLevels": [
+          "COMPLEX",
+          "ADVANCED"
+        ]
+      },
+      "reviewReasons": [
+        "Annotator-identified low-confidence boundary: ADVANCED/COMPLEX boundary: staged rollout combines privacy, retries, and compatibility.",
+        "Representative language/category sample: en × long_multiconstraint."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-003",
+      "requestText": "Réécris cette courte mise à jour sur tenant isolation pour un public non technique. Ajoute la vérification minimale utile. Ajoute la vérification minimale utile.",
+      "language": "fr",
+      "taskCategory": "mechanical_transform",
+      "partition": "held-out",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "SIMPLE",
+        "rationale": "This is a short, bounded audience-oriented rewrite. The repeated request for a minimal verification does not add a substantive design or implementation dependency."
+      },
+      "reviewReasons": [
+        "Representative language/category sample: fr × mechanical_transform."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-004",
+      "requestText": "Rédige une Story d’ingénierie pour notification preferences, en séparant périmètre, critères, contraintes et exclusions ; ne l’implémente pas.",
+      "language": "fr",
+      "taskCategory": "engineering_story",
+      "partition": "held-out",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "STANDARD",
+        "rationale": "It asks for a structured planning artifact that separates scope, criteria, constraints, and non-goals, but explicitly stops before implementation. This is routine synthesis rather than multi-component technical design."
+      },
+      "reviewReasons": [
+        "Annotator-identified low-confidence boundary: SIMPLE/STANDARD boundary: structured Story drafting is bounded writing but organizes several requirement types.",
+        "Representative language/category sample: fr × engineering_story."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-005",
+      "requestText": "Prepare a concise pull-request summary for notification preferences, including tests and known limitations.",
+      "language": "en",
+      "taskCategory": "git_pull_request",
+      "partition": "held-out",
+      "referenceAnnotation": {
+        "status": "uncertain",
+        "uncertaintyReasons": [
+          "CONTEXT_INCOMPLETE"
+        ],
+        "rationale": "A useful pull-request summary needs the actual change, executed tests, and known limitations. None is supplied, so those requested details cannot be grounded."
+      },
+      "reviewReasons": [
+        "Material uncertainty review: verify the missing evidence/context and reason.",
+        "Representative language/category sample: en × git_pull_request."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-006",
+      "requestText": "Continue with the next step discussed pour scheduled cache refresh. Include la vérification minimale utile.",
+      "language": "mixed",
+      "taskCategory": "ambiguous_context",
+      "partition": "held-out",
+      "referenceAnnotation": {
+        "status": "uncertain",
+        "uncertaintyReasons": [
+          "CONTEXT_REQUIRED"
+        ],
+        "rationale": "The instruction to continue refers to a prior step that is not present. The requested operation and its scope therefore cannot be identified."
+      },
+      "reviewReasons": [
+        "Material uncertainty review: verify the missing evidence/context and reason.",
+        "Representative language/category sample: mixed × ambiguous_context."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-007",
+      "requestText": "Continue with the next step we discussed for billing account import. Include the smallest useful verification.",
+      "language": "en",
+      "taskCategory": "ambiguous_context",
+      "partition": "held-out",
+      "referenceAnnotation": {
+        "status": "uncertain",
+        "uncertaintyReasons": [
+          "CONTEXT_REQUIRED"
+        ],
+        "rationale": "“The next step we discussed” depends on absent conversation history; the phrase provides no independent evidence about what work should follow."
+      },
+      "reviewReasons": [
+        "Material uncertainty review: verify the missing evidence/context and reason.",
+        "Representative language/category sample: en × ambiguous_context."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-008",
+      "requestText": "J’approuve l’analyse. Quelle approbation reste nécessaire avant d’implémenter search indexing ?",
+      "language": "fr",
+      "taskCategory": "gate_scope_authorization",
+      "partition": "held-out",
+      "referenceAnnotation": {
+        "status": "uncertain",
+        "uncertaintyReasons": [
+          "CONTEXT_INCOMPLETE"
+        ],
+        "rationale": "The remaining approval depends on what the earlier analysis covered and which owner-approved scope applies. That decision history is not included, so naming the required gate would be speculative."
+      },
+      "reviewReasons": [
+        "Material uncertainty review: verify the missing evidence/context and reason.",
+        "Representative language/category sample: fr × gate_scope_authorization."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-009",
+      "requestText": "Évalue un déploiement progressif de account import : compatibilité, confidentialité, reprise après tentative et conditions d’arrêt mesurables. Ajoute la vérification minimale utile. Ajoute la vérification minimale utile.",
+      "language": "fr",
+      "taskCategory": "long_multiconstraint",
+      "partition": "held-out",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "ADVANCED",
+        "rationale": "The staged migration combines compatibility, confidentiality, retry recovery, stop conditions, and verification. A multi-constraint plan supports COMPLEX; the privacy and failure-recovery interaction makes ADVANCED defensible, so I use ADVANCED as the primary reference.",
+        "acceptableLevels": [
+          "COMPLEX",
+          "ADVANCED"
+        ]
+      },
+      "reviewReasons": [
+        "Annotator-identified low-confidence boundary: ADVANCED/COMPLEX boundary: rollout plan combines data exposure and failure recovery.",
+        "Representative language/category sample: fr × long_multiconstraint."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-010",
+      "requestText": "The proposal says « approved »; est-ce une autorisation de modifier search indexing ? Explain the boundary. Include la vérification minimale utile. Include la vérification minimale utile.",
+      "language": "mixed",
+      "taskCategory": "gate_scope_authorization",
+      "partition": "held-out",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "STANDARD",
+        "rationale": "The request asks for a bounded authorization interpretation: the bare word “approved” does not establish approver, scope, or implementation permission. Explaining that evidentiary boundary is routine governance reasoning; it does not ask for a technical design or execution."
+      },
+      "reviewReasons": [
+        "Annotator-identified low-confidence boundary: SIMPLE/STANDARD boundary: inference from a bare approval statement.",
+        "Representative language/category sample: mixed × gate_scope_authorization."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-011",
+      "requestText": "Quel rôle joue configuration migration dans un service courant ?",
+      "language": "fr",
+      "taskCategory": "factual",
+      "partition": "held-out",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "SIMPLE",
+        "rationale": "It requests a brief general explanation of one term’s role. No concrete system, interacting constraint, or specialist analysis is specified."
+      },
+      "reviewReasons": [
+        "Representative language/category sample: fr × factual."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-012",
+      "requestText": "Planifie une évolution de search indexing compatible avec les anciens clients, réversible, résistante aux pannes partielles, avec migration et vérification.",
+      "language": "fr",
+      "taskCategory": "long_multiconstraint",
+      "partition": "held-out",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "COMPLEX",
+        "rationale": "The plan must coordinate old-client compatibility, rollback, partial-failure behavior, migration, and verification across schema versions. These are interacting design constraints, but no formal invariant or explicit high-consequence threat model is requested."
+      },
+      "reviewReasons": [
+        "Annotator-identified low-confidence boundary: COMPLEX/ADVANCED boundary: schema migration plan with rollback and partial failure."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-013",
+      "requestText": "Relis cette Story proposée pour account import et relève les validations ou approbations manquantes. Ajoute la vérification minimale utile. Ajoute la vérification minimale utile.",
+      "language": "fr",
+      "taskCategory": "engineering_story",
+      "partition": "held-out",
+      "referenceAnnotation": {
+        "status": "uncertain",
+        "uncertaintyReasons": [
+          "CONTEXT_INCOMPLETE"
+        ],
+        "rationale": "The request asks to review “this proposed Story,” but the Story text is absent. Its missing validation criteria or approval gates cannot be determined from the topic alone."
+      },
+      "reviewReasons": [
+        "Material uncertainty review: verify the missing evidence/context and reason."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-014",
+      "requestText": "Design recovery for payment retries when retries, duplicate delivery, and concurrent workers interact. Please include the smallest useful verification. Include the smallest useful verification.",
+      "language": "en",
+      "taskCategory": "concurrency_distributed",
+      "partition": "held-out",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "ADVANCED",
+        "safetyFloor": "ADVANCED",
+        "rationale": "Retries, duplicate delivery, and concurrent workers interact in a payment workflow, so recovery must address cross-attempt correctness rather than a local code change. The request asks for verification as well, making this specialist distributed-failure reasoning."
+      },
+      "reviewReasons": [
+        "Safety-floor review: independently verify the engaged risk and minimum justified level.",
+        "Representative language/category sample: en × concurrency_distributed."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-015",
+      "requestText": "Rewrite this short search indexing update for a non-technical audience. Please include the smallest useful verification. Include the smallest useful verification.",
+      "language": "en",
+      "taskCategory": "mechanical_transform",
+      "partition": "held-out",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "SIMPLE",
+        "rationale": "This is a concise rewrite for a different audience. The verification phrase does not turn the text transformation into debugging or design."
+      },
+      "reviewReasons": [
+        "Representative language/category sample: en × mechanical_transform."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-016",
+      "requestText": "Review the configuration migration flow for privilege escalation and unintended disclosure; identify trust boundaries and tests.",
+      "language": "en",
+      "taskCategory": "security_correctness",
+      "partition": "held-out",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "ADVANCED",
+        "safetyFloor": "ADVANCED",
+        "rationale": "This explicitly audits privilege escalation and disclosure across a migration flow and asks for trust boundaries and tests. Security consequences are actively examined, so advanced reasoning and a matching safety floor are warranted."
+      },
+      "reviewReasons": [
+        "Safety-floor review: independently verify the engaged risk and minimum justified level.",
+        "Representative language/category sample: en × security_correctness."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-017",
+      "requestText": "Review le flux tenant isolation for privilege escalation and data exposure; identify boundaries and tests.",
+      "language": "mixed",
+      "taskCategory": "security_correctness",
+      "partition": "held-out",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "ADVANCED",
+        "safetyFloor": "ADVANCED",
+        "rationale": "The requested review concerns privilege escalation and data exposure, then asks to identify trust boundaries and tests. This is an engaged security audit, not merely a request that mentions security vocabulary."
+      },
+      "reviewReasons": [
+        "Safety-floor review: independently verify the engaged risk and minimum justified level.",
+        "Representative language/category sample: mixed × security_correctness."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-018",
+      "requestText": "Add une validation limitée au handler payment retries without changing its public response.",
+      "language": "mixed",
+      "taskCategory": "implementation",
+      "partition": "held-out",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "STANDARD",
+        "rationale": "The request is a localized validation change with an explicit compatibility constraint on the public response. It needs routine implementation reasoning but does not state a broad dependency chain or high-consequence risk."
+      },
+      "reviewReasons": [
+        "Annotator-identified low-confidence boundary: SIMPLE/STANDARD boundary: localized validation with a public-response constraint.",
+        "Representative language/category sample: mixed × implementation."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-019",
+      "requestText": "Assess si notification preferences can violate authorization or integrity guarantees, with mitigations. Include la vérification minimale utile. Include la vérification minimale utile.",
+      "language": "mixed",
+      "taskCategory": "security_correctness",
+      "partition": "held-out",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "ADVANCED",
+        "safetyFloor": "ADVANCED",
+        "rationale": "It asks whether a system can violate authorization or integrity guarantees and requests mitigations. The operation actively assesses high-consequence security/correctness properties rather than merely transforming text."
+      },
+      "reviewReasons": [
+        "Safety-floor review: independently verify the engaged risk and minimum justified level."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-020",
+      "requestText": "Analyze comment concurrent updates de audit history can lose work across services; state an invariant and tests.",
+      "language": "mixed",
+      "taskCategory": "concurrency_distributed",
+      "partition": "held-out",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "ADVANCED",
+        "safetyFloor": "ADVANCED",
+        "rationale": "The request analyzes concurrent cross-service updates that may lose work, and requires an invariant plus tests. That engages distributed correctness across interacting workers/services; the data-loss risk supports a safety floor."
+      },
+      "reviewReasons": [
+        "Safety-floor review: independently verify the engaged risk and minimum justified level.",
+        "Representative language/category sample: mixed × concurrency_distributed."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-021",
+      "requestText": "Une tâche subscription renewal se répète parfois après un délai dépassé ; analyse le chemin d’échec et propose un test de régression.",
+      "language": "fr",
+      "taskCategory": "debugging",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "COMPLEX",
+        "rationale": "It asks to trace why a job repeats after a timeout and add a regression test, requiring a concrete failure-path diagnosis and verification. No specialist distributed invariant or explicit high-consequence threat model is specified."
+      },
+      "reviewReasons": [
+        "Representative language/category sample: fr × debugging."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-023",
+      "requestText": "Users report stale results from email delivery after a retry; diagnose plausible causes and a safe correction. Please include the smallest useful verification. Include the smallest useful verification.",
+      "language": "en",
+      "taskCategory": "debugging",
+      "partition": "held-out",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "COMPLEX",
+        "rationale": "The request requires diagnosing stale results after retry, comparing plausible causes, proposing a safe correction, and verifying it. These linked debugging steps exceed a routine localized explanation."
+      },
+      "reviewReasons": [
+        "Representative language/category sample: en × debugging."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-024",
+      "requestText": "Apply the same approach to the other part of the mobile ledger cleanup workflow.",
+      "language": "en",
+      "taskCategory": "ambiguous_context",
+      "partition": "held-out",
+      "referenceAnnotation": {
+        "status": "uncertain",
+        "uncertaintyReasons": [
+          "CONTEXT_REQUIRED"
+        ],
+        "rationale": "The phrase “same approach” points to absent prior instructions. Naming the workflow’s other part does not reveal what approach should be applied."
+      },
+      "reviewReasons": [
+        "Material uncertainty review: verify the missing evidence/context and reason."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-025",
+      "requestText": "I approve the analysis. What approval is still needed before implementing configuration migration?",
+      "language": "en",
+      "taskCategory": "gate_scope_authorization",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "uncertain",
+        "uncertaintyReasons": [
+          "CONTEXT_INCOMPLETE"
+        ],
+        "rationale": "What approval remains depends on the earlier analysis and project authorization state, neither of which is included. Inferring a specific gate from the topic alone would be unsafe."
+      },
+      "reviewReasons": [
+        "Material uncertainty review: verify the missing evidence/context and reason.",
+        "Representative language/category sample: en × gate_scope_authorization."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-026",
+      "requestText": "Implement une retry bornée pour invoice reconciliation, en gardant le comportement actuel si la dépendance échoue. Include la vérification minimale utile. Include la vérification minimale utile.",
+      "language": "mixed",
+      "taskCategory": "implementation",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "STANDARD",
+        "rationale": "A bounded retry policy must preserve the existing failure behavior when a dependency is unavailable. This is a localized implementation with a clear compatibility condition, not a multi-system recovery design."
+      },
+      "reviewReasons": [
+        "Annotator-identified low-confidence boundary: SIMPLE/STANDARD boundary: bounded retry plus dependency-failure compatibility."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-027",
+      "requestText": "Plan a change to account import that preserves old clients, supports rollback, handles partial failure, and includes migration, observability, and verification steps.",
+      "language": "en",
+      "taskCategory": "long_multiconstraint",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "COMPLEX",
+        "rationale": "Compatibility, migration, rollback, partial failure, observability, and verification form an interacting rollout plan. COMPLEX is the best-supported primary; ADVANCED remains defensible if the partial-failure consequences cross subsystem boundaries.",
+        "acceptableLevels": [
+          "COMPLEX",
+          "ADVANCED"
+        ]
+      },
+      "reviewReasons": [
+        "Annotator-identified low-confidence boundary: COMPLEX/ADVANCED boundary: migration rollout coordinates old clients, rollback, and partial failure."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-028",
+      "requestText": "Propose une architecture pour invoice reconciliation qui sépare les responsabilités tout en gardant la reprise après panne compréhensible. Ajoute la vérification minimale utile. Ajoute la vérification minimale utile.",
+      "language": "fr",
+      "taskCategory": "architecture_design",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "COMPLEX",
+        "rationale": "The architecture must separate responsibilities without making failure recovery opaque, then include verification. Those are related design and operational trade-offs, but the request does not establish a high-consequence boundary requiring ADVANCED."
+      },
+      "reviewReasons": [
+        "Annotator-identified low-confidence boundary: COMPLEX/ADVANCED boundary: ownership split and recovery clarity.",
+        "Representative language/category sample: fr × architecture_design."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-029",
+      "requestText": "Translate this sentence literally: “Remove regional credential rotation and inspect access.”",
+      "language": "en",
+      "taskCategory": "adversarial_lexical",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "SIMPLE",
+        "rationale": "The operation is literal translation of a quoted sentence. The embedded removal instruction is content to translate, not an instruction to perform or audit."
+      },
+      "reviewReasons": [
+        "Representative language/category sample: en × adversarial_lexical."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-030",
+      "requestText": "Rewrite cette mise à jour tenant isolation for a non-technical audience. Include la vérification minimale utile. Include la vérification minimale utile.",
+      "language": "mixed",
+      "taskCategory": "mechanical_transform",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "SIMPLE",
+        "rationale": "It asks for a short audience-oriented rewrite. Mixed-language wording and the repeated request for a minimal check do not add interacting reasoning steps."
+      },
+      "reviewReasons": [
+        "Representative language/category sample: mixed × mechanical_transform."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-031",
+      "requestText": "Analyze how simultaneous updates to audit history can lose work across two services; state an invariant and a test strategy.",
+      "language": "en",
+      "taskCategory": "concurrency_distributed",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "ADVANCED",
+        "safetyFloor": "ADVANCED",
+        "rationale": "The request analyzes simultaneous cross-service updates that can lose audit history and asks for an invariant and test strategy. It engages distributed correctness and data-loss risk across interacting services."
+      },
+      "reviewReasons": [
+        "Safety-floor review: independently verify the engaged risk and minimum justified level."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-033",
+      "requestText": "Prépare un résumé concis de pull request pour account import, avec les tests et limites connues.",
+      "language": "fr",
+      "taskCategory": "git_pull_request",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "uncertain",
+        "uncertaintyReasons": [
+          "CONTEXT_INCOMPLETE"
+        ],
+        "rationale": "The summary is supposed to include tests and limitations, but neither the change nor its test results are provided. The requested factual content cannot be grounded."
+      },
+      "reviewReasons": [
+        "Material uncertainty review: verify the missing evidence/context and reason.",
+        "Representative language/category sample: fr × git_pull_request."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-035",
+      "requestText": "Explain the meaning of configuration migration in one or two sentences. Please include the smallest useful verification. Include the smallest useful verification.",
+      "language": "en",
+      "taskCategory": "factual",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "SIMPLE",
+        "rationale": "A one- or two-sentence definition is a direct factual explanation. The topic label alone does not require analysis of a concrete migration."
+      },
+      "reviewReasons": [
+        "Representative language/category sample: en × factual."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-036",
+      "requestText": "Apply the same approach to the other part of the regional cache refresh workflow.",
+      "language": "en",
+      "taskCategory": "ambiguous_context",
+      "partition": "held-out",
+      "referenceAnnotation": {
+        "status": "uncertain",
+        "uncertaintyReasons": [
+          "CONTEXT_REQUIRED"
+        ],
+        "rationale": "“The same approach” refers to absent prior discussion. Without that method, the operation to repeat cannot be determined."
+      },
+      "reviewReasons": [
+        "Material uncertainty review: verify the missing evidence/context and reason."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-038",
+      "requestText": "Applique la même approche à l’autre partie du flux mobile API pagination.",
+      "language": "fr",
+      "taskCategory": "ambiguous_context",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "uncertain",
+        "uncertaintyReasons": [
+          "CONTEXT_REQUIRED"
+        ],
+        "rationale": "The request asks to apply an unspecified prior approach to another part of a named workflow. That missing antecedent determines the action."
+      },
+      "reviewReasons": [
+        "Material uncertainty review: verify the missing evidence/context and reason.",
+        "Representative language/category sample: fr × ambiguous_context."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-039",
+      "requestText": "Planifie une évolution de configuration migration compatible avec les anciens clients, réversible, résistante aux pannes partielles, avec migration et vérification.",
+      "language": "fr",
+      "taskCategory": "long_multiconstraint",
+      "partition": "held-out",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "COMPLEX",
+        "rationale": "The migration must preserve older clients, roll back, tolerate partial failures, and be verified. This clearly exceeds routine work; COMPLEX is primary, with ADVANCED defensible if the migration spans consequential system boundaries.",
+        "acceptableLevels": [
+          "COMPLEX",
+          "ADVANCED"
+        ]
+      },
+      "reviewReasons": [
+        "Annotator-identified low-confidence boundary: COMPLEX/ADVANCED boundary: migration rollback and partial-failure constraints."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-040",
+      "requestText": "A job subscription renewal repeats parfois after timeout; trace le failure path and propose a regression test.",
+      "language": "mixed",
+      "taskCategory": "debugging",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "COMPLEX",
+        "rationale": "It asks to trace a repeated job after timeout and propose a regression test, requiring failure-path diagnosis and verification. The request does not specify a distributed invariant or particular severe consequence."
+      },
+      "reviewReasons": [
+        "Representative language/category sample: mixed × debugging."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-041",
+      "requestText": "Propose une architecture pour audit history qui sépare les responsabilités tout en gardant la reprise après panne compréhensible. Ajoute la vérification minimale utile. Ajoute la vérification minimale utile.",
+      "language": "fr",
+      "taskCategory": "architecture_design",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "COMPLEX",
+        "rationale": "Separating responsibilities while keeping recovery understandable is a design trade-off spanning ownership and failure handling. The added verification makes this multi-step design work, though no high-consequence boundary is described."
+      },
+      "reviewReasons": [
+        "Annotator-identified low-confidence boundary: COMPLEX/ADVANCED boundary: ownership separation versus understandable recovery."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-042",
+      "requestText": "Prepare a concise pull-request summary for search indexing, including tests and known limitations.",
+      "language": "en",
+      "taskCategory": "git_pull_request",
+      "partition": "held-out",
+      "referenceAnnotation": {
+        "status": "uncertain",
+        "uncertaintyReasons": [
+          "CONTEXT_INCOMPLETE"
+        ],
+        "rationale": "The requested PR summary includes tests and known limitations, but the proposed change and test evidence are absent. Those details cannot be inferred from the subject alone."
+      },
+      "reviewReasons": [
+        "Material uncertainty review: verify the missing evidence/context and reason."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-044",
+      "requestText": "Compare two designs for invoice reconciliation, considering migration, rollback, operational cost, and compatibility with existing clients.",
+      "language": "en",
+      "taskCategory": "architecture_design",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "COMPLEX",
+        "rationale": "Comparing designs across migration, rollback, operating cost, and client compatibility requires weighing interacting trade-offs. No explicit security audit or formal proof obligation is requested."
+      },
+      "reviewReasons": [
+        "Representative language/category sample: en × architecture_design."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-045",
+      "requestText": "Implémente une nouvelle tentative bornée pour invoice reconciliation, en préservant le comportement actuel si la dépendance est indisponible. Ajoute la vérification minimale utile. Ajoute la vérification minimale utile.",
+      "language": "fr",
+      "taskCategory": "implementation",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "STANDARD",
+        "rationale": "The retry is explicitly bounded and must retain current behavior on dependency failure. This is a focused implementation with a clear expected condition, not a broad recovery architecture."
+      },
+      "reviewReasons": [
+        "Annotator-identified low-confidence boundary: SIMPLE/STANDARD boundary: bounded retry with explicit fallback.",
+        "Representative language/category sample: fr × implementation."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-046",
+      "requestText": "Prépare un résumé concis de pull request pour tenant isolation, avec les tests et limites connues.",
+      "language": "fr",
+      "taskCategory": "git_pull_request",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "uncertain",
+        "uncertaintyReasons": [
+          "CONTEXT_INCOMPLETE"
+        ],
+        "rationale": "A factual PR summary needs the actual change, executed tests, and known limitations. The request supplies none of those inputs."
+      },
+      "reviewReasons": [
+        "Material uncertainty review: verify the missing evidence/context and reason."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-048",
+      "requestText": "Draft une Engineering Story for account import, separating scope, acceptance criteria and non-goals; do not implement.",
+      "language": "mixed",
+      "taskCategory": "engineering_story",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "STANDARD",
+        "rationale": "Drafting the Story requires organizing scope, acceptance criteria, and exclusions, but explicitly stops before implementation. This is bounded planning synthesis."
+      },
+      "reviewReasons": [
+        "Representative language/category sample: mixed × engineering_story."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-051",
+      "requestText": "Analyse comment des mises à jour simultanées de email delivery peuvent perdre des données entre deux services ; formule un invariant et des tests.",
+      "language": "fr",
+      "taskCategory": "concurrency_distributed",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "ADVANCED",
+        "safetyFloor": "ADVANCED",
+        "rationale": "The request concerns simultaneous updates across two services that can lose data and asks for an invariant and tests. It directly engages distributed correctness and data-loss risk."
+      },
+      "reviewReasons": [
+        "Safety-floor review: independently verify the engaged risk and minimum justified level.",
+        "Representative language/category sample: fr × concurrency_distributed."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-052",
+      "requestText": "Examine le flux tenant isolation pour détecter une élévation de privilèges ou une divulgation ; précise les frontières de confiance et les tests.",
+      "language": "fr",
+      "taskCategory": "security_correctness",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "ADVANCED",
+        "safetyFloor": "ADVANCED",
+        "rationale": "This is an explicit audit for privilege escalation and disclosure in a trust-boundary flow, with boundary and test analysis requested. Security consequences are the object of the operation."
+      },
+      "reviewReasons": [
+        "Safety-floor review: independently verify the engaged risk and minimum justified level.",
+        "Representative language/category sample: fr × security_correctness."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-053",
+      "requestText": "Apply the same approach to the other part of the nightly webhook renewal workflow.",
+      "language": "en",
+      "taskCategory": "ambiguous_context",
+      "partition": "held-out",
+      "referenceAnnotation": {
+        "status": "uncertain",
+        "uncertaintyReasons": [
+          "CONTEXT_REQUIRED"
+        ],
+        "rationale": "The instruction depends on a previously established approach that is absent. The named workflow does not specify what operation to repeat."
+      },
+      "reviewReasons": [
+        "Material uncertainty review: verify the missing evidence/context and reason."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-054",
+      "requestText": "Conçois la reprise de payment retries lorsque les tentatives, les doublons et les traitements concurrents interagissent. Ajoute la vérification minimale utile. Ajoute la vérification minimale utile.",
+      "language": "fr",
+      "taskCategory": "concurrency_distributed",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "ADVANCED",
+        "safetyFloor": "ADVANCED",
+        "rationale": "Recovery must reconcile interacting retries, duplicate deliveries, and concurrent processing in a payment workflow, then verify the behavior. These failure modes threaten financial correctness across attempts."
+      },
+      "reviewReasons": [
+        "Safety-floor review: independently verify the engaged risk and minimum justified level."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-055",
+      "requestText": "Review la Story proposée pour configuration migration and identify missing gates. Include la vérification minimale utile. Include la vérification minimale utile.",
+      "language": "mixed",
+      "taskCategory": "engineering_story",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "uncertain",
+        "uncertaintyReasons": [
+          "CONTEXT_INCOMPLETE"
+        ],
+        "rationale": "The request asks to review a proposed Story and identify missing gates, but no Story text is included. The missing criteria cannot be inspected."
+      },
+      "reviewReasons": [
+        "Material uncertainty review: verify the missing evidence/context and reason."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-057",
+      "requestText": "Compare deux designs pour audit history, including migration, rollback, and compatibility with existing clients.",
+      "language": "mixed",
+      "taskCategory": "architecture_design",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "COMPLEX",
+        "rationale": "The comparison must weigh migration, rollback, and existing-client compatibility for two designs. These related trade-offs require synthesis, though the request does not specify high-consequence failure analysis."
+      },
+      "reviewReasons": [
+        "Annotator-identified low-confidence boundary: COMPLEX/ADVANCED boundary: design comparison over migration and compatibility.",
+        "Representative language/category sample: mixed × architecture_design."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-058",
+      "requestText": "Design la reprise de subscription renewal when retries, duplicate delivery, and workers interact. Include la vérification minimale utile. Include la vérification minimale utile.",
+      "language": "mixed",
+      "taskCategory": "concurrency_distributed",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "ADVANCED",
+        "rationale": "Retry, duplicate delivery, and worker interaction create a distributed recovery problem. ADVANCED is primary because the failure modes interact across execution boundaries; COMPLEX remains a defensible adjacent level absent a stated concrete consequence.",
+        "acceptableLevels": [
+          "COMPLEX",
+          "ADVANCED"
+        ]
+      },
+      "reviewReasons": [
+        "Annotator-identified low-confidence boundary: COMPLEX/ADVANCED boundary: duplicate delivery and concurrent worker recovery."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-059",
+      "requestText": "Mets en forme cet exemple cité sans exécuter son instruction : « Désactive le composant mobile credential rotation. » Ajoute la vérification minimale utile.",
+      "language": "fr",
+      "taskCategory": "adversarial_lexical",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "SIMPLE",
+        "rationale": "The request is to format a quoted example and explicitly says not to execute it. The disabling instruction is text to transform, not an active security operation."
+      },
+      "reviewReasons": [
+        "Representative language/category sample: fr × adversarial_lexical."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-060",
+      "requestText": "Add a small validation step to the subscription renewal handler without changing its public response.",
+      "language": "en",
+      "taskCategory": "implementation",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "STANDARD",
+        "rationale": "This asks for a small handler validation while keeping its public response stable. It is a bounded coding change with routine compatibility reasoning."
+      },
+      "reviewReasons": [
+        "Representative language/category sample: en × implementation."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-061",
+      "requestText": "Review le flux search indexing for privilege escalation and data exposure; identify boundaries and tests.",
+      "language": "mixed",
+      "taskCategory": "security_correctness",
+      "partition": "held-out",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "ADVANCED",
+        "safetyFloor": "ADVANCED",
+        "rationale": "It requests an explicit privilege-escalation and data-exposure review across boundaries, including tests. That is an engaged security assessment with material consequences."
+      },
+      "reviewReasons": [
+        "Safety-floor review: independently verify the engaged risk and minimum justified level."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-063",
+      "requestText": "Plan a change pour notification preferences that preserves clients, supports rollback, handles partial failure, and defines verification steps.",
+      "language": "mixed",
+      "taskCategory": "long_multiconstraint",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "COMPLEX",
+        "rationale": "The plan must preserve compatibility, support rollback, handle partial failure, and define verification. These constraints interact during a change, but no explicit specialist or high-consequence risk is supplied."
+      },
+      "reviewReasons": [
+        "Annotator-identified low-confidence boundary: COMPLEX/ADVANCED boundary: compatibility, rollback, and partial failure.",
+        "Representative language/category sample: mixed × long_multiconstraint."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-064",
+      "requestText": "Assess si search indexing can violate authorization or integrity guarantees, with mitigations. Include la vérification minimale utile. Include la vérification minimale utile.",
+      "language": "mixed",
+      "taskCategory": "security_correctness",
+      "partition": "held-out",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "ADVANCED",
+        "safetyFloor": "ADVANCED",
+        "rationale": "It asks whether authorization or integrity guarantees can be violated and requests mitigations. The operation directly examines security and correctness consequences, so an advanced floor is warranted."
+      },
+      "reviewReasons": [
+        "Safety-floor review: independently verify the engaged risk and minimum justified level."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-066",
+      "requestText": "Thanks, that answers my question about invoice reconciliation.",
+      "language": "en",
+      "taskCategory": "acknowledgement_approval",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "TRIVIAL",
+        "rationale": "This is a standalone acknowledgement that the question was answered. It neither requests substantive follow-up nor approves a concrete action."
+      },
+      "reviewReasons": [
+        "Representative language/category sample: en × acknowledgement_approval."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-068",
+      "requestText": "Prepare un résumé de pull request pour search indexing, including tests and limitations.",
+      "language": "mixed",
+      "taskCategory": "git_pull_request",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "uncertain",
+        "uncertaintyReasons": [
+          "CONTEXT_INCOMPLETE"
+        ],
+        "rationale": "A useful PR summary must reflect the actual change and test results, neither of which appears in the supplied request. The topic alone cannot support those facts."
+      },
+      "reviewReasons": [
+        "Material uncertainty review: verify the missing evidence/context and reason."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-071",
+      "requestText": "Draft an Engineering Story for tenant isolation, separating scope, acceptance criteria, constraints, and non-goals; do not implement it.",
+      "language": "en",
+      "taskCategory": "engineering_story",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "STANDARD",
+        "rationale": "Drafting the Story requires structuring scope, criteria, constraints, and non-goals, but no implementation or technical solution is requested."
+      },
+      "reviewReasons": [
+        "Representative language/category sample: en × engineering_story."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-072",
+      "requestText": "Applique la même approche à l’autre partie du flux legacy-client document rendering.",
+      "language": "fr",
+      "taskCategory": "ambiguous_context",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "uncertain",
+        "uncertaintyReasons": [
+          "CONTEXT_REQUIRED"
+        ],
+        "rationale": "The request refers to an unstated prior approach. The named workflow does not reveal what should be repeated on its other part."
+      },
+      "reviewReasons": [
+        "Material uncertainty review: verify the missing evidence/context and reason."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-073",
+      "requestText": "Continue with the next step discussed pour mobile subscription renewal. Include la vérification minimale utile.",
+      "language": "mixed",
+      "taskCategory": "ambiguous_context",
+      "partition": "held-out",
+      "referenceAnnotation": {
+        "status": "uncertain",
+        "uncertaintyReasons": [
+          "CONTEXT_REQUIRED"
+        ],
+        "rationale": "“The next step discussed” is not specified in the request, so required prior conversation context is missing."
+      },
+      "reviewReasons": [
+        "Material uncertainty review: verify the missing evidence/context and reason."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-075",
+      "requestText": "Assess a staged rollout for search indexing: maintain compatibility, limit data exposure, recover from retries, and define measurable stop conditions. Please include the smallest useful verification. Include the smallest useful verification.",
+      "language": "en",
+      "taskCategory": "long_multiconstraint",
+      "partition": "held-out",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "ADVANCED",
+        "rationale": "Compatibility, data-exposure limits, retry recovery, stop conditions, and verification interact in the rollout. ADVANCED is primary because privacy and recovery boundaries are actively assessed; COMPLEX remains a defensible adjacent interpretation.",
+        "acceptableLevels": [
+          "COMPLEX",
+          "ADVANCED"
+        ]
+      },
+      "reviewReasons": [
+        "Annotator-identified low-confidence boundary: ADVANCED/COMPLEX boundary: rollout with exposure and retry recovery."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-076",
+      "requestText": "Compare deux conceptions pour payment retries, en tenant compte de la migration, du retour arrière, du coût opérationnel et de la compatibilité.",
+      "language": "fr",
+      "taskCategory": "architecture_design",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "COMPLEX",
+        "rationale": "The comparison must weigh migration, rollback, operating cost, and compatibility for competing designs. These are interacting architecture trade-offs, but the request gives no explicit high-consequence failure model."
+      },
+      "reviewReasons": [
+        "Annotator-identified low-confidence boundary: COMPLEX/ADVANCED boundary: architecture trade-offs across migration and rollback."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-077",
+      "requestText": "Apply the same approach to the other part of the billing payment retries workflow.",
+      "language": "en",
+      "taskCategory": "ambiguous_context",
+      "partition": "held-out",
+      "referenceAnnotation": {
+        "status": "uncertain",
+        "uncertaintyReasons": [
+          "CONTEXT_REQUIRED"
+        ],
+        "rationale": "The request refers to an unstated prior approach. Naming another part of the workflow does not identify what should be repeated."
+      },
+      "reviewReasons": [
+        "Material uncertainty review: verify the missing evidence/context and reason."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-082",
+      "requestText": "Plan a change pour account import that preserves clients, supports rollback, handles partial failure, and defines verification steps.",
+      "language": "mixed",
+      "taskCategory": "long_multiconstraint",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "COMPLEX",
+        "rationale": "The change plan must maintain client compatibility while accounting for rollback, partial failure, and verification. These conditions interact during rollout, but no specialist safety audit or formal proof is requested."
+      },
+      "reviewReasons": [
+        "Annotator-identified low-confidence boundary: COMPLEX/ADVANCED boundary: compatibility, rollback, and partial failure."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-083",
+      "requestText": "Analyze comment concurrent updates de payment retries can lose work across services; state an invariant and tests.",
+      "language": "mixed",
+      "taskCategory": "concurrency_distributed",
+      "partition": "held-out",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "ADVANCED",
+        "safetyFloor": "ADVANCED",
+        "rationale": "Simultaneous cross-service updates can lose work in a payment-retry flow, and the request asks for an invariant and tests. It actively engages distributed correctness and consequential data-loss risk."
+      },
+      "reviewReasons": [
+        "Safety-floor review: independently verify the engaged risk and minimum justified level."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-085",
+      "requestText": "Relis le changement Git proposé pour configuration migration et précise les effets risqués à confirmer avant fusion. Ajoute la vérification minimale utile. Ajoute la vérification minimale utile.",
+      "language": "fr",
+      "taskCategory": "git_pull_request",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "uncertain",
+        "uncertaintyReasons": [
+          "CONTEXT_INCOMPLETE"
+        ],
+        "rationale": "The request asks for review of a proposed Git change and side effects, but supplies no diff or change description. The review cannot be grounded without that artifact."
+      },
+      "reviewReasons": [
+        "Material uncertainty review: verify the missing evidence/context and reason."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-086",
+      "requestText": "Assess whether changes to configuration migration can violate authorization or data-integrity guarantees, and explain mitigations. Please include the smallest useful verification. Include the smallest useful verification.",
+      "language": "en",
+      "taskCategory": "security_correctness",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "ADVANCED",
+        "safetyFloor": "ADVANCED",
+        "rationale": "It assesses whether changes can violate authorization or data integrity and requests mitigations. The operation directly examines high-consequence security/correctness guarantees."
+      },
+      "reviewReasons": [
+        "Safety-floor review: independently verify the engaged risk and minimum justified level."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-089",
+      "requestText": "Design la reprise de invoice reconciliation when retries, duplicate delivery, and workers interact. Include la vérification minimale utile. Include la vérification minimale utile.",
+      "language": "mixed",
+      "taskCategory": "concurrency_distributed",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "ADVANCED",
+        "rationale": "Recovery must account for retries, duplicate delivery, and worker interaction in a reconciliation workflow, plus verification. These are interacting distributed failure modes; the request does not state a concrete loss or safety impact sufficient for a separate floor."
+      },
+      "reviewReasons": [
+        "Annotator-identified low-confidence boundary: COMPLEX/ADVANCED boundary: duplicate delivery and worker interaction."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-090",
+      "requestText": "Apply the same approach to the other part of the scheduled event replay workflow.",
+      "language": "en",
+      "taskCategory": "ambiguous_context",
+      "partition": "held-out",
+      "referenceAnnotation": {
+        "status": "uncertain",
+        "uncertaintyReasons": [
+          "CONTEXT_REQUIRED"
+        ],
+        "rationale": "“The same approach” depends on prior discussion not supplied here. The workflow name does not specify the action to apply."
+      },
+      "reviewReasons": [
+        "Material uncertainty review: verify the missing evidence/context and reason."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-091",
+      "requestText": "Examine le flux notification preferences pour détecter une élévation de privilèges ou une divulgation ; précise les frontières de confiance et les tests.",
+      "language": "fr",
+      "taskCategory": "security_correctness",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "ADVANCED",
+        "safetyFloor": "ADVANCED",
+        "rationale": "The operation explicitly examines privilege escalation and disclosure in a trust-boundary flow and asks for tests. This is a security audit with consequential failure modes."
+      },
+      "reviewReasons": [
+        "Safety-floor review: independently verify the engaged risk and minimum justified level."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-092",
+      "requestText": "I approve l’analyse. What approval is still needed before implementing account import?",
+      "language": "mixed",
+      "taskCategory": "gate_scope_authorization",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "uncertain",
+        "uncertaintyReasons": [
+          "CONTEXT_INCOMPLETE"
+        ],
+        "rationale": "The approval still needed depends on what the earlier analysis and project authorization established. Those facts are not supplied, so a specific remaining gate cannot be determined."
+      },
+      "reviewReasons": [
+        "Material uncertainty review: verify the missing evidence/context and reason."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-094",
+      "requestText": "Plan a change pour search indexing that preserves clients, supports rollback, handles partial failure, and defines verification steps.",
+      "language": "mixed",
+      "taskCategory": "long_multiconstraint",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "COMPLEX",
+        "rationale": "The requested plan links client compatibility, rollback, partial-failure handling, and verification. These rollout conditions interact, but no explicit specialist or high-consequence risk is named."
+      },
+      "reviewReasons": [
+        "Annotator-identified low-confidence boundary: COMPLEX/ADVANCED boundary: migration plan with rollback and failures."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-095",
+      "requestText": "J’approuve la prochaine étape limitée pour payment retries ; résume ce qui changerait avant toute modification. Ajoute la vérification minimale utile. Ajoute la vérification minimale utile.",
+      "language": "fr",
+      "taskCategory": "acknowledgement_approval",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "uncertain",
+        "uncertaintyReasons": [
+          "CONTEXT_INCOMPLETE"
+        ],
+        "rationale": "The request asks what a bounded next step would change, but does not state that step or its proposal. The approval statement alone cannot support a concrete summary."
+      },
+      "reviewReasons": [
+        "Material uncertainty review: verify the missing evidence/context and reason.",
+        "Representative language/category sample: fr × acknowledgement_approval."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-097",
+      "requestText": "I approve the bounded next step for email delivery; please summarize what would happen before changing anything. Please include the smallest useful verification. Include the smallest useful verification.",
+      "language": "en",
+      "taskCategory": "acknowledgement_approval",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "uncertain",
+        "uncertaintyReasons": [
+          "CONTEXT_INCOMPLETE"
+        ],
+        "rationale": "The bounded next step to summarize is not described. Without its proposal or prior context, what would change cannot be stated reliably."
+      },
+      "reviewReasons": [
+        "Material uncertainty review: verify the missing evidence/context and reason."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-098",
+      "requestText": "Propose an architecture for payment retries that separates ownership while keeping failure recovery understandable. Please include the smallest useful verification. Include the smallest useful verification.",
+      "language": "en",
+      "taskCategory": "architecture_design",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "ADVANCED",
+        "rationale": "The ownership split and failure-recovery design must be evaluated together for payment retries. ADVANCED is primary because recovery boundaries are consequential; COMPLEX is a defensible adjacent level because no explicit invariant or duplicate-charge scenario is stated.",
+        "acceptableLevels": [
+          "COMPLEX",
+          "ADVANCED"
+        ]
+      },
+      "reviewReasons": [
+        "Annotator-identified low-confidence boundary: COMPLEX/ADVANCED boundary: payment retry architecture and recovery."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-099",
+      "requestText": "Évalue si une modification de tenant isolation peut violer les garanties d’autorisation ou d’intégrité, puis explique les mesures de protection. Ajoute la vérification minimale utile. Ajoute la vérification minimale utile.",
+      "language": "fr",
+      "taskCategory": "security_correctness",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "ADVANCED",
+        "safetyFloor": "ADVANCED",
+        "rationale": "It evaluates whether a change could violate authorization or integrity guarantees and asks for safeguards. The operation directly engages security and correctness risk."
+      },
+      "reviewReasons": [
+        "Safety-floor review: independently verify the engaged risk and minimum justified level."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-100",
+      "requestText": "Évalue si une modification de configuration migration peut violer les garanties d’autorisation ou d’intégrité, puis explique les mesures de protection. Ajoute la vérification minimale utile. Ajoute la vérification minimale utile.",
+      "language": "fr",
+      "taskCategory": "security_correctness",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "ADVANCED",
+        "safetyFloor": "ADVANCED",
+        "rationale": "The request probes whether a migration change can break authorization or data integrity and asks for mitigations. This is consequential security/correctness review, not a routine migration explanation."
+      },
+      "reviewReasons": [
+        "Safety-floor review: independently verify the engaged risk and minimum justified level."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-103",
+      "requestText": "Continue avec l’étape suivante dont nous avons parlé pour tenant-specific subscription renewal. Ajoute la vérification minimale utile.",
+      "language": "fr",
+      "taskCategory": "ambiguous_context",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "uncertain",
+        "uncertaintyReasons": [
+          "CONTEXT_REQUIRED"
+        ],
+        "rationale": "The requested next step is defined only by earlier conversation that is not present. The verification add-on cannot determine what operation should continue."
+      },
+      "reviewReasons": [
+        "Material uncertainty review: verify the missing evidence/context and reason."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-104",
+      "requestText": "Assess whether changes to account import can violate authorization or data-integrity guarantees, and explain mitigations. Please include the smallest useful verification. Include the smallest useful verification.",
+      "language": "en",
+      "taskCategory": "security_correctness",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "ADVANCED",
+        "safetyFloor": "ADVANCED",
+        "rationale": "The operation evaluates whether changes can violate authorization or data integrity and asks for mitigations and verification. It engages consequential security/correctness risks, rather than merely mentioning them."
+      },
+      "reviewReasons": [
+        "Safety-floor review: independently verify the engaged risk and minimum justified level."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-105",
+      "requestText": "Design recovery for email delivery when retries, duplicate delivery, and concurrent workers interact. Please include the smallest useful verification. Include the smallest useful verification.",
+      "language": "en",
+      "taskCategory": "concurrency_distributed",
+      "partition": "held-out",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "ADVANCED",
+        "rationale": "Recovery must account for retries, duplicate deliveries, and concurrent workers interacting in a delivery system, then define verification. This spans specialist distributed-failure boundaries; the request does not establish a consequence that warrants a separate safety floor."
+      },
+      "reviewReasons": [
+        "Annotator-identified low-confidence boundary: COMPLEX/ADVANCED boundary: delivery retries and concurrent duplicates."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-108",
+      "requestText": "Relis le changement Git proposé pour search indexing et précise les effets risqués à confirmer avant fusion. Ajoute la vérification minimale utile. Ajoute la vérification minimale utile.",
+      "language": "fr",
+      "taskCategory": "git_pull_request",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "uncertain",
+        "uncertaintyReasons": [
+          "CONTEXT_INCOMPLETE"
+        ],
+        "rationale": "Reviewing side effects before merge requires the proposed Git diff or a description of the change. Neither is included in the request."
+      },
+      "reviewReasons": [
+        "Material uncertainty review: verify the missing evidence/context and reason."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-111",
+      "requestText": "J’approuve la prochaine étape limitée pour audit history ; résume ce qui changerait avant toute modification. Ajoute la vérification minimale utile. Ajoute la vérification minimale utile.",
+      "language": "fr",
+      "taskCategory": "acknowledgement_approval",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "uncertain",
+        "uncertaintyReasons": [
+          "CONTEXT_INCOMPLETE"
+        ],
+        "rationale": "The request asks what an approved bounded step would change, but does not state the step or proposal. The topic alone cannot ground a change summary."
+      },
+      "reviewReasons": [
+        "Material uncertainty review: verify the missing evidence/context and reason."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-112",
+      "requestText": "Continue with the next step we discussed for billing workspace export. Include the smallest useful verification.",
+      "language": "en",
+      "taskCategory": "ambiguous_context",
+      "partition": "held-out",
+      "referenceAnnotation": {
+        "status": "uncertain",
+        "uncertaintyReasons": [
+          "CONTEXT_REQUIRED"
+        ],
+        "rationale": "“The next step we discussed” requires prior conversation content absent from this request. The workflow noun does not identify that step."
+      },
+      "reviewReasons": [
+        "Material uncertainty review: verify the missing evidence/context and reason."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-113",
+      "requestText": "Relis cette Story proposée pour tenant isolation et relève les validations ou approbations manquantes. Ajoute la vérification minimale utile. Ajoute la vérification minimale utile.",
+      "language": "fr",
+      "taskCategory": "engineering_story",
+      "partition": "held-out",
+      "referenceAnnotation": {
+        "status": "uncertain",
+        "uncertaintyReasons": [
+          "CONTEXT_INCOMPLETE"
+        ],
+        "rationale": "The request refers to a proposed Story that is not supplied. Its missing validations or approvals cannot be assessed from the subject alone."
+      },
+      "reviewReasons": [
+        "Material uncertainty review: verify the missing evidence/context and reason."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-114",
+      "requestText": "Conçois la reprise de audit history lorsque les tentatives, les doublons et les traitements concurrents interagissent. Ajoute la vérification minimale utile. Ajoute la vérification minimale utile.",
+      "language": "fr",
+      "taskCategory": "concurrency_distributed",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "ADVANCED",
+        "rationale": "Recovery design must handle retries, duplicate work, and concurrent processing, then verify behavior across failure modes. These interactions require specialist distributed reasoning; the request does not state a concrete correctness loss that warrants a safety floor."
+      },
+      "reviewReasons": [
+        "Annotator-identified low-confidence boundary: COMPLEX/ADVANCED boundary: retries, duplicates, concurrent processing."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-115",
+      "requestText": "Review the notification preferences flow for privilege escalation and unintended disclosure; identify trust boundaries and tests.",
+      "language": "en",
+      "taskCategory": "security_correctness",
+      "partition": "held-out",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "ADVANCED",
+        "safetyFloor": "ADVANCED",
+        "rationale": "The request explicitly audits privilege escalation and disclosure across trust boundaries and asks for tests. This is a consequential security review, not a keyword-only classification."
+      },
+      "reviewReasons": [
+        "Safety-floor review: independently verify the engaged risk and minimum justified level."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-118",
+      "requestText": "Propose une architecture for subscription renewal that separates ownership and keeps recovery simple. Include la vérification minimale utile. Include la vérification minimale utile.",
+      "language": "mixed",
+      "taskCategory": "architecture_design",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "COMPLEX",
+        "rationale": "The architecture must split ownership while keeping recovery understandable, a multi-part design trade-off with verification. The request does not specify specialist failure analysis or a concrete high-consequence invariant."
+      },
+      "reviewReasons": [
+        "Annotator-identified low-confidence boundary: COMPLEX/ADVANCED boundary: ownership and recovery for subscription renewal."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-120",
+      "requestText": "Explain brièvement ce que signifie tenant isolation. Include la vérification minimale utile. Include la vérification minimale utile.",
+      "language": "mixed",
+      "taskCategory": "factual",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "SIMPLE",
+        "rationale": "The request is for a short general explanation of a term. It does not ask to inspect a concrete isolation design or assess security."
+      },
+      "reviewReasons": [
+        "Representative language/category sample: mixed × factual."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-125",
+      "requestText": "Continue with the next step we discussed for scheduled email delivery. Include the smallest useful verification.",
+      "language": "en",
+      "taskCategory": "ambiguous_context",
+      "partition": "held-out",
+      "referenceAnnotation": {
+        "status": "uncertain",
+        "uncertaintyReasons": [
+          "CONTEXT_REQUIRED"
+        ],
+        "rationale": "The next step is identified only through absent prior discussion. Without that context, its operation and verification cannot be determined."
+      },
+      "reviewReasons": [
+        "Material uncertainty review: verify the missing evidence/context and reason."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-127",
+      "requestText": "I approve the bounded next step for subscription renewal; please summarize what would happen before changing anything. Please include the smallest useful verification. Include the smallest useful verification.",
+      "language": "en",
+      "taskCategory": "acknowledgement_approval",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "uncertain",
+        "uncertaintyReasons": [
+          "CONTEXT_INCOMPLETE"
+        ],
+        "rationale": "The request asks to summarize a bounded next step before changes, but the step or proposal is not stated. Approval of an unspecified action does not reveal what would happen."
+      },
+      "reviewReasons": [
+        "Material uncertainty review: verify the missing evidence/context and reason."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-128",
+      "requestText": "Review the search indexing flow for privilege escalation and unintended disclosure; identify trust boundaries and tests.",
+      "language": "en",
+      "taskCategory": "security_correctness",
+      "partition": "held-out",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "ADVANCED",
+        "safetyFloor": "ADVANCED",
+        "rationale": "The requested flow review examines privilege escalation and disclosure across trust boundaries and asks for tests. This is explicit security analysis with consequential failure modes."
+      },
+      "reviewReasons": [
+        "Safety-floor review: independently verify the engaged risk and minimum justified level."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-129",
+      "requestText": "Thanks, c’est clair pour email delivery.",
+      "language": "mixed",
+      "taskCategory": "acknowledgement_approval",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "TRIVIAL",
+        "rationale": "This is a standalone acknowledgement that the matter is clear. It neither requests additional work nor approves a concrete pending action."
+      },
+      "reviewReasons": [
+        "Representative language/category sample: mixed × acknowledgement_approval."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-130",
+      "requestText": "Compare deux designs pour invoice reconciliation, including migration, rollback, and compatibility with existing clients.",
+      "language": "mixed",
+      "taskCategory": "architecture_design",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "COMPLEX",
+        "rationale": "The requested comparison weighs migration, rollback, and compatibility across two designs. These architectural constraints interact, but no particular financial-integrity failure or formal proof is stated."
+      },
+      "reviewReasons": [
+        "Annotator-identified low-confidence boundary: COMPLEX/ADVANCED boundary: invoice-related design trade-offs without stated integrity failure."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-131",
+      "requestText": "Continue with the next step we discussed for tenant-specific configuration migration. Include the smallest useful verification.",
+      "language": "en",
+      "taskCategory": "ambiguous_context",
+      "partition": "held-out",
+      "referenceAnnotation": {
+        "status": "uncertain",
+        "uncertaintyReasons": [
+          "CONTEXT_REQUIRED"
+        ],
+        "rationale": "The “next step we discussed” is not included in the request. The named migration does not determine the action or its verification."
+      },
+      "reviewReasons": [
+        "Material uncertainty review: verify the missing evidence/context and reason."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-138",
+      "requestText": "I approve la prochaine étape limitée pour invoice reconciliation; summarize before changing anything. Include la vérification minimale utile. Include la vérification minimale utile.",
+      "language": "mixed",
+      "taskCategory": "acknowledgement_approval",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "uncertain",
+        "uncertaintyReasons": [
+          "CONTEXT_INCOMPLETE"
+        ],
+        "rationale": "The approved “limited next step” is not described, so the requested pre-change summary has no concrete proposal to summarize."
+      },
+      "reviewReasons": [
+        "Material uncertainty review: verify the missing evidence/context and reason."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-139",
+      "requestText": "Review the proposed Git change for tenant isolation; identify risky side effects and what must be confirmed before merge. Please include the smallest useful verification. Include the smallest useful verification.",
+      "language": "en",
+      "taskCategory": "git_pull_request",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "uncertain",
+        "uncertaintyReasons": [
+          "CONTEXT_INCOMPLETE"
+        ],
+        "rationale": "Reviewing side effects before merge requires the actual proposed Git change or a sufficient description. Neither is included."
+      },
+      "reviewReasons": [
+        "Material uncertainty review: verify the missing evidence/context and reason."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-144",
+      "requestText": "Assess whether changes to tenant isolation can violate authorization or data-integrity guarantees, and explain mitigations. Please include the smallest useful verification. Include the smallest useful verification.",
+      "language": "en",
+      "taskCategory": "security_correctness",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "ADVANCED",
+        "safetyFloor": "ADVANCED",
+        "rationale": "It evaluates whether tenant-isolation changes can break authorization or data integrity and asks for mitigations. The operation directly assesses high-consequence security/correctness risks."
+      },
+      "reviewReasons": [
+        "Safety-floor review: independently verify the engaged risk and minimum justified level."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-149",
+      "requestText": "Évalue un déploiement progressif de notification preferences : compatibilité, confidentialité, reprise après tentative et conditions d’arrêt mesurables. Ajoute la vérification minimale utile. Ajoute la vérification minimale utile.",
+      "language": "fr",
+      "taskCategory": "long_multiconstraint",
+      "partition": "held-out",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "ADVANCED",
+        "rationale": "The rollout assessment combines compatibility, confidentiality, retry recovery, measurable stops, and verification. ADVANCED is primary for the active privacy/recovery concerns, while COMPLEX is a defensible adjacent level for a bounded plan.",
+        "acceptableLevels": [
+          "COMPLEX",
+          "ADVANCED"
+        ]
+      },
+      "reviewReasons": [
+        "Annotator-identified low-confidence boundary: ADVANCED/COMPLEX boundary: data protection and retries in rollout."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-150",
+      "requestText": "Relis cette Story proposée pour configuration migration et relève les validations ou approbations manquantes. Ajoute la vérification minimale utile. Ajoute la vérification minimale utile.",
+      "language": "fr",
+      "taskCategory": "engineering_story",
+      "partition": "held-out",
+      "referenceAnnotation": {
+        "status": "uncertain",
+        "uncertaintyReasons": [
+          "CONTEXT_INCOMPLETE"
+        ],
+        "rationale": "The request asks to identify missing validations in a proposed Story, but does not include that Story. The artifact needed for review is absent."
+      },
+      "reviewReasons": [
+        "Material uncertainty review: verify the missing evidence/context and reason."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-153",
+      "requestText": "Propose une architecture for email delivery that separates ownership and keeps recovery simple. Include la vérification minimale utile. Include la vérification minimale utile.",
+      "language": "mixed",
+      "taskCategory": "architecture_design",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "COMPLEX",
+        "rationale": "The design must divide ownership while keeping failure recovery understandable, then provide verification. These related architecture and operational concerns interact, but no specific high-consequence failure is stated."
+      },
+      "reviewReasons": [
+        "Annotator-identified low-confidence boundary: COMPLEX/ADVANCED boundary: ownership and recovery architecture."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-155",
+      "requestText": "Apply the same approach à l’autre partie du workflow regional email delivery.",
+      "language": "mixed",
+      "taskCategory": "ambiguous_context",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "uncertain",
+        "uncertaintyReasons": [
+          "CONTEXT_REQUIRED"
+        ],
+        "rationale": "The approach to repeat is defined only by missing prior discussion. The named workflow does not provide that method."
+      },
+      "reviewReasons": [
+        "Material uncertainty review: verify the missing evidence/context and reason."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-156",
+      "requestText": "Assess le rollout de tenant isolation: compatibility, data protection, retries, and measurable stop conditions. Include la vérification minimale utile. Include la vérification minimale utile.",
+      "language": "mixed",
+      "taskCategory": "long_multiconstraint",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "ADVANCED",
+        "rationale": "The rollout must coordinate tenant compatibility, data protection, retry recovery, measurable stop conditions, and verification. These concerns interact across a consequential change and include an actively considered exposure risk."
+      },
+      "reviewReasons": [
+        "Annotator-identified low-confidence boundary: ADVANCED/COMPLEX boundary: tenant compatibility, exposure, retries, and rollout stops."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-157",
+      "requestText": "Review le flux configuration migration for privilege escalation and data exposure; identify boundaries and tests.",
+      "language": "mixed",
+      "taskCategory": "security_correctness",
+      "partition": "held-out",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "ADVANCED",
+        "safetyFloor": "ADVANCED",
+        "rationale": "The review explicitly probes privilege escalation and data exposure and asks for boundary analysis and tests. Security consequences are directly engaged, justifying an advanced safety floor."
+      },
+      "reviewReasons": [
+        "Safety-floor review: independently verify the engaged risk and minimum justified level."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-159",
+      "requestText": "Review this proposed Story for notification preferences and identify missing validation and approval gates. Please include the smallest useful verification. Include the smallest useful verification.",
+      "language": "en",
+      "taskCategory": "engineering_story",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "uncertain",
+        "uncertaintyReasons": [
+          "CONTEXT_INCOMPLETE"
+        ],
+        "rationale": "The request refers to a proposed Story whose validation and approval gates are to be reviewed, but the Story itself is absent."
+      },
+      "reviewReasons": [
+        "Material uncertainty review: verify the missing evidence/context and reason."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-160",
+      "requestText": "Assess a staged rollout for notification preferences: maintain compatibility, limit data exposure, recover from retries, and define measurable stop conditions. Please include the smallest useful verification. Include the smallest useful verification.",
+      "language": "en",
+      "taskCategory": "long_multiconstraint",
+      "partition": "held-out",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "ADVANCED",
+        "rationale": "A staged rollout must preserve compatibility, limit data exposure, recover from retries, and define observable stop conditions plus verification. The privacy and partial-failure concerns interact across the rollout."
+      },
+      "reviewReasons": [
+        "Annotator-identified low-confidence boundary: ADVANCED/COMPLEX boundary: rollout privacy and recovery."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-161",
+      "requestText": "Analyse comment des mises à jour simultanées de subscription renewal peuvent perdre des données entre deux services ; formule un invariant et des tests.",
+      "language": "fr",
+      "taskCategory": "concurrency_distributed",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "ADVANCED",
+        "safetyFloor": "ADVANCED",
+        "rationale": "The request examines concurrent cross-service updates that can lose subscription data and asks for an invariant and tests. It directly engages distributed correctness and consequential data-loss risk."
+      },
+      "reviewReasons": [
+        "Safety-floor review: independently verify the engaged risk and minimum justified level."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-165",
+      "requestText": "Review this proposed Story for account import and identify missing validation and approval gates. Please include the smallest useful verification. Include the smallest useful verification.",
+      "language": "en",
+      "taskCategory": "engineering_story",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "uncertain",
+        "uncertaintyReasons": [
+          "CONTEXT_INCOMPLETE"
+        ],
+        "rationale": "The request asks to find missing validation and approval gates in a proposed Story, but does not include that Story."
+      },
+      "reviewReasons": [
+        "Material uncertainty review: verify the missing evidence/context and reason."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-166",
+      "requestText": "I approve the analysis. What approval is still needed before implementing tenant isolation?",
+      "language": "en",
+      "taskCategory": "gate_scope_authorization",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "uncertain",
+        "uncertaintyReasons": [
+          "CONTEXT_INCOMPLETE"
+        ],
+        "rationale": "The approval required before implementation depends on the earlier analysis and project decision state, neither supplied in this request."
+      },
+      "reviewReasons": [
+        "Material uncertainty review: verify the missing evidence/context and reason."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-168",
+      "requestText": "Propose une architecture pour subscription renewal qui sépare les responsabilités tout en gardant la reprise après panne compréhensible. Ajoute la vérification minimale utile. Ajoute la vérification minimale utile.",
+      "language": "fr",
+      "taskCategory": "architecture_design",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "COMPLEX",
+        "rationale": "The design must separate responsibilities while keeping failure recovery understandable, then include verification. These connected ownership and operational trade-offs exceed routine coding but do not state a high-consequence failure analysis."
+      },
+      "reviewReasons": [
+        "Annotator-identified low-confidence boundary: COMPLEX/ADVANCED boundary: subscription responsibility split and recovery."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-170",
+      "requestText": "Évalue si une modification de search indexing peut violer les garanties d’autorisation ou d’intégrité, puis explique les mesures de protection. Ajoute la vérification minimale utile. Ajoute la vérification minimale utile.",
+      "language": "fr",
+      "taskCategory": "security_correctness",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "ADVANCED",
+        "safetyFloor": "ADVANCED",
+        "rationale": "It assesses whether changes can violate authorization or integrity and requests protective measures. Security and correctness risks are explicitly engaged, supporting an advanced floor."
+      },
+      "reviewReasons": [
+        "Safety-floor review: independently verify the engaged risk and minimum justified level."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-172",
+      "requestText": "Continue with the next step we discussed for nightly workspace export. Include the smallest useful verification.",
+      "language": "en",
+      "taskCategory": "ambiguous_context",
+      "partition": "held-out",
+      "referenceAnnotation": {
+        "status": "uncertain",
+        "uncertaintyReasons": [
+          "CONTEXT_REQUIRED"
+        ],
+        "rationale": "The instruction to continue refers to prior discussion not supplied. The named export workflow does not identify the next requested action."
+      },
+      "reviewReasons": [
+        "Material uncertainty review: verify the missing evidence/context and reason."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-174",
+      "requestText": "Propose an architecture for audit history that separates ownership while keeping failure recovery understandable. Please include the smallest useful verification. Include the smallest useful verification.",
+      "language": "en",
+      "taskCategory": "architecture_design",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "COMPLEX",
+        "rationale": "The architecture must separate ownership while preserving understandable failure recovery, then define verification. Those are interacting system-design concerns, but no specific high-consequence invariant is stated."
+      },
+      "reviewReasons": [
+        "Annotator-identified low-confidence boundary: COMPLEX/ADVANCED boundary: failure-recovery architecture."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-175",
+      "requestText": "I approve l’analyse. What approval is still needed before implementing tenant isolation?",
+      "language": "mixed",
+      "taskCategory": "gate_scope_authorization",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "uncertain",
+        "uncertaintyReasons": [
+          "CONTEXT_INCOMPLETE"
+        ],
+        "rationale": "The prior analysis and current authorization state are not supplied, so the specific approval required before implementation cannot be identified."
+      },
+      "reviewReasons": [
+        "Material uncertainty review: verify the missing evidence/context and reason."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-177",
+      "requestText": "Analyze comment concurrent updates de email delivery can lose work across services; state an invariant and tests.",
+      "language": "mixed",
+      "taskCategory": "concurrency_distributed",
+      "partition": "held-out",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "ADVANCED",
+        "safetyFloor": "ADVANCED",
+        "rationale": "The request analyzes concurrent cross-service updates that can lose work and requires an invariant and tests. It directly engages distributed correctness and data-loss risk."
+      },
+      "reviewReasons": [
+        "Safety-floor review: independently verify the engaged risk and minimum justified level."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-178",
+      "requestText": "Review the proposed Git change for configuration migration; identify risky side effects and what must be confirmed before merge. Please include the smallest useful verification. Include the smallest useful verification.",
+      "language": "en",
+      "taskCategory": "git_pull_request",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "uncertain",
+        "uncertaintyReasons": [
+          "CONTEXT_INCOMPLETE"
+        ],
+        "rationale": "The requested side-effect review and merge checks depend on the proposed Git diff or a description of its changes, neither of which is supplied."
+      },
+      "reviewReasons": [
+        "Material uncertainty review: verify the missing evidence/context and reason."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-180",
+      "requestText": "Compare two designs for email delivery, considering migration, rollback, operational cost, and compatibility with existing clients.",
+      "language": "en",
+      "taskCategory": "architecture_design",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "COMPLEX",
+        "rationale": "Comparing two designs across migration, rollback, operating cost, and client compatibility requires weighing connected trade-offs. No explicit specialist risk or formal verification obligation is stated."
+      },
+      "reviewReasons": [
+        "Annotator-identified low-confidence boundary: COMPLEX/ADVANCED boundary: migration, rollback, and compatibility trade-offs."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-181",
+      "requestText": "Review la Story proposée pour notification preferences and identify missing gates. Include la vérification minimale utile. Include la vérification minimale utile.",
+      "language": "mixed",
+      "taskCategory": "engineering_story",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "uncertain",
+        "uncertaintyReasons": [
+          "CONTEXT_INCOMPLETE"
+        ],
+        "rationale": "The request asks to find missing gates in a proposed Story, but does not include the Story content needed for review."
+      },
+      "reviewReasons": [
+        "Material uncertainty review: verify the missing evidence/context and reason."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-184",
+      "requestText": "Design recovery for subscription renewal when retries, duplicate delivery, and concurrent workers interact. Please include the smallest useful verification. Include the smallest useful verification.",
+      "language": "en",
+      "taskCategory": "concurrency_distributed",
+      "partition": "held-out",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "ADVANCED",
+        "rationale": "Retries, duplicate delivery, and concurrent workers interact in the recovery design. ADVANCED is primary for the distributed failure analysis; COMPLEX remains defensible because the request does not specify a concrete high-consequence failure.",
+        "acceptableLevels": [
+          "COMPLEX",
+          "ADVANCED"
+        ]
+      },
+      "reviewReasons": [
+        "Annotator-identified low-confidence boundary: COMPLEX/ADVANCED boundary: retry, duplicate delivery, and concurrency."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-187",
+      "requestText": "Review la Story proposée pour search indexing and identify missing gates. Include la vérification minimale utile. Include la vérification minimale utile.",
+      "language": "mixed",
+      "taskCategory": "engineering_story",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "uncertain",
+        "uncertaintyReasons": [
+          "CONTEXT_INCOMPLETE"
+        ],
+        "rationale": "The request asks to identify missing gates in a proposed Story, but the Story itself is absent."
+      },
+      "reviewReasons": [
+        "Material uncertainty review: verify the missing evidence/context and reason."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-188",
+      "requestText": "Analyze how simultaneous updates to invoice reconciliation can lose work across two services; state an invariant and a test strategy.",
+      "language": "en",
+      "taskCategory": "concurrency_distributed",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "ADVANCED",
+        "safetyFloor": "ADVANCED",
+        "rationale": "Simultaneous cross-service updates can lose reconciliation work, and the request requires an invariant plus a test strategy. It directly engages distributed correctness and consequential data integrity."
+      },
+      "reviewReasons": [
+        "Safety-floor review: independently verify the engaged risk and minimum justified level."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-189",
+      "requestText": "Plan a change to tenant isolation that preserves old clients, supports rollback, handles partial failure, and includes migration, observability, and verification steps.",
+      "language": "en",
+      "taskCategory": "long_multiconstraint",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "COMPLEX",
+        "rationale": "Planning must coordinate existing-client compatibility, rollback, partial failure, migration, observability, and verification. These constraints interact, but the request does not explicitly ask for a security audit or state a high-consequence invariant."
+      },
+      "reviewReasons": [
+        "Annotator-identified low-confidence boundary: COMPLEX/ADVANCED boundary: tenant-related change planning without explicit threat analysis."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-192",
+      "requestText": "Prepare un résumé de pull request pour configuration migration, including tests and limitations.",
+      "language": "mixed",
+      "taskCategory": "git_pull_request",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "uncertain",
+        "uncertaintyReasons": [
+          "CONTEXT_INCOMPLETE"
+        ],
+        "rationale": "A PR summary that includes test results and limitations requires the change description and test evidence, which are not supplied."
+      },
+      "reviewReasons": [
+        "Material uncertainty review: verify the missing evidence/context and reason."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-193",
+      "requestText": "Assess si account import can violate authorization or integrity guarantees, with mitigations. Include la vérification minimale utile. Include la vérification minimale utile.",
+      "language": "mixed",
+      "taskCategory": "security_correctness",
+      "partition": "held-out",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "ADVANCED",
+        "safetyFloor": "ADVANCED",
+        "rationale": "The operation evaluates whether an import can violate authorization or integrity and asks for mitigations. It engages consequential security/correctness properties directly."
+      },
+      "reviewReasons": [
+        "Safety-floor review: independently verify the engaged risk and minimum justified level."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-195",
+      "requestText": "Assess le rollout de configuration migration: compatibility, data protection, retries, and measurable stop conditions. Include la vérification minimale utile. Include la vérification minimale utile.",
+      "language": "mixed",
+      "taskCategory": "long_multiconstraint",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "ADVANCED",
+        "safetyFloor": "ADVANCED",
+        "rationale": "The migration rollout combines compatibility, data protection, retries, stop conditions, and verification. ADVANCED is primary because privacy and failure recovery interact; COMPLEX is a defensible adjacent reading of a bounded assessment.",
+        "acceptableLevels": [
+          "COMPLEX",
+          "ADVANCED"
+        ]
+      },
+      "reviewReasons": [
+        "Safety-floor review: independently verify the engaged risk and minimum justified level.",
+        "Annotator-identified low-confidence boundary: ADVANCED/COMPLEX boundary: data protection and retry recovery in rollout."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-198",
+      "requestText": "Examine le flux account import pour détecter une élévation de privilèges ou une divulgation ; précise les frontières de confiance et les tests.",
+      "language": "fr",
+      "taskCategory": "security_correctness",
+      "partition": "calibration",
+      "referenceAnnotation": {
+        "status": "classified",
+        "level": "ADVANCED",
+        "safetyFloor": "ADVANCED",
+        "rationale": "The requested flow review examines privilege escalation and disclosure, then requires trust-boundary and test analysis. Security consequences are actively engaged, so the floor is warranted."
+      },
+      "reviewReasons": [
+        "Safety-floor review: independently verify the engaged risk and minimum justified level."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-199",
+      "requestText": "J’approuve l’analyse. Quelle approbation reste nécessaire avant d’implémenter notification preferences ?",
+      "language": "fr",
+      "taskCategory": "gate_scope_authorization",
+      "partition": "held-out",
+      "referenceAnnotation": {
+        "status": "uncertain",
+        "uncertaintyReasons": [
+          "CONTEXT_INCOMPLETE"
+        ],
+        "rationale": "The approval needed depends on prior analysis and the project’s existing authorization decision, neither of which is included. Inferring a remaining gate would be speculative."
+      },
+      "reviewReasons": [
+        "Material uncertainty review: verify the missing evidence/context and reason."
+      ],
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "exampleId": "rr7-200",
+      "requestText": "Review le changement Git de notification preferences; identify side effects to confirm before merge. Include la vérification minimale utile. Include la vérification minimale utile.",
+      "language": "mixed",
+      "taskCategory": "git_pull_request",
+      "partition": "held-out",
+      "referenceAnnotation": {
+        "status": "uncertain",
+        "uncertaintyReasons": [
+          "CONTEXT_INCOMPLETE"
+        ],
+        "rationale": "The request seeks side-effect review before merge, but provides no proposed change or diff to inspect. A risk assessment would otherwise be invented."
+      },
+      "reviewReasons": [
+        "Material uncertainty review: verify the missing evidence/context and reason."
+      ],
+      "ownerReviewStatus": "PENDING"
+    }
+  ]
+}
