@@ -1,0 +1,114 @@
+{
+  "schemaVersion": "1.2",
+  "benchmarkAcceptance": {
+    "status": "provisionally_accepted_for_development",
+    "decisionMaker": "owner",
+    "reviewAssistance": "ChatGPT-assisted review; not independent human annotation or exhaustive human validation",
+    "acceptedAt": "2026-12-04",
+    "limitations": [
+      "Synthetic and partially templated requests.",
+      "Repeated verification instructions in some examples.",
+      "Limited representativeness of actual usage.",
+      "AI-assisted annotation bias.",
+      "Limited owner-reviewed sample.",
+      "No independent ground-truth validation."
+    ],
+    "notAnAssertion": "Benchmark acceptance is not individual review or approval of all 200 annotations."
+  },
+  "reviewDecisionProvenance": "Owner accepted the ChatGPT-assisted review decisions; no independent human annotation or exhaustive human validation is claimed.",
+  "decisions": [
+    {
+      "exampleId": "rr7-001",
+      "decision": "ACCEPT"
+    },
+    {
+      "exampleId": "rr7-002",
+      "decision": "ACCEPT"
+    },
+    {
+      "exampleId": "rr7-006",
+      "decision": "ACCEPT"
+    },
+    {
+      "exampleId": "rr7-008",
+      "decision": "ACCEPT"
+    },
+    {
+      "exampleId": "rr7-009",
+      "decision": "ACCEPT"
+    },
+    {
+      "exampleId": "rr7-010",
+      "decision": "ACCEPT"
+    },
+    {
+      "exampleId": "rr7-013",
+      "decision": "ACCEPT"
+    },
+    {
+      "exampleId": "rr7-014",
+      "decision": "ACCEPT"
+    },
+    {
+      "exampleId": "rr7-016",
+      "decision": "ACCEPT"
+    },
+    {
+      "exampleId": "rr7-020",
+      "decision": "ACCEPT"
+    },
+    {
+      "exampleId": "rr7-021",
+      "decision": "ACCEPT"
+    },
+    {
+      "exampleId": "rr7-025",
+      "decision": "ACCEPT"
+    },
+    {
+      "exampleId": "rr7-029",
+      "decision": "ACCEPT"
+    },
+    {
+      "exampleId": "rr7-051",
+      "decision": "ACCEPT"
+    },
+    {
+      "exampleId": "rr7-052",
+      "decision": "ACCEPT"
+    },
+    {
+      "exampleId": "rr7-058",
+      "decision": "ACCEPT"
+    },
+    {
+      "exampleId": "rr7-061",
+      "decision": "ACCEPT"
+    },
+    {
+      "exampleId": "rr7-095",
+      "decision": "ACCEPT"
+    },
+    {
+      "exampleId": "rr7-098",
+      "decision": "ACCEPT"
+    },
+    {
+      "exampleId": "rr7-195",
+      "decision": "AMEND",
+      "amendment": {
+        "preserve": {
+          "level": "ADVANCED",
+          "acceptableLevels": [
+            "COMPLEX",
+            "ADVANCED"
+          ]
+        },
+        "remove": [
+          "safetyFloor"
+        ],
+        "ownerRationale": "The safety floor conflicts semantically with the accepted COMPLEX outcome. Comparable rollout assessments do not impose a safety floor."
+      }
+    }
+  ]
+}

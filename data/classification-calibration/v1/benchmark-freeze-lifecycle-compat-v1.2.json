@@ -1,0 +1,7 @@
+{
+  "schemaVersion": "1.2",
+  "reason": "freeze_verification_lifecycle_correction",
+  "originalEvaluatorRevision": "49e319672e3a1c312374b2b41c5d3e951b54792c5a8fc4795d96903f80593431",
+  "correctedEvaluatorRevision": "bf4011a791b1ecb98593e5df4207084760fddec7846fda1ce039f39d9a43a866",
+  "changeScope": "Freeze verification only: lifecycle documentation changes no longer invalidate the freeze; the existing metric-contract hash remains mandatory. Evaluation, classification, corpus, and metric calculations are unchanged."
+}

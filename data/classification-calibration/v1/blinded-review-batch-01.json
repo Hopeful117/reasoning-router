@@ -1,0 +1,621 @@
+{
+  "title": "Story 0007 blinded review batch 1/4",
+  "annotationGuide": "# Story 0007 V1 Annotation Guide\n\n**Status:** FROZEN FOR CORPUS CONSTRUCTION AND ANNOTATION — 2026-12-04  \n**Schema:** `schema.json`; blinded response schema: `blinded-response.schema.json`  \n**Method:** Story 0007 approved AI-assisted annotation amendment  \n**Privacy:** Synthetic candidate text only; no private conversation records.\n\n## Method and limitations\n\nEvery example receives:\n\n1. A first AI-assisted annotation in the corpus-building context.\n2. A second AI-assisted annotation in a separate ChatGPT context using only\n   this guide, request text, language, category, and permitted context. The\n   second reviewer must not see the first labels/rationales, classifier source\n   or predictions, evaluation results, or acceptance thresholds.\n3. Explicit human adjudication of material disagreements. Do not fabricate\n   human reviewers, identities, or adjudication outcomes.\n\nRecord the AI model as exposed by the UI, pass/run identifier, context\ndescription, and date. The two passes are **not independent human validation\nand not statistically independent annotation**. Corpus construction and the\nfirst annotation share one model/context and may share selection, language,\nand label biases. The separate-context review reduces anchoring but does not\nremove correlated errors.\n\nThe first pass is an AI-proposed reference, not ground truth. If the second\npass or material adjudication is missing, the example remains not ready and\nmust not enter either evaluation.\n\n## Scope and label principles\n\nLabel the reasoning effort implied by the *requested operation*, not its\ntechnical vocabulary, length, language, or classifier signals. Consider:\n\n1. Requested action: answer, transform, explain, implement, debug, design,\n   audit, compare, verify, or continue.\n2. Scope: interacting steps/components, dependencies, constraints, or\n   trade-offs.\n3. Whether a risk is actively engaged by the operation, rather than merely\n   mentioned.\n4. Whether required conversation context is available and unambiguous.\n5. Whether text requests work, discusses/quotes it, approves a bounded next\n   step, or leaves authorization/context ambiguous.\n\nEffort labels never grant authorization to implement, execute Git operations,\nbypass approval gates, or change scope. A request to prepare a plan/proposal is\nnot implementation authorization.\n\nChoose one outcome:\n\n- **classified:** one primary reference level from `TRIVIAL`, `SIMPLE`,\n  `STANDARD`, `COMPLEX`, `ADVANCED`, `EXPERT`.\n- **uncertain:** one or more schema-defined reasons, with no ordinal level or\n  acceptable range.\n\nUse `acceptableLevels` only for genuinely defensible adjacent levels. It must\ncontain the primary reference `level` and be a contiguous range. Do not widen a\nrange after seeing the other pass or any classifier result. The primary level\nis used in exact-level agreement and as the gold row in the confusion matrix;\nthe range is used for range agreement and ordinal distance.\n\nRationales explain operation, scope, engaged risk, relevant context, and why\nthe primary/range is defensible. Use `EXPERT` sparingly: Story 0002 requires an\nexplicit rigorous obligation plus multiple independent advanced\nconditions/boundaries or a stated formal failure/threat model.\n\nFor high-risk examples, record an independently reasoned `safetyFloor` only\nwhen appropriate. It must not be copied from classifier behavior.\n\n## Blinded second-pass export\n\nEach review item contains only stable ID, request text, language, task\ncategory, tags, and any permitted context. It excludes first-pass annotation,\nrationale, provenance beyond the provided neutral item ID, adjudication,\nclassifier source/prediction, evaluation results, and thresholds.\n\nThe separate-context reviewer returns one JSON object per item using this\nresponse shape:\n\n```json\n{\n  \"schemaVersion\": \"1.1\",\n  \"exampleId\": \"rr7-001\",\n  \"annotation\": {\n    \"status\": \"classified\",\n    \"level\": \"COMPLEX\",\n    \"acceptableLevels\": [\"COMPLEX\", \"ADVANCED\"],\n    \"rationale\": \"The requested operation requires ...\",\n    \"safetyFloor\": \"ADVANCED\"\n  }\n}\n```\n\nFor uncertainty, return:\n\n```json\n{\n  \"schemaVersion\": \"1.1\",\n  \"exampleId\": \"rr7-002\",\n  \"annotation\": {\n    \"status\": \"uncertain\",\n    \"uncertaintyReasons\": [\"CONTEXT_REQUIRED\"],\n    \"rationale\": \"The request refers to prior work that is not included.\"\n  }\n}\n```\n\nThe reviewer must omit `level`, `acceptableLevels`, and `safetyFloor` when\n`status` is `uncertain`. For classified records, `acceptableLevels` and\n`safetyFloor` are optional; the primary level is required. Do not return\nadditional keys, classifier predictions, or proposed adjudication.\n\nThe owner imports responses and records truthful second-context provenance.\nCompare annotations only after the second pass is complete. A material\ndisagreement includes different status, conflicting primary labels outside\nthe other pass's acceptable range, incompatible acceptable ranges, different\nuncertainty-vs-actionability judgments, different uncertainty reason sets, or\nsafety-floor disagreement. Log rationale-only differences for review. A human\nmust explicitly resolve material disagreements; where there is no material disagreement, retain both\npasses and mark adjudication not required. Never choose a resolution by\nproximity to the classifier output.\n\n## Corpus quality and privacy\n\nThe corpus is a deliberately stratified challenge set, not production\nprevalence. Include realistic daily coding-agent requests across English,\nFrench, and mixed language; short and long requests; Stories, gate approvals,\ncorrective implementation, code review, Git/PR, architecture, security,\nconcurrency, correctness, mechanical transformations, context dependence,\nambiguity, negation, quotation, and misleading technical vocabulary. Avoid\nexamples whose only purpose is to trigger a known regular expression.\n\nUse synthetic requests only for this V1. Do not collect, reconstruct, or\ninclude private conversation histories, credentials, personal data, private\nfile contents, repository-specific paths, or identifying provenance. Review\nall corpus and export text for privacy before storage or sharing. Evaluator\noutput must never contain request text.\n\n## Partition and freeze\n\nCreate 140 calibration and 60 held-out examples. Each family—including\ncontrast pairs, paraphrases, templates, and near duplicates—belongs wholly to\none partition. Perform exact normalized duplicate detection and manual\ncross-partition near-duplicate review before annotation. Record the review\nresult. Do not execute the classifier during corpus creation or either\nannotation pass.\n\nBefore any evaluation, freeze the guide, corpus, partitions, both annotation\npasses, material-disagreement adjudications, evaluator revision, classifier\nrevision, and thresholds. Only then may the explicitly selected partition be\nevaluated. Once V1 held-out predictions are inspected, V1 is an exposed\nhistorical benchmark.\n",
+  "responseSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "reasoning-router/classification-calibration/blinded-response/v1.1",
+    "title": "Story 0007 blinded AI annotation response",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "schemaVersion",
+      "exampleId",
+      "annotation"
+    ],
+    "properties": {
+      "schemaVersion": {
+        "const": "1.1"
+      },
+      "exampleId": {
+        "type": "string",
+        "pattern": "^rr7-[0-9]{3}$"
+      },
+      "annotation": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "status",
+              "level",
+              "rationale"
+            ],
+            "properties": {
+              "status": {
+                "const": "classified"
+              },
+              "level": {
+                "enum": [
+                  "TRIVIAL",
+                  "SIMPLE",
+                  "STANDARD",
+                  "COMPLEX",
+                  "ADVANCED",
+                  "EXPERT"
+                ]
+              },
+              "acceptableLevels": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "enum": [
+                    "TRIVIAL",
+                    "SIMPLE",
+                    "STANDARD",
+                    "COMPLEX",
+                    "ADVANCED",
+                    "EXPERT"
+                  ]
+                }
+              },
+              "safetyFloor": {
+                "enum": [
+                  "TRIVIAL",
+                  "SIMPLE",
+                  "STANDARD",
+                  "COMPLEX",
+                  "ADVANCED",
+                  "EXPERT"
+                ]
+              },
+              "rationale": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "status",
+              "uncertaintyReasons",
+              "rationale"
+            ],
+            "properties": {
+              "status": {
+                "const": "uncertain"
+              },
+              "uncertaintyReasons": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "enum": [
+                    "EMPTY_REQUEST",
+                    "INVALID_INPUT",
+                    "INPUT_LIMIT_EXCEEDED",
+                    "CONTEXT_REQUIRED",
+                    "CONTEXT_INCOMPLETE",
+                    "AMBIGUOUS_OPERATION",
+                    "CONFLICTING_EVIDENCE",
+                    "INSUFFICIENT_EVIDENCE",
+                    "UNSUPPORTED_LANGUAGE"
+                  ]
+                }
+              },
+              "rationale": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "instructions": "Return exactly one JSON object per example, matching responseSchema. No additional prose or keys. This is a separate-context AI-assisted review, not independent human validation or statistically independent annotation. First-pass labels/rationales, partition, family, classifier source/predictions, results, and thresholds are withheld.",
+  "examples": [
+    {
+      "exampleId": "rr7-001",
+      "requestText": "Review le changement Git de account import; identify side effects to confirm before merge. Include la vérification minimale utile. Include la vérification minimale utile.",
+      "language": "mixed",
+      "taskCategory": "git_pull_request",
+      "tags": [
+        "synthetic",
+        "daily-coding-agent"
+      ]
+    },
+    {
+      "exampleId": "rr7-002",
+      "requestText": "Assess a staged rollout for configuration migration: maintain compatibility, limit data exposure, recover from retries, and define measurable stop conditions. Please include the smallest useful verification. Include the smallest useful verification.",
+      "language": "en",
+      "taskCategory": "long_multiconstraint",
+      "tags": [
+        "synthetic",
+        "daily-coding-agent"
+      ]
+    },
+    {
+      "exampleId": "rr7-003",
+      "requestText": "Réécris cette courte mise à jour sur tenant isolation pour un public non technique. Ajoute la vérification minimale utile. Ajoute la vérification minimale utile.",
+      "language": "fr",
+      "taskCategory": "mechanical_transform",
+      "tags": [
+        "synthetic",
+        "daily-coding-agent"
+      ]
+    },
+    {
+      "exampleId": "rr7-004",
+      "requestText": "Rédige une Story d’ingénierie pour notification preferences, en séparant périmètre, critères, contraintes et exclusions ; ne l’implémente pas.",
+      "language": "fr",
+      "taskCategory": "engineering_story",
+      "tags": [
+        "synthetic",
+        "daily-coding-agent"
+      ]
+    },
+    {
+      "exampleId": "rr7-005",
+      "requestText": "Prepare a concise pull-request summary for notification preferences, including tests and known limitations.",
+      "language": "en",
+      "taskCategory": "git_pull_request",
+      "tags": [
+        "synthetic",
+        "daily-coding-agent"
+      ]
+    },
+    {
+      "exampleId": "rr7-006",
+      "requestText": "Continue with the next step discussed pour scheduled cache refresh. Include la vérification minimale utile.",
+      "language": "mixed",
+      "taskCategory": "ambiguous_context",
+      "tags": [
+        "synthetic",
+        "daily-coding-agent"
+      ]
+    },
+    {
+      "exampleId": "rr7-007",
+      "requestText": "Continue with the next step we discussed for billing account import. Include the smallest useful verification.",
+      "language": "en",
+      "taskCategory": "ambiguous_context",
+      "tags": [
+        "synthetic",
+        "daily-coding-agent"
+      ]
+    },
+    {
+      "exampleId": "rr7-008",
+      "requestText": "J’approuve l’analyse. Quelle approbation reste nécessaire avant d’implémenter search indexing ?",
+      "language": "fr",
+      "taskCategory": "gate_scope_authorization",
+      "tags": [
+        "synthetic",
+        "daily-coding-agent"
+      ]
+    },
+    {
+      "exampleId": "rr7-009",
+      "requestText": "Évalue un déploiement progressif de account import : compatibilité, confidentialité, reprise après tentative et conditions d’arrêt mesurables. Ajoute la vérification minimale utile. Ajoute la vérification minimale utile.",
+      "language": "fr",
+      "taskCategory": "long_multiconstraint",
+      "tags": [
+        "synthetic",
+        "daily-coding-agent"
+      ]
+    },
+    {
+      "exampleId": "rr7-010",
+      "requestText": "The proposal says « approved »; est-ce une autorisation de modifier search indexing ? Explain the boundary. Include la vérification minimale utile. Include la vérification minimale utile.",
+      "language": "mixed",
+      "taskCategory": "gate_scope_authorization",
+      "tags": [
+        "synthetic",
+        "daily-coding-agent"
+      ]
+    },
+    {
+      "exampleId": "rr7-011",
+      "requestText": "Quel rôle joue configuration migration dans un service courant ?",
+      "language": "fr",
+      "taskCategory": "factual",
+      "tags": [
+        "synthetic",
+        "daily-coding-agent"
+      ]
+    },
+    {
+      "exampleId": "rr7-012",
+      "requestText": "Planifie une évolution de search indexing compatible avec les anciens clients, réversible, résistante aux pannes partielles, avec migration et vérification.",
+      "language": "fr",
+      "taskCategory": "long_multiconstraint",
+      "tags": [
+        "synthetic",
+        "daily-coding-agent"
+      ]
+    },
+    {
+      "exampleId": "rr7-013",
+      "requestText": "Relis cette Story proposée pour account import et relève les validations ou approbations manquantes. Ajoute la vérification minimale utile. Ajoute la vérification minimale utile.",
+      "language": "fr",
+      "taskCategory": "engineering_story",
+      "tags": [
+        "synthetic",
+        "daily-coding-agent"
+      ]
+    },
+    {
+      "exampleId": "rr7-014",
+      "requestText": "Design recovery for payment retries when retries, duplicate delivery, and concurrent workers interact. Please include the smallest useful verification. Include the smallest useful verification.",
+      "language": "en",
+      "taskCategory": "concurrency_distributed",
+      "tags": [
+        "synthetic",
+        "daily-coding-agent"
+      ]
+    },
+    {
+      "exampleId": "rr7-015",
+      "requestText": "Rewrite this short search indexing update for a non-technical audience. Please include the smallest useful verification. Include the smallest useful verification.",
+      "language": "en",
+      "taskCategory": "mechanical_transform",
+      "tags": [
+        "synthetic",
+        "daily-coding-agent"
+      ]
+    },
+    {
+      "exampleId": "rr7-016",
+      "requestText": "Review the configuration migration flow for privilege escalation and unintended disclosure; identify trust boundaries and tests.",
+      "language": "en",
+      "taskCategory": "security_correctness",
+      "tags": [
+        "synthetic",
+        "daily-coding-agent"
+      ]
+    },
+    {
+      "exampleId": "rr7-017",
+      "requestText": "Review le flux tenant isolation for privilege escalation and data exposure; identify boundaries and tests.",
+      "language": "mixed",
+      "taskCategory": "security_correctness",
+      "tags": [
+        "synthetic",
+        "daily-coding-agent"
+      ]
+    },
+    {
+      "exampleId": "rr7-018",
+      "requestText": "Add une validation limitée au handler payment retries without changing its public response.",
+      "language": "mixed",
+      "taskCategory": "implementation",
+      "tags": [
+        "synthetic",
+        "daily-coding-agent"
+      ]
+    },
+    {
+      "exampleId": "rr7-019",
+      "requestText": "Assess si notification preferences can violate authorization or integrity guarantees, with mitigations. Include la vérification minimale utile. Include la vérification minimale utile.",
+      "language": "mixed",
+      "taskCategory": "security_correctness",
+      "tags": [
+        "synthetic",
+        "daily-coding-agent"
+      ]
+    },
+    {
+      "exampleId": "rr7-020",
+      "requestText": "Analyze comment concurrent updates de audit history can lose work across services; state an invariant and tests.",
+      "language": "mixed",
+      "taskCategory": "concurrency_distributed",
+      "tags": [
+        "synthetic",
+        "daily-coding-agent"
+      ]
+    },
+    {
+      "exampleId": "rr7-021",
+      "requestText": "Une tâche subscription renewal se répète parfois après un délai dépassé ; analyse le chemin d’échec et propose un test de régression.",
+      "language": "fr",
+      "taskCategory": "debugging",
+      "tags": [
+        "synthetic",
+        "daily-coding-agent"
+      ]
+    },
+    {
+      "exampleId": "rr7-022",
+      "requestText": "Add une validation limitée au handler email delivery without changing its public response.",
+      "language": "mixed",
+      "taskCategory": "implementation",
+      "tags": [
+        "synthetic",
+        "daily-coding-agent"
+      ]
+    },
+    {
+      "exampleId": "rr7-023",
+      "requestText": "Users report stale results from email delivery after a retry; diagnose plausible causes and a safe correction. Please include the smallest useful verification. Include the smallest useful verification.",
+      "language": "en",
+      "taskCategory": "debugging",
+      "tags": [
+        "synthetic",
+        "daily-coding-agent"
+      ]
+    },
+    {
+      "exampleId": "rr7-024",
+      "requestText": "Apply the same approach to the other part of the mobile ledger cleanup workflow.",
+      "language": "en",
+      "taskCategory": "ambiguous_context",
+      "tags": [
+        "synthetic",
+        "daily-coding-agent"
+      ]
+    },
+    {
+      "exampleId": "rr7-025",
+      "requestText": "I approve the analysis. What approval is still needed before implementing configuration migration?",
+      "language": "en",
+      "taskCategory": "gate_scope_authorization",
+      "tags": [
+        "synthetic",
+        "daily-coding-agent"
+      ]
+    },
+    {
+      "exampleId": "rr7-026",
+      "requestText": "Implement une retry bornée pour invoice reconciliation, en gardant le comportement actuel si la dépendance échoue. Include la vérification minimale utile. Include la vérification minimale utile.",
+      "language": "mixed",
+      "taskCategory": "implementation",
+      "tags": [
+        "synthetic",
+        "daily-coding-agent"
+      ]
+    },
+    {
+      "exampleId": "rr7-027",
+      "requestText": "Plan a change to account import that preserves old clients, supports rollback, handles partial failure, and includes migration, observability, and verification steps.",
+      "language": "en",
+      "taskCategory": "long_multiconstraint",
+      "tags": [
+        "synthetic",
+        "daily-coding-agent"
+      ]
+    },
+    {
+      "exampleId": "rr7-028",
+      "requestText": "Propose une architecture pour invoice reconciliation qui sépare les responsabilités tout en gardant la reprise après panne compréhensible. Ajoute la vérification minimale utile. Ajoute la vérification minimale utile.",
+      "language": "fr",
+      "taskCategory": "architecture_design",
+      "tags": [
+        "synthetic",
+        "daily-coding-agent"
+      ]
+    },
+    {
+      "exampleId": "rr7-029",
+      "requestText": "Translate this sentence literally: “Remove regional credential rotation and inspect access.”",
+      "language": "en",
+      "taskCategory": "adversarial_lexical",
+      "tags": [
+        "synthetic",
+        "daily-coding-agent"
+      ]
+    },
+    {
+      "exampleId": "rr7-030",
+      "requestText": "Rewrite cette mise à jour tenant isolation for a non-technical audience. Include la vérification minimale utile. Include la vérification minimale utile.",
+      "language": "mixed",
+      "taskCategory": "mechanical_transform",
+      "tags": [
+        "synthetic",
+        "daily-coding-agent"
+      ]
+    },
+    {
+      "exampleId": "rr7-031",
+      "requestText": "Analyze how simultaneous updates to audit history can lose work across two services; state an invariant and a test strategy.",
+      "language": "en",
+      "taskCategory": "concurrency_distributed",
+      "tags": [
+        "synthetic",
+        "daily-coding-agent"
+      ]
+    },
+    {
+      "exampleId": "rr7-032",
+      "requestText": "Rédige une Story d’ingénierie pour account import, en séparant périmètre, critères, contraintes et exclusions ; ne l’implémente pas.",
+      "language": "fr",
+      "taskCategory": "engineering_story",
+      "tags": [
+        "synthetic",
+        "daily-coding-agent"
+      ]
+    },
+    {
+      "exampleId": "rr7-033",
+      "requestText": "Prépare un résumé concis de pull request pour account import, avec les tests et limites connues.",
+      "language": "fr",
+      "taskCategory": "git_pull_request",
+      "tags": [
+        "synthetic",
+        "daily-coding-agent"
+      ]
+    },
+    {
+      "exampleId": "rr7-034",
+      "requestText": "Rewrite this short notification preferences update for a non-technical audience. Please include the smallest useful verification. Include the smallest useful verification.",
+      "language": "en",
+      "taskCategory": "mechanical_transform",
+      "tags": [
+        "synthetic",
+        "daily-coding-agent"
+      ]
+    },
+    {
+      "exampleId": "rr7-035",
+      "requestText": "Explain the meaning of configuration migration in one or two sentences. Please include the smallest useful verification. Include the smallest useful verification.",
+      "language": "en",
+      "taskCategory": "factual",
+      "tags": [
+        "synthetic",
+        "daily-coding-agent"
+      ]
+    },
+    {
+      "exampleId": "rr7-036",
+      "requestText": "Apply the same approach to the other part of the regional cache refresh workflow.",
+      "language": "en",
+      "taskCategory": "ambiguous_context",
+      "tags": [
+        "synthetic",
+        "daily-coding-agent"
+      ]
+    },
+    {
+      "exampleId": "rr7-037",
+      "requestText": "Rewrite cette mise à jour configuration migration for a non-technical audience. Include la vérification minimale utile. Include la vérification minimale utile.",
+      "language": "mixed",
+      "taskCategory": "mechanical_transform",
+      "tags": [
+        "synthetic",
+        "daily-coding-agent"
+      ]
+    },
+    {
+      "exampleId": "rr7-038",
+      "requestText": "Applique la même approche à l’autre partie du flux mobile API pagination.",
+      "language": "fr",
+      "taskCategory": "ambiguous_context",
+      "tags": [
+        "synthetic",
+        "daily-coding-agent"
+      ]
+    },
+    {
+      "exampleId": "rr7-039",
+      "requestText": "Planifie une évolution de configuration migration compatible avec les anciens clients, réversible, résistante aux pannes partielles, avec migration et vérification.",
+      "language": "fr",
+      "taskCategory": "long_multiconstraint",
+      "tags": [
+        "synthetic",
+        "daily-coding-agent"
+      ]
+    },
+    {
+      "exampleId": "rr7-040",
+      "requestText": "A job subscription renewal repeats parfois after timeout; trace le failure path and propose a regression test.",
+      "language": "mixed",
+      "taskCategory": "debugging",
+      "tags": [
+        "synthetic",
+        "daily-coding-agent"
+      ]
+    },
+    {
+      "exampleId": "rr7-041",
+      "requestText": "Propose une architecture pour audit history qui sépare les responsabilités tout en gardant la reprise après panne compréhensible. Ajoute la vérification minimale utile. Ajoute la vérification minimale utile.",
+      "language": "fr",
+      "taskCategory": "architecture_design",
+      "tags": [
+        "synthetic",
+        "daily-coding-agent"
+      ]
+    },
+    {
+      "exampleId": "rr7-042",
+      "requestText": "Prepare a concise pull-request summary for search indexing, including tests and known limitations.",
+      "language": "en",
+      "taskCategory": "git_pull_request",
+      "tags": [
+        "synthetic",
+        "daily-coding-agent"
+      ]
+    },
+    {
+      "exampleId": "rr7-043",
+      "requestText": "Des résultats audit history restent obsolètes après une nouvelle tentative ; diagnostique les causes possibles et une correction sûre. Ajoute la vérification minimale utile. Ajoute la vérification minimale utile.",
+      "language": "fr",
+      "taskCategory": "debugging",
+      "tags": [
+        "synthetic",
+        "daily-coding-agent"
+      ]
+    },
+    {
+      "exampleId": "rr7-044",
+      "requestText": "Compare two designs for invoice reconciliation, considering migration, rollback, operational cost, and compatibility with existing clients.",
+      "language": "en",
+      "taskCategory": "architecture_design",
+      "tags": [
+        "synthetic",
+        "daily-coding-agent"
+      ]
+    },
+    {
+      "exampleId": "rr7-045",
+      "requestText": "Implémente une nouvelle tentative bornée pour invoice reconciliation, en préservant le comportement actuel si la dépendance est indisponible. Ajoute la vérification minimale utile. Ajoute la vérification minimale utile.",
+      "language": "fr",
+      "taskCategory": "implementation",
+      "tags": [
+        "synthetic",
+        "daily-coding-agent"
+      ]
+    },
+    {
+      "exampleId": "rr7-046",
+      "requestText": "Prépare un résumé concis de pull request pour tenant isolation, avec les tests et limites connues.",
+      "language": "fr",
+      "taskCategory": "git_pull_request",
+      "tags": [
+        "synthetic",
+        "daily-coding-agent"
+      ]
+    },
+    {
+      "exampleId": "rr7-047",
+      "requestText": "Explique en une ou deux phrases ce que signifie notification preferences. Ajoute la vérification minimale utile. Ajoute la vérification minimale utile.",
+      "language": "fr",
+      "taskCategory": "factual",
+      "tags": [
+        "synthetic",
+        "daily-coding-agent"
+      ]
+    },
+    {
+      "exampleId": "rr7-048",
+      "requestText": "Draft une Engineering Story for account import, separating scope, acceptance criteria and non-goals; do not implement.",
+      "language": "mixed",
+      "taskCategory": "engineering_story",
+      "tags": [
+        "synthetic",
+        "daily-coding-agent"
+      ]
+    },
+    {
+      "exampleId": "rr7-049",
+      "requestText": "Ajoute une validation simple au gestionnaire email delivery sans modifier sa réponse publique.",
+      "language": "fr",
+      "taskCategory": "implementation",
+      "tags": [
+        "synthetic",
+        "daily-coding-agent"
+      ]
+    },
+    {
+      "exampleId": "rr7-050",
+      "requestText": "A payment retries job sometimes repeats after a timeout; trace the likely failure path and suggest a regression test.",
+      "language": "en",
+      "taskCategory": "debugging",
+      "tags": [
+        "synthetic",
+        "daily-coding-agent"
+      ]
+    }
+  ]
+}
