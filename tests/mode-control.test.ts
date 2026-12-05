@@ -2,16 +2,16 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import plugin from "../src/adapters/opencode/reasoning-override.ts"
 import {
-  AutoSessionModes,
-  MAX_AUTO_SESSIONS,
+  MAX_NON_MANUAL_SESSIONS,
   MODE_COMMAND,
   MODE_COMMAND_DESCRIPTION,
   ModeCommandError,
+  SessionModes,
   setupModeControl,
 } from "../src/adapters/opencode/mode-control.ts"
 
 test("session mode set is bounded, isolated, idempotent, and MANUAL always works", () => {
-  const modes = new AutoSessionModes()
+  const modes = new SessionModes()
   assert.equal(modes.mode("ses_one"), "manual")
   assert.equal(modes.set("ses_one", "auto"), "auto")
   assert.equal(modes.set("ses_one", "auto"), "auto")
@@ -29,6 +29,14 @@ test("session mode set is bounded, isolated, idempotent, and MANUAL always works
   assert.deepEqual(modes.identities.resolve("ses_one", [
     { id: "msg_pending", role: "user", ordinaryTextUser: true },
   ]), { kind: "matched", messageID: "msg_pending" })
+  assert.equal(modes.set("ses_one", "advisor"), "advisor")
+  assert.equal(modes.mode("ses_one"), "advisor")
+  assert.equal(modes.identities.sessionCount, 0)
+  assert.equal(modes.set("ses_one", "advisor"), "advisor")
+  assert.equal(modes.identities.sessionCount, 0)
+  assert.equal(modes.set("ses_one", "auto"), "auto")
+  assert.equal(modes.mode("ses_one"), "auto")
+  assert.equal(modes.identities.sessionCount, 1)
   modes.set("ses_one", "manual")
   assert.equal(modes.identities.sessionCount, 0)
   modes.set("ses_one", "auto")
@@ -38,24 +46,30 @@ test("session mode set is bounded, isolated, idempotent, and MANUAL always works
   ]), { kind: "matched", messageID: "msg_second" })
   assert.equal(modes.mode("ses_two"), "manual")
 
-  for (let index = 0; index < MAX_AUTO_SESSIONS - 1; index++) {
-    modes.set(`ses_${index}`, "auto")
+  for (let index = 0; index < MAX_NON_MANUAL_SESSIONS - 1; index++) {
+    modes.set(`ses_${index}`, index % 2 === 0 ? "auto" : "advisor")
   }
-  assert.equal(modes.size, MAX_AUTO_SESSIONS)
+  assert.equal(modes.size, MAX_NON_MANUAL_SESSIONS)
   assert.equal(modes.set("ses_one", "auto"), "auto")
   assert.throws(
     () => modes.set("ses_overflow", "auto"),
     (error: unknown) => error instanceof ModeCommandError && error.code === "CAPACITY",
   )
+  assert.throws(
+    () => modes.set("ses_overflow_advisor", "advisor"),
+    (error: unknown) => error instanceof ModeCommandError && error.code === "CAPACITY",
+  )
   assert.equal(modes.mode("ses_one"), "auto")
   assert.equal(modes.mode("ses_overflow"), "manual")
+  assert.equal(modes.set("ses_0", "advisor"), "advisor")
+  assert.equal(modes.size, MAX_NON_MANUAL_SESSIONS)
   assert.equal(modes.set("ses_one", "manual"), "manual")
-  assert.equal(modes.size, MAX_AUTO_SESSIONS - 1)
+  assert.equal(modes.size, MAX_NON_MANUAL_SESSIONS - 1)
   assert.equal(modes.set("ses_overflow", "auto"), "auto")
 })
 
 test("invalid session identity and command text cannot enable AUTO", () => {
-  const modes = new AutoSessionModes()
+  const modes = new SessionModes()
   for (const sessionID of [undefined, null, "", "abc", 5]) {
     assert.throws(
       () => modes.set(sessionID, "auto"),
@@ -63,7 +77,7 @@ test("invalid session identity and command text cannot enable AUTO", () => {
     )
     assert.equal(modes.mode(sessionID), "manual")
   }
-  for (const input of ["", "AUTO", "auto manual", undefined]) {
+  for (const input of ["", "AUTO", "auto manual", "ADVISOR", undefined]) {
     assert.throws(
       () => modes.set("ses_valid", input),
       (error: unknown) => error instanceof ModeCommandError && error.code === "INVALID_ARGUMENT",
@@ -73,7 +87,7 @@ test("invalid session identity and command text cannot enable AUTO", () => {
 })
 
 test("deleted sessions are removed and disabled control fails closed", () => {
-  const modes = new AutoSessionModes()
+  const modes = new SessionModes()
   modes.set("ses_delete", "auto")
   modes.identities.observe("ses_delete", "msg_delete")
   assert.equal(modes.identities.sessionCount, 1)

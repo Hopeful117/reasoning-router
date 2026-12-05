@@ -725,7 +725,7 @@ async function runScenario(index, binary) {
     check(
       commands.data.some((entry) =>
         entry.name === "reasoning-router" &&
-        entry.description === "Reasoning Router session mode control (AUTO/MANUAL; reasoning-router-mode-v1)",
+        entry.description === "Reasoning Router session mode control (AUTO/ADVISOR/MANUAL; reasoning-router-mode-v2)",
       ),
       `The actual Reasoning Router server command was not registered. Listed names: ${commands.data.map((entry) => entry.name).join(", ")}. Plugin state: ${JSON.stringify(pluginState)}. Server log tail: ${sanitizedLogs.slice(-5_000)}`,
     )
@@ -763,6 +763,28 @@ async function runScenario(index, binary) {
       )
       await observeMode(client, evidencePath, sessionA.id, "manual")
     }
+
+    const advisorInvalidationStart = executionMonitor.rpcEvents.length
+    const advisorA = await command(client, evidencePath, sessionA.id, "advisor", "accepted")
+    check(advisorA.mode === "advisor", "ADVISOR command instrumentation did not observe the accepted ADVISOR state.")
+    await observeMode(client, evidencePath, sessionA.id, "advisor")
+    await observeMode(client, evidencePath, sessionB.id, "manual")
+    const advisorSnapshotA = await readDecisionSnapshot(client, project, sessionA.id)
+    const advisorSnapshotB = await readDecisionSnapshot(client, project, sessionB.id)
+    check(advisorSnapshotA?.mode === "advisor" && advisorSnapshotA?.status === "idle", "Snapshot RPC did not expose ADVISOR/idle for session A.")
+    check(advisorSnapshotB?.mode === "manual" && advisorSnapshotB?.status === "idle", "ADVISOR state leaked into session B.")
+    check(
+      !("evaluation" in advisorSnapshotA) &&
+      !("recommendation" in advisorSnapshotA) &&
+      !("classification" in advisorSnapshotA),
+      "ADVISOR snapshot exposed classification or recommendation data.",
+    )
+    await waitForRpcInvalidation(executionMonitor.rpcEvents, advisorInvalidationStart)
+    assertions.push({
+      id: "advisor-command-and-rpc-projection",
+      result: "PASS",
+      evidence: "Native advisor command was accepted; RPC exposed only ADVISOR/idle for its session, kept the other session MANUAL, and emitted no classification or recommendation payload.",
+    })
 
     const invalidationStart = executionMonitor.rpcEvents.length
     const autoA = await command(client, evidencePath, sessionA.id, "auto", "accepted")
@@ -805,7 +827,7 @@ async function runScenario(index, binary) {
     check(invalidB.code === "INVALID_ARGUMENT", "Invalid command rejection did not report INVALID_ARGUMENT.")
     await observeMode(client, evidencePath, sessionB.id, "auto")
     await observeMode(client, evidencePath, sessionA.id, "manual")
-    assertions.push({ id: "command-acceptance-and-rejection", result: "PASS", evidence: "AUTO/MANUAL native commands resolved; invalid uppercase AUTO rejected as INVALID_ARGUMENT without changing B=AUTO or A=MANUAL." })
+    assertions.push({ id: "command-acceptance-and-rejection", result: "PASS", evidence: "AUTO/ADVISOR/MANUAL native commands resolved; invalid uppercase AUTO rejected as INVALID_ARGUMENT without changing B=AUTO or A=MANUAL." })
 
     await monitor.close()
     monitor = undefined

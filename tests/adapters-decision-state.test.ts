@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import { DecisionState } from "../src/adapters/opencode/decision-state.ts"
-import { MAX_AUTO_SESSIONS } from "../src/adapters/opencode/mode-control.ts"
+import { MAX_NON_MANUAL_SESSIONS } from "../src/adapters/opencode/mode-control.ts"
 
 test("decision state is latest-only, session-isolated, revisioned, and cleaned", () => {
   const state = new DecisionState()
@@ -25,6 +25,13 @@ test("decision state is latest-only, session-isolated, revisioned, and cleaned",
   assert.ok(manual.revision > a.revision)
   assert.equal(state.snapshot("ses_b", "auto").status, "idle")
 
+  state.modeChanged("ses_b", "advisor")
+  const advisor = state.snapshot("ses_b", "advisor")
+  assert.equal(advisor.mode, "advisor")
+  assert.equal(advisor.status, "idle")
+  assert.equal(state.size, 0)
+
+  state.modeChanged("ses_b", "auto")
   const countBeforeDelete = state.size
   state.clearSession("ses_b")
   assert.equal(state.size, countBeforeDelete - 1)
@@ -35,8 +42,8 @@ test("decision state is latest-only, session-isolated, revisioned, and cleaned",
 
 test("projection capacity cannot exceed existing AUTO session capacity", () => {
   const state = new DecisionState()
-  for (let i = 0; i < MAX_AUTO_SESSIONS + 3; i++) {
+  for (let i = 0; i < MAX_NON_MANUAL_SESSIONS + 3; i++) {
     state.modeChanged(`ses_${i}`, "auto")
   }
-  assert.equal(state.size, MAX_AUTO_SESSIONS)
+  assert.equal(state.size, MAX_NON_MANUAL_SESSIONS)
 })

@@ -23,5 +23,12 @@ test("RPC contract exposes only one snapshot method and an empty invalidation ev
   assert.equal(input.properties.sessionID.minLength, 4)
   assert.equal(input.properties.sessionID.maxLength, 128)
   assert.equal(DecisionRouterRpc.methods.getSnapshot.output.additionalProperties, false)
+  assert.deepEqual(DecisionRouterRpc.methods.getSnapshot.output.properties.mode.enum, [
+    "auto",
+    "advisor",
+    "manual",
+  ])
+  assert.equal("recommendation" in DecisionRouterRpc.methods.getSnapshot.output.properties, false)
+  assert.equal("classification" in DecisionRouterRpc.methods.getSnapshot.output.properties, false)
   assert.equal("message" in DecisionRouterRpc.methods, false)
 })

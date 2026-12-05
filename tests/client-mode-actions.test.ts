@@ -35,6 +35,30 @@ test("client mode request verifies the server command and awaits its confirmed r
   }])
 })
 
+test("client mode request preserves the explicit ADVISOR command argument", async () => {
+  const calls: unknown[] = []
+  const client = {
+    command: {
+      list: async () => ({
+        location: {},
+        data: [{ name: MODE_COMMAND, description: MODE_COMMAND_DESCRIPTION }],
+      }),
+    },
+    session: {
+      command: async (input: unknown) => { calls.push(input) },
+    },
+  }
+  assert.deepEqual(await requestSessionMode(client, "ses_advisor", "advisor"), {
+    ok: true,
+    mode: "advisor",
+  })
+  assert.deepEqual(calls, [{
+    sessionID: "ses_advisor",
+    name: MODE_COMMAND,
+    text: "advisor",
+  }])
+})
+
 test("collision, invalid session, and server rejection do not report success", async () => {
   let dispatched = false
   const wrongCommand = {
@@ -148,7 +172,7 @@ test("built GUI CJS bundle exposes palette actions and the ComposerPill", async 
     "utf8",
   )
   const registrations: Array<{ id: string; title: string; run: () => void | Promise<void> }> = []
-  const pills: Array<{ show(input: { session: unknown }): unknown }> = []
+  const pills: Array<{ show(input: { session: unknown; screen: unknown }): unknown }> = []
   const sdkCommand = {}
   const sdkComposerPill = {}
   const pluginDefinition = {
@@ -158,6 +182,7 @@ test("built GUI CJS bundle exposes palette actions and the ComposerPill", async 
   runInNewContext(source, {
     module,
     exports: module.exports,
+    TextEncoder,
     require: (name: string) => {
       if (name === "@opencode/plugin/gui") {
         return { Command: sdkCommand, ComposerPill: sdkComposerPill, Plugin: pluginDefinition }
@@ -179,6 +204,7 @@ test("built GUI CJS bundle exposes palette actions and the ComposerPill", async 
   let serverEvaluation: Record<string, unknown> | undefined
   let invalidationHandler: (() => void) | undefined
   const rpcLocations: unknown[] = []
+  const rpcInputs: unknown[] = []
   const viewStore: Record<string, unknown> = {}
   const guiClient = {
     command: {
@@ -208,7 +234,8 @@ test("built GUI CJS bundle exposes palette actions and the ComposerPill", async 
       },
     },
     rpc: () => ({
-      getSnapshot: async (_input: unknown, options: unknown) => {
+      getSnapshot: async (input: unknown, options: unknown) => {
+        rpcInputs.push(input)
         rpcLocations.push(options)
         return {
           schemaVersion: 1,
@@ -227,12 +254,14 @@ test("built GUI CJS bundle exposes palette actions and the ComposerPill", async 
     }),
   }
   const guiServer = { id: "server", connected: true, client: guiClient }
-  const guiSession = {
+  let guiSession = {
     key: "server\nses_gui",
     id: "ses_gui",
     directory: "/workspace",
     server: guiServer,
   }
+  let draftText = "Formally prove the invariant across distributed services under retries."
+  const screen = { composer: { text: () => draftText } }
   const ctx = {
     signal: new AbortController().signal,
     sessions: {
@@ -255,14 +284,15 @@ test("built GUI CJS bundle exposes palette actions and the ComposerPill", async 
   assert.deepEqual(registrations.map((item) => item.title), [
     "Reasoning Router: Enable AUTO",
     "Reasoning Router: Enable MANUAL",
+    "Reasoning Router: Enable ADVISOR",
   ])
   assert.equal(pills.length, 1)
 
   const session = guiSession
-  const shown = pills[0]!.show({ session }) as { label: string }
+  const shown = pills[0]!.show({ session, screen }) as { label: string }
   assert.equal(shown.label, "Reasoning: unavailable")
   await new Promise<void>((resolve) => setImmediate(resolve))
-  assert.equal((pills[0]!.show({ session }) as { label: string }).label, "Reasoning: MANUAL")
+  assert.equal((pills[0]!.show({ session, screen }) as { label: string }).label, "Reasoning: MANUAL")
   assert.deepEqual(
     JSON.parse(JSON.stringify(rpcLocations[0])),
     { location: { directory: "/workspace" } },
@@ -270,7 +300,7 @@ test("built GUI CJS bundle exposes palette actions and the ComposerPill", async 
 
   await registrations[0]?.run()
   assert.match(String((toasts[0] as { description: string }).description), /AUTO confirmed/)
-  const autoPill = pills[0]!.show({ session }) as {
+  const autoPill = pills[0]!.show({ session, screen }) as {
     label: string
     rows: Array<{ label: string }>
   }
@@ -288,15 +318,69 @@ test("built GUI CJS bundle exposes palette actions and the ComposerPill", async 
   await registrations[1]?.run()
   assert.match(String((toasts[1] as { description: string }).description), /MANUAL confirmed/)
 
+  await registrations[2]?.run()
+  assert.match(String((toasts[2] as { description: string }).description), /ADVISOR confirmed/)
+  const advisorPill = pills[0]!.show({ session, screen }) as {
+    label: string
+    rows: Array<{ label: string }>
+  }
+  assert.equal(advisorPill.label, "Reasoning: ADVISOR")
+  assert.ok(advisorPill.rows.some((row) => row.label.includes("EXPERT (MEDIUM confidence)")))
+  assert.ok(advisorPill.rows.some((row) => row.label.includes("openai/gpt-6.2-astra")))
+  assert.ok(advisorPill.rows.some((row) => row.label.includes("Recommended effort: high")))
+  assert.ok(advisorPill.rows.some((row) => row.label.includes("Recommendation only — not applied")))
+  assert.ok(advisorPill.rows.some((row) => row.label.includes("Account availability unverified")))
+  assert.ok(advisorPill.rows.some((row) => row.label.includes("available composer text only")))
+  assert.equal(JSON.stringify(rpcInputs).includes(draftText), false)
+  assert.equal(JSON.stringify(viewStore).includes(draftText), false)
+  assert.equal(JSON.stringify(viewStore).includes("recommendation"), false)
+
+  draftText = ""
+  const emptyAdvisor = pills[0]!.show({ session, screen }) as {
+    rows: Array<{ id: string; label: string }>
+  }
+  assert.ok(emptyAdvisor.rows.some((row) => row.id === "advisor-abstain"))
+  assert.equal(emptyAdvisor.rows.some((row) => row.id === "advisor-model"), false)
+
+  draftText = "What is the capital of France?"
+  const changedDraft = pills[0]!.show({ session, screen }) as {
+    rows: Array<{ label: string }>
+  }
+  assert.ok(changedDraft.rows.some((row) => row.label.includes("Recommended model: openai/gpt-6-luna")))
+  assert.ok(changedDraft.rows.some((row) => row.label.includes("Recommended effort: low")))
+
+  guiSession = {
+    key: "server\nses_other",
+    id: "ses_other",
+    directory: "/workspace",
+    server: guiServer,
+  }
+  serverMode = "manual"
+  serverEvaluation = undefined
+  serverRevision++
+  const switchedSession = pills[0]!.show({ session: guiSession, screen }) as {
+    label: string
+    rows: Array<{ id: string }>
+  }
+  assert.equal(switchedSession.label, "Reasoning: unavailable")
+  assert.equal(switchedSession.rows.some((row) => row.id === "advisor-model"), false)
+  await new Promise<void>((resolve) => setImmediate(resolve))
+  const newSessionView = pills[0]!.show({ session: guiSession, screen }) as {
+    label: string
+    rows: Array<{ id: string }>
+  }
+  assert.equal(newSessionView.label, "Reasoning: MANUAL")
+  assert.equal(newSessionView.rows.some((row) => row.id === "advisor-model"), false)
+
   leaveModeUnchanged = true
   await registrations[0]?.run()
-  assert.match(String((toasts[2] as { description: string }).description), /Unable to confirm AUTO/)
-  assert.equal((toasts[2] as { variant: string }).variant, "error")
+  assert.match(String((toasts[3] as { description: string }).description), /Unable to confirm AUTO/)
+  assert.equal((toasts[3] as { variant: string }).variant, "error")
 
   shouldReject = true
   await registrations[1]?.run()
-  assert.match(String((toasts[3] as { description: string }).description), /Unable to confirm MANUAL/)
-  assert.equal((toasts[3] as { variant: string }).variant, "error")
+  assert.match(String((toasts[4] as { description: string }).description), /Unable to confirm MANUAL/)
+  assert.equal((toasts[4] as { variant: string }).variant, "error")
   assert.ok(invalidationHandler)
   if (typeof cleanup === "function") cleanup()
 })

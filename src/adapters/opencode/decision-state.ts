@@ -4,7 +4,7 @@ import {
   type RouteEvaluation,
 } from "../../core/decision-projection.ts"
 import type { ReasoningMode } from "../../core/mode-policy.ts"
-import { MAX_AUTO_SESSIONS } from "./mode-control.ts"
+import { MAX_NON_MANUAL_SESSIONS } from "./mode-control.ts"
 
 type StoredSnapshot = Omit<DecisionSnapshot, "mode">
 
@@ -35,7 +35,7 @@ export class DecisionState {
 
   modeChanged(sessionID: string, mode: ReasoningMode): void {
     if (mode === "auto") {
-      if (!this.#sessions.has(sessionID) && this.#sessions.size >= MAX_AUTO_SESSIONS) return
+      if (!this.#sessions.has(sessionID) && this.#sessions.size >= MAX_NON_MANUAL_SESSIONS) return
       this.#sessions.set(sessionID, {
         schemaVersion: 1,
         revision: this.#advance(),
@@ -89,7 +89,7 @@ export class DecisionState {
 
   #ensure(sessionID: string): boolean {
     if (this.#sessions.has(sessionID)) return true
-    return this.#sessions.size < MAX_AUTO_SESSIONS
+    return this.#sessions.size < MAX_NON_MANUAL_SESSIONS
   }
 
   #advance(): number {

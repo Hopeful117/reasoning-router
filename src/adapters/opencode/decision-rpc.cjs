@@ -26,7 +26,7 @@ const evaluation = closedObject({
 const snapshot = closedObject({
   schemaVersion: { type: "integer", const: 1 },
   revision: { type: "integer", minimum: 0 },
-  mode: enumSchema(["auto", "manual"]),
+  mode: enumSchema(["auto", "advisor", "manual"]),
   status: enumSchema(["idle", "awaiting", "evaluated"]),
   evaluation,
 }, ["schemaVersion", "revision", "mode", "status"])

@@ -419,6 +419,13 @@ test("primary context hook honors MANUAL default, AUTO routing, and MANUAL disab
   contextCallback(manualAfterAuto)
   assert.deepEqual(manualAfterAuto.options, manualAfterAutoBefore)
 
+  await executeCommand({ sessionID: "ses_test", prompt: { text: "advisor" } } as never)
+  const advisorRequest = request(levelRequests.EXPERT, { reasoningEffort: "low", custom: true })
+  const advisorBefore = structuredClone(advisorRequest.options)
+  promptCallback({ sessionID: "ses_test", messageID: "msg_advisor", prompt: { text: "ignored" } })
+  contextCallback(advisorRequest)
+  assert.deepEqual(advisorRequest.options, advisorBefore)
+
   await executeCommand({ sessionID: "ses_test", prompt: { text: "auto" } } as never)
   const reactivated = request(levelRequests.EXPERT, { reasoningEffort: "low" }, [
     { id: "msg_first", role: "user", content: [{ type: "text", text: levelRequests.EXPERT }] },
@@ -464,19 +471,25 @@ test("read-only projection RPC tracks only correlated finite session snapshots a
   assert.equal(JSON.stringify(snapshot).includes(levelRequests.COMPLEX), false)
   assert.ok(snapshot.revision > 2)
 
-  harness.prompt({ sessionID: "ses_projection", messageID: "msg_projection_next" })
-  const awaiting = await harness.snapshot("ses_projection") as {
+  await harness.setMode("ses_projection", "advisor")
+  const advisor = await harness.snapshot("ses_projection") as {
     revision: number
+    mode: string
     status: string
     evaluation?: unknown
   }
-  assert.equal(awaiting.status, "awaiting")
-  assert.equal("evaluation" in awaiting, false)
+  assert.equal(advisor.mode, "advisor")
+  assert.equal(advisor.status, "idle")
+  assert.equal("evaluation" in advisor, false)
+  assert.equal(JSON.stringify(advisor).includes(levelRequests.COMPLEX), false)
+  assert.equal("recommendation" in advisor, false)
 
+  harness.prompt({ sessionID: "ses_projection", messageID: "msg_projection_next" })
+  assert.equal((await harness.snapshot("ses_projection") as { status: string }).status, "idle")
   await harness.setMode("ses_projection", "manual")
   assert.deepEqual(await harness.snapshot("ses_projection"), {
     schemaVersion: 1,
-    revision: awaiting.revision + 1,
+    revision: advisor.revision + 1,
     mode: "manual",
     status: "idle",
   })
