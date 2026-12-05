@@ -1,6 +1,6 @@
 # Engineering Story 0012 — Real-World Classifier Reliability
 
-**Status:** OWNER APPROVED FOR CLOSURE AND GIT INTEGRATION — PULL REQUEST PENDING
+**Status:** OWNER APPROVED — PR #12 OPEN, CI PASSED — AWAITING MERGE AUTHORIZATION
 **Depends on:** Story 0002 — deterministic shared classifier; Stories 0007–0008 — evaluation and calibration assets
 **Related:** Story 0011 — experimental Desktop Advisor
 **Independent of:** Story 0005 — SUSPENDED; provider/runtime qualification is out of scope
@@ -627,3 +627,9 @@ This verdict establishes review readiness only. It does not turn the known regre
 ## 28. Owner approval for Story closure and Git integration — 2026-12-05
 
 The owner accepts the final implementation review, its two targeted corrections, and the reported validation results, and explicitly approves Story 0012 for closure and Git integration. The approved delivery is limited to the Story 0012 classifier/tests, documentation/roadmap, evaluation and benchmark code/tests, versioned development corpus, immutable baseline, and required benchmark script entries. The owner authorizes a dedicated branch and worktree from latest `main`, selective transfer/staging, commit, push, pull request to `main`, and monitoring GitHub CI. The original `packaging/experimental-v0.2.0` worktree must remain intact; unrelated packaging changes must be excluded. Merge remains prohibited pending subsequent explicit owner authorization. No additional tuning, evaluation infrastructure, release, or installation is authorized.
+
+## 29. Dedicated integration branch and pull request — 2026-12-05
+
+Story 0012 was selectively integrated on `story/0012-real-world-classifier-reliability`, based on `main` at `005d3e3e9b5f3ccc1a320cdbfb47518577a81437`. Commit `7b6b09704d899ea23906bbaf4a69f79261a8d423` contains the 12 approved Story files; no experimental packaging changes were transferred. Pull request [#12](https://github.com/Hopeful117/reasoning-router/pull/12) targets `main`. GitHub's `validate` CI check completed successfully, and the PR is reported mergeable/clean. The PR remains open; do not merge without subsequent owner authorization.
+
+The original `packaging/experimental-v0.2.0` worktree was preserved; all 18 pre-existing modified/untracked file contents matched their pre-integration SHA-256 snapshot after branch delivery. No release or plugin installation occurred. Story 0012 is ready for owner-authorized merge, not merged.
