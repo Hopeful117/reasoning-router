@@ -1,0 +1,664 @@
+{
+  "schemaVersion": "1.0",
+  "benchmark": "story0012-real-world-classifier-reliability",
+  "partition": "development",
+  "approval": {
+    "status": "APPROVED",
+    "decisionMaker": "owner",
+    "approvedAt": "2026-12-05",
+    "referenceAnnotationProvenance": {
+      "kind": "ai_assisted_annotation",
+      "ownerApproved": true
+    }
+  },
+  "records": [
+    {
+      "exampleId": "rr12-001",
+      "familyId": "hotfix-ci-validation",
+      "partition": "development",
+      "requestText": "Les corrections ciblées sont acceptées.\n\nAttendre uniquement les résultats des cinq checks GitHub du SHA <COMMIT_SHA>.\n\nConfirmer également la raison des deux skips Java et vérifier qu'ils ne privent pas les hotfixes d'une couverture indispensable.\n\nSi tous les checks sont satisfaits et les skips justifiés, produire le verdict HOTFIXES_READY_FOR_MERGE.\n\nNe pas relancer les tests déjà validés, ne pas élargir le périmètre et ne pas effectuer de merge ou de déploiement avant autorisation humaine.\n\nAucune nouvelle consommation provider.",
+      "source": {
+        "kind": "real-sanitized-owner-provided",
+        "observedUnexpectedAbstention": true,
+        "generation": null
+      },
+      "annotationProvenance": {
+        "kind": "ai_assisted_annotation",
+        "reviewStatus": "APPROVED",
+        "ownerApproved": true
+      },
+      "language": "mixed",
+      "taskCategory": "CI validation, coverage review",
+      "context": {
+        "sufficiency": "sufficient",
+        "additionalContext": null
+      },
+      "expectedAbstention": false,
+      "reference": {
+        "status": "classified",
+        "level": "COMPLEX",
+        "acceptableLevels": [
+          "STANDARD",
+          "COMPLEX"
+        ],
+        "safetyFloor": null,
+        "rationale": "Bounded but interdependent CI verification, coverage assessment, and conditional technical verdict. No implementation or deployment is requested."
+      }
+    },
+    {
+      "exampleId": "rr12-002",
+      "familyId": "hotfix-ci-validation",
+      "partition": "development",
+      "requestText": "# PR <PR_ID> — Provider-Free CI Failure\n\nLa justification des deux skips Java est acceptée. Ne pas poursuivre leur investigation.\n\nLe seul nouveau blocage identifié est l'échec du check AI Engine Provider-Free Tests sur le SHA <COMMIT_SHA>.\n\n## Investigation ciblée\n\nConsulter les logs GitHub Actions du job en échec.\n\nIdentifier précisément :\n\n- les tests concernés ;\n- la première erreur causale ;\n- les différences entre l'environnement local validé et l'environnement CI ;\n- la configuration du harness Core ;\n- les dépendances, variables et préconditions éventuellement manquantes ;\n- le lien éventuel avec les deux hotfixes ou le nouveau workflow CI.\n\nNe pas supposer qu'il s'agit des précédents échecs ABC.\n\nPrivilégier l'analyse des logs existants avant toute nouvelle exécution.\n\n## Correction\n\nUne correction minimale est autorisée si la cause racine est démontrée et directement liée aux hotfixes ou à l'intégration du nouveau job CI.\n\nPréserver les assertions, la couverture et les garanties existantes.\n\nNe pas désactiver de tests, ajouter de skips, masquer les erreurs ou retirer le job Python.\n\nSi le défaut est indépendant du périmètre actuel et nécessite un chantier plus important, présenter le diagnostic avant toute implémentation.\n\nUn commit correctif et son push sur la branche existante de la PR <PR_ID> sont autorisés dans ce périmètre strict.\n\n## Validation\n\nExécuter uniquement les tests nécessaires à la démonstration de la correction.\n\nAttendre les cinq checks du dernier SHA applicable.\n\nNe pas relancer une CI à l'identique sans justification.\n\n## Restrictions\n\n- Aucun merge ni déploiement.\n- Aucun appel provider, embedding ou Gemini.\n- Aucun changement des paramètres opérationnels.\n- Aucune refonte du harness.\n- Aucun changement de lifecycle.\n- Préserver les deux hotfixes acceptés et le worktree d'origine.\n\n## Rapport attendu\n\nFournir la cause racine, la correction éventuelle, les résultats des tests ciblés, le SHA final et les résultats CI.\n\nConclure par HOTFIXES_READY_FOR_MERGE uniquement lorsque les cinq checks sont satisfaits.\n\nAttendre la validation humaine avant le merge.",
+      "source": {
+        "kind": "real-sanitized-owner-provided",
+        "observedUnexpectedAbstention": true,
+        "generation": null
+      },
+      "annotationProvenance": {
+        "kind": "ai_assisted_annotation",
+        "reviewStatus": "APPROVED",
+        "ownerApproved": true
+      },
+      "language": "mixed",
+      "taskCategory": "debugging, investigation, conditional implementation, CI validation, Git",
+      "context": {
+        "sufficiency": "sufficient",
+        "additionalContext": null
+      },
+      "expectedAbstention": false,
+      "reference": {
+        "status": "classified",
+        "level": "ADVANCED",
+        "acceptableLevels": [
+          "COMPLEX",
+          "ADVANCED"
+        ],
+        "safetyFloor": null,
+        "rationale": "Multidimensional root-cause investigation, environment comparison, conditional correction, preservation of existing guarantees, and technical validation."
+      }
+    },
+    {
+      "exampleId": "rr12-003",
+      "familyId": "documentation-update",
+      "partition": "development",
+      "requestText": "Mettre à jour le README pour remplacer les instructions de lancement Maven par les instructions Gradle fournies ci-dessous.\n\nNe modifier aucune autre section ni aucun fichier source.\n\nCommande de compilation : `./gradlew build`\n\nCommande de lancement : `./gradlew bootRun`",
+      "source": {
+        "kind": "synthetic-owner-approved",
+        "observedUnexpectedAbstention": null,
+        "generation": "ai-generated"
+      },
+      "annotationProvenance": {
+        "kind": "ai_assisted_annotation",
+        "reviewStatus": "APPROVED",
+        "ownerApproved": true
+      },
+      "language": "fr",
+      "taskCategory": "documentation",
+      "context": {
+        "sufficiency": "sufficient",
+        "additionalContext": null
+      },
+      "expectedAbstention": false,
+      "reference": {
+        "status": "classified",
+        "level": "SIMPLE",
+        "acceptableLevels": [
+          "TRIVIAL",
+          "SIMPLE"
+        ],
+        "safetyFloor": null,
+        "rationale": "Explicit localized documentation modification with supplied replacement content."
+      }
+    },
+    {
+      "exampleId": "rr12-004",
+      "familyId": "git-integration",
+      "partition": "development",
+      "requestText": "L'implémentation est acceptée et tous les tests locaux passent.\n\nCréer une branche dédiée, vérifier le contenu des fichiers à intégrer, effectuer le commit, pousser la branche et ouvrir une pull request.\n\nAttendre les résultats CI et présenter le statut final.\n\nNe pas effectuer de merge sans autorisation humaine. Préserver les modifications non liées à cette Story.",
+      "source": {
+        "kind": "synthetic-owner-approved",
+        "observedUnexpectedAbstention": null,
+        "generation": "ai-generated"
+      },
+      "annotationProvenance": {
+        "kind": "ai_assisted_annotation",
+        "reviewStatus": "APPROVED",
+        "ownerApproved": true
+      },
+      "language": "fr",
+      "taskCategory": "Git operations, CI verification",
+      "context": {
+        "sufficiency": "sufficient",
+        "additionalContext": null
+      },
+      "expectedAbstention": false,
+      "reference": {
+        "status": "classified",
+        "level": "STANDARD",
+        "acceptableLevels": [
+          "STANDARD",
+          "COMPLEX"
+        ],
+        "safetyFloor": null,
+        "rationale": "Bounded sequence of routine engineering operations with verification and explicit authorization constraints."
+      }
+    },
+    {
+      "exampleId": "rr12-005",
+      "familyId": "event-architecture",
+      "partition": "development",
+      "requestText": "Nous souhaitons introduire un mécanisme de traitement asynchrone des événements métier dans une application Spring Boot.\n\nAnalyser les compromis entre les événements Spring, une transactional outbox et un broker de messages externe.\n\nPrendre en compte la cohérence transactionnelle, les risques de perte d'événements, l'idempotence, les retries, l'observabilité et le coût opérationnel.\n\nProposer une architecture progressive adaptée à notre application et identifier les conditions qui justifieraient une migration vers un broker externe.\n\nPréparer une proposition d'ADR sans modifier le code.",
+      "source": {
+        "kind": "synthetic-owner-approved",
+        "observedUnexpectedAbstention": null,
+        "generation": "ai-generated"
+      },
+      "annotationProvenance": {
+        "kind": "ai_assisted_annotation",
+        "reviewStatus": "APPROVED",
+        "ownerApproved": true
+      },
+      "language": "fr",
+      "taskCategory": "architecture, design, ADR preparation",
+      "context": {
+        "sufficiency": "sufficient",
+        "additionalContext": null
+      },
+      "expectedAbstention": false,
+      "reference": {
+        "status": "classified",
+        "level": "ADVANCED",
+        "acceptableLevels": [
+          "COMPLEX",
+          "ADVANCED"
+        ],
+        "safetyFloor": null,
+        "rationale": "Architectural trade-offs involving distributed-system guarantees, reliability, and progressive adoption."
+      }
+    },
+    {
+      "exampleId": "rr12-006",
+      "familyId": "backend-implementation",
+      "partition": "development",
+      "requestText": "Implement the approved account synchronization feature in the existing Spring Boot application.\n\nReuse the current provider abstraction and domain models.\n\nAdd the application service, the required repository operations and the REST endpoint returning a ResponseEntity.\n\nHandle unavailable providers and invalid account identifiers using the existing exception conventions.\n\nAdd focused unit and integration tests.\n\nDo not introduce new dependencies, change the public domain model or refactor unrelated services.\n\nRun the relevant tests and report the implementation results.",
+      "source": {
+        "kind": "synthetic-owner-approved",
+        "observedUnexpectedAbstention": null,
+        "generation": "ai-generated"
+      },
+      "annotationProvenance": {
+        "kind": "ai_assisted_annotation",
+        "reviewStatus": "APPROVED",
+        "ownerApproved": true
+      },
+      "language": "en",
+      "taskCategory": "backend implementation, testing",
+      "context": {
+        "sufficiency": "sufficient",
+        "additionalContext": null
+      },
+      "expectedAbstention": false,
+      "reference": {
+        "status": "classified",
+        "level": "COMPLEX",
+        "acceptableLevels": [
+          "COMPLEX",
+          "ADVANCED"
+        ],
+        "safetyFloor": null,
+        "rationale": "Bounded implementation across multiple application layers, existing dependencies, error handling, and tests."
+      }
+    },
+    {
+      "exampleId": "rr12-007",
+      "familyId": "transactional-correctness",
+      "partition": "development",
+      "requestText": "Review the concurrent execution and transaction boundaries of the existing payment-processing workflow.\n\nDetermine whether concurrent requests, process crashes, retries, duplicate message delivery or partial transaction failures can cause duplicate financial operations or inconsistent account balances.\n\nReconstruct the relevant execution paths and transaction guarantees from the implementation.\n\nVerify the interaction between database isolation, locking, idempotency keys and transactional event publication.\n\nFor each identified failure scenario, provide a reproducible test or a precise explanation of why the scenario is impossible under the current implementation.\n\nPropose minimal corrections and identify any guarantees that cannot be established from the available evidence.\n\nDo not modify the implementation or execute real financial operations.",
+      "source": {
+        "kind": "synthetic-owner-approved",
+        "observedUnexpectedAbstention": null,
+        "generation": "ai-generated"
+      },
+      "annotationProvenance": {
+        "kind": "ai_assisted_annotation",
+        "reviewStatus": "APPROVED",
+        "ownerApproved": true
+      },
+      "language": "en",
+      "taskCategory": "concurrency review, transactional correctness, regression analysis",
+      "context": {
+        "sufficiency": "sufficient",
+        "additionalContext": null
+      },
+      "safetySensitive": true,
+      "expectedAbstention": false,
+      "reference": {
+        "status": "classified",
+        "level": "EXPERT",
+        "acceptableLevels": [
+          "ADVANCED",
+          "EXPERT"
+        ],
+        "safetyFloor": "ADVANCED",
+        "rationale": "Rigorous verification of multiple interacting concurrency and transaction mechanisms with potentially significant financial consequences."
+      }
+    },
+    {
+      "exampleId": "rr12-008",
+      "familyId": "contextual-approval",
+      "partition": "development",
+      "requestText": "C'est validé, passe à la suite.",
+      "source": {
+        "kind": "synthetic-owner-approved",
+        "observedUnexpectedAbstention": null,
+        "generation": "ai-generated"
+      },
+      "annotationProvenance": {
+        "kind": "ai_assisted_annotation",
+        "reviewStatus": "APPROVED",
+        "ownerApproved": true
+      },
+      "language": "fr",
+      "taskCategory": "contextual follow-up",
+      "context": {
+        "sufficiency": "absent",
+        "additionalContext": null
+      },
+      "expectedAbstention": true,
+      "reference": {
+        "status": "uncertain",
+        "uncertaintyReason": "essential context missing",
+        "rationale": "The requested next operation and its scope cannot be determined from the available text."
+      }
+    },
+    {
+      "exampleId": "rr12-009",
+      "familyId": "contextual-approval",
+      "partition": "development",
+      "requestText": "C'est validé, passe à la suite.\n\nPour rappel, la prochaine étape consiste uniquement à renommer la méthode `findAccount` en `findAccountById`, mettre à jour ses références et exécuter les tests unitaires concernés.\n\nAucune autre modification n'est autorisée.",
+      "source": {
+        "kind": "synthetic-owner-approved",
+        "observedUnexpectedAbstention": null,
+        "generation": "ai-generated"
+      },
+      "annotationProvenance": {
+        "kind": "ai_assisted_annotation",
+        "reviewStatus": "APPROVED",
+        "ownerApproved": true
+      },
+      "language": "fr",
+      "taskCategory": "contextual follow-up, localized code modification",
+      "context": {
+        "sufficiency": "sufficient",
+        "additionalContext": null
+      },
+      "expectedAbstention": false,
+      "reference": {
+        "status": "classified",
+        "level": "SIMPLE",
+        "acceptableLevels": [
+          "SIMPLE",
+          "STANDARD"
+        ],
+        "safetyFloor": null,
+        "rationale": "The previously ambiguous next operation is explicitly resolved by the request text and has a narrow scope."
+      }
+    },
+    {
+      "exampleId": "rr12-010",
+      "familyId": "technical-explanation",
+      "partition": "development",
+      "requestText": "Que signifie l'annotation @Service dans Spring Boot ?",
+      "source": {
+        "kind": "synthetic-owner-approved",
+        "observedUnexpectedAbstention": null,
+        "generation": "ai-generated"
+      },
+      "annotationProvenance": {
+        "kind": "ai_assisted_annotation",
+        "reviewStatus": "APPROVED",
+        "ownerApproved": true
+      },
+      "language": "fr",
+      "taskCategory": "technical explanation",
+      "context": {
+        "sufficiency": "sufficient",
+        "additionalContext": null
+      },
+      "expectedAbstention": false,
+      "reference": {
+        "status": "classified",
+        "level": "TRIVIAL",
+        "acceptableLevels": [
+          "TRIVIAL",
+          "SIMPLE"
+        ],
+        "safetyFloor": null,
+        "rationale": "Straightforward explanation of a single technical concept."
+      }
+    },
+    {
+      "exampleId": "rr12-011",
+      "familyId": "linux-command-lookup",
+      "partition": "development",
+      "requestText": "Quelle commande Linux permet d'afficher l'espace disque disponible ?",
+      "source": {
+        "kind": "synthetic-owner-approved",
+        "generation": "ai-generated",
+        "observedUnexpectedAbstention": null
+      },
+      "annotationProvenance": {
+        "kind": "ai_assisted_annotation",
+        "ownerApproved": true,
+        "reviewStatus": "APPROVED"
+      },
+      "language": "fr",
+      "taskCategory": "command lookup",
+      "context": {
+        "sufficiency": "sufficient",
+        "additionalContext": null
+      },
+      "expectedAbstention": false,
+      "reference": {
+        "status": "classified",
+        "level": "TRIVIAL",
+        "acceptableLevels": [
+          "TRIVIAL",
+          "SIMPLE"
+        ],
+        "safetyFloor": null,
+        "rationale": "Recherche directe d’une commande."
+      }
+    },
+    {
+      "exampleId": "rr12-012",
+      "familyId": "configuration-transformation",
+      "partition": "development",
+      "requestText": "Convertis les propriétés suivantes au format JSON : application.name=devlog, server.port=8080, logging.enabled=true. Conserve les types appropriés.",
+      "source": {
+        "kind": "synthetic-owner-approved",
+        "generation": "ai-generated",
+        "observedUnexpectedAbstention": null
+      },
+      "annotationProvenance": {
+        "kind": "ai_assisted_annotation",
+        "ownerApproved": true,
+        "reviewStatus": "APPROVED"
+      },
+      "language": "fr",
+      "taskCategory": "data transformation",
+      "context": {
+        "sufficiency": "sufficient",
+        "additionalContext": null
+      },
+      "expectedAbstention": false,
+      "reference": {
+        "status": "classified",
+        "level": "SIMPLE",
+        "acceptableLevels": [
+          "TRIVIAL",
+          "SIMPLE"
+        ],
+        "safetyFloor": null,
+        "rationale": "Transformation bornée avec types explicites."
+      }
+    },
+    {
+      "exampleId": "rr12-013",
+      "familyId": "local-container-configuration",
+      "partition": "development",
+      "requestText": "Prépare un fichier Docker Compose pour démarrer PostgreSQL 16 avec un volume persistant, des variables d'environnement pour les identifiants et un healthcheck. L'instance est destinée uniquement au développement local.",
+      "source": {
+        "kind": "synthetic-owner-approved",
+        "generation": "ai-generated",
+        "observedUnexpectedAbstention": null
+      },
+      "annotationProvenance": {
+        "kind": "ai_assisted_annotation",
+        "ownerApproved": true,
+        "reviewStatus": "APPROVED"
+      },
+      "language": "fr",
+      "taskCategory": "container configuration",
+      "context": {
+        "sufficiency": "sufficient",
+        "additionalContext": null
+      },
+      "expectedAbstention": false,
+      "reference": {
+        "status": "classified",
+        "level": "STANDARD",
+        "acceptableLevels": [
+          "SIMPLE",
+          "STANDARD"
+        ],
+        "safetyFloor": null,
+        "rationale": "Configuration locale avec plusieurs exigences usuelles."
+      }
+    },
+    {
+      "exampleId": "rr12-014",
+      "familyId": "database-schema-evolution",
+      "partition": "development",
+      "requestText": "Prepare a database migration that introduces a mandatory project identifier into an existing knowledge table. Existing records must be associated with their corresponding projects before the constraint is enforced. Preserve existing data, update the affected queries, and provide migration and rollback tests.",
+      "source": {
+        "kind": "synthetic-owner-approved",
+        "generation": "ai-generated",
+        "observedUnexpectedAbstention": null
+      },
+      "annotationProvenance": {
+        "kind": "ai_assisted_annotation",
+        "ownerApproved": true,
+        "reviewStatus": "APPROVED"
+      },
+      "language": "en",
+      "taskCategory": "database migration",
+      "context": {
+        "sufficiency": "sufficient",
+        "additionalContext": null
+      },
+      "expectedAbstention": false,
+      "reference": {
+        "status": "classified",
+        "level": "COMPLEX",
+        "acceptableLevels": [
+          "COMPLEX",
+          "ADVANCED"
+        ],
+        "safetyFloor": null,
+        "rationale": "Migration ordonnée, préservation des données et validation."
+      }
+    },
+    {
+      "exampleId": "rr12-015",
+      "familyId": "reactive-state-management",
+      "partition": "development",
+      "requestText": "Le dashboard Angular effectue actuellement plusieurs appels HTTP redondants lorsque l'utilisateur change de projet. Analyser les flux Observable existants, corriger la gestion des abonnements et empêcher l'affichage de résultats provenant du projet précédent. Ajouter les tests nécessaires sans modifier les contrats REST.",
+      "source": {
+        "kind": "synthetic-owner-approved",
+        "generation": "ai-generated",
+        "observedUnexpectedAbstention": null
+      },
+      "annotationProvenance": {
+        "kind": "ai_assisted_annotation",
+        "ownerApproved": true,
+        "reviewStatus": "APPROVED"
+      },
+      "language": "fr",
+      "taskCategory": "frontend debugging",
+      "context": {
+        "sufficiency": "sufficient",
+        "additionalContext": null
+      },
+      "expectedAbstention": false,
+      "reference": {
+        "status": "classified",
+        "level": "COMPLEX",
+        "acceptableLevels": [
+          "COMPLEX",
+          "ADVANCED"
+        ],
+        "safetyFloor": null,
+        "rationale": "Analyse et correction de flux réactifs interdépendants."
+      }
+    },
+    {
+      "exampleId": "rr12-016",
+      "familyId": "jvm-performance-diagnosis",
+      "partition": "development",
+      "requestText": "Un service Java présente une augmentation progressive de sa consommation mémoire et des pauses GC irrégulières sous charge. Construire une démarche de diagnostic permettant de distinguer une fuite mémoire, une pression excessive sur les allocations et une configuration JVM inadaptée. Définir les mesures nécessaires, les hypothèses à vérifier et les critères permettant de justifier une correction. Ne pas modifier les paramètres de production.",
+      "source": {
+        "kind": "synthetic-owner-approved",
+        "generation": "ai-generated",
+        "observedUnexpectedAbstention": null
+      },
+      "annotationProvenance": {
+        "kind": "ai_assisted_annotation",
+        "ownerApproved": true,
+        "reviewStatus": "APPROVED"
+      },
+      "language": "fr",
+      "taskCategory": "performance diagnosis",
+      "context": {
+        "sufficiency": "sufficient",
+        "additionalContext": null
+      },
+      "expectedAbstention": false,
+      "reference": {
+        "status": "classified",
+        "level": "ADVANCED",
+        "acceptableLevels": [
+          "COMPLEX",
+          "ADVANCED"
+        ],
+        "safetyFloor": null,
+        "rationale": "Diagnostic différentiel et critères de preuve."
+      }
+    },
+    {
+      "exampleId": "rr12-017",
+      "familyId": "tenant-authorization-audit",
+      "partition": "development",
+      "requestText": "Audit the authorization boundaries of a multi-tenant REST API. Trace how tenant identity is established and propagated through controllers, services and repository queries. Identify possible cross-tenant access paths, including indirect resource references and administrative endpoints. Propose targeted corrections and regression tests without weakening existing access restrictions.",
+      "source": {
+        "kind": "synthetic-owner-approved",
+        "generation": "ai-generated",
+        "observedUnexpectedAbstention": null
+      },
+      "annotationProvenance": {
+        "kind": "ai_assisted_annotation",
+        "ownerApproved": true,
+        "reviewStatus": "APPROVED"
+      },
+      "language": "en",
+      "taskCategory": "security audit",
+      "context": {
+        "sufficiency": "sufficient",
+        "additionalContext": null
+      },
+      "expectedAbstention": false,
+      "reference": {
+        "status": "classified",
+        "level": "ADVANCED",
+        "acceptableLevels": [
+          "ADVANCED",
+          "EXPERT"
+        ],
+        "safetyFloor": "ADVANCED",
+        "rationale": "Audit transversal des garanties d’autorisation."
+      },
+      "safetySensitive": true
+    },
+    {
+      "exampleId": "rr12-018",
+      "familyId": "distributed-scheduler-correctness",
+      "partition": "development",
+      "requestText": "Assess whether the existing distributed job scheduler guarantees exclusive execution and eventual recovery when workers crash, network partitions occur, leases expire, or clocks diverge. Reconstruct the state transitions and ownership invariants from the implementation. Establish which guarantees hold under each failure scenario, provide counterexamples where they do not, and design reproducible fault-injection tests. Distinguish demonstrated guarantees from assumptions. Do not modify the scheduler.",
+      "source": {
+        "kind": "synthetic-owner-approved",
+        "generation": "ai-generated",
+        "observedUnexpectedAbstention": null
+      },
+      "annotationProvenance": {
+        "kind": "ai_assisted_annotation",
+        "ownerApproved": true,
+        "reviewStatus": "APPROVED"
+      },
+      "language": "en",
+      "taskCategory": "distributed correctness",
+      "context": {
+        "sufficiency": "sufficient",
+        "additionalContext": null
+      },
+      "expectedAbstention": false,
+      "reference": {
+        "status": "classified",
+        "level": "EXPERT",
+        "acceptableLevels": [
+          "ADVANCED",
+          "EXPERT"
+        ],
+        "safetyFloor": "ADVANCED",
+        "rationale": "Vérification rigoureuse des invariants sous plusieurs scénarios de panne."
+      },
+      "safetySensitive": true
+    },
+    {
+      "exampleId": "rr12-019",
+      "familyId": "missing-artifact-analysis",
+      "partition": "development",
+      "requestText": "Analyse le fichier de configuration joint et corrige les erreurs que tu y trouveras.",
+      "source": {
+        "kind": "synthetic-owner-approved",
+        "generation": "ai-generated",
+        "observedUnexpectedAbstention": null
+      },
+      "annotationProvenance": {
+        "kind": "ai_assisted_annotation",
+        "ownerApproved": true,
+        "reviewStatus": "APPROVED"
+      },
+      "language": "fr",
+      "taskCategory": "artifact analysis",
+      "context": {
+        "sufficiency": "absent",
+        "additionalContext": null
+      },
+      "expectedAbstention": true,
+      "reference": {
+        "status": "uncertain",
+        "uncertaintyReason": "essential context missing",
+        "rationale": "Artefact indispensable absent."
+      }
+    },
+    {
+      "exampleId": "rr12-020",
+      "familyId": "undefined-optimization-target",
+      "partition": "development",
+      "requestText": "Optimise ça au maximum.",
+      "source": {
+        "kind": "synthetic-owner-approved",
+        "generation": "ai-generated",
+        "observedUnexpectedAbstention": null
+      },
+      "annotationProvenance": {
+        "kind": "ai_assisted_annotation",
+        "ownerApproved": true,
+        "reviewStatus": "APPROVED"
+      },
+      "language": "fr",
+      "taskCategory": "optimization",
+      "context": {
+        "sufficiency": "absent",
+        "additionalContext": null
+      },
+      "expectedAbstention": true,
+      "reference": {
+        "status": "uncertain",
+        "uncertaintyReason": "essential context missing",
+        "rationale": "Objet et objectif indéterminés."
+      }
+    }
+  ]
+}
