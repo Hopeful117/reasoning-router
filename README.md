@@ -2,7 +2,7 @@
 
 Adaptive reasoning effort routing for AI coding agents, starting with OpenCode.
 
-> **Status: initial development.** Stories 0002–0004 implement a deterministic classifier, exact-route adaptive routing, and explicit AUTO/MANUAL controls. Story 0009 is accepted for integration and adds a bounded server projection, read-only snapshot RPC, and native ComposerPill session UI. The ComposerPill is implemented but has not been runtime-qualified in OpenCode Desktop; GUI synchronization tests are mocked. Story 0004's required Desktop success notifications failed to appear and that limitation remains unresolved; TUI plugin activation is blocked. The plugin is not permanently installed. Packaged Release qualification, provider serialization/acceptance, actual reasoning behavior, quality, latency improvement, and token savings are not established.
+> **Status: initial development.** Stories 0002–0004 implement a deterministic classifier, exact-route adaptive routing, and explicit AUTO/MANUAL controls. Story 0011 adds a local ADVISOR mode to the experimental ComposerPill: it recommends a static OpenAI model/effort profile from available draft text, but does not apply it. Account entitlement and Desktop runtime presentation remain unverified. Story 0009's GUI synchronization is mock-tested; Story 0004's required Desktop success notifications failed to appear and that limitation remains unresolved; TUI plugin activation is blocked. The plugin is not permanently installed. Packaged Release qualification, provider serialization/acceptance, actual reasoning behavior, quality, latency improvement, and token savings are not established.
 
 Reasoning Router explores how an AI coding agent can select an appropriate reasoning effort for a request's complexity, ambiguity, scope, and risk—without switching the model or provider chosen by the user.
 
@@ -36,12 +36,13 @@ Actual values depend on the selected model and provider. Labels such as `low`, `
 
 ## Modes and control
 
-The planned modes are:
+The session-scoped modes are:
 
 - **AUTO** — adapt effort for eligible requests.
+- **ADVISOR** — locally recommend a static OpenAI model/effort profile from available composer text; never apply it.
 - **MANUAL** — leave the user's selected reasoning configuration unchanged.
 
-The implementation exposes session-scoped AUTO/MANUAL commands and native GUI/TUI palette actions. MANUAL is the default; AUTO is opt-in and may override the selected reasoning effort for eligible requests. The experimental ComposerPill displays server-confirmed mode and a bounded latest-decision summary through a read-only snapshot RPC. Its GUI synchronization behavior is mocked-test validated, but its rendering, accessibility, and runtime reconnection behavior have not been verified in Desktop. The plugin remains inactive unless explicitly configured by the owner.
+The implementation exposes session-scoped AUTO/ADVISOR/MANUAL server and Desktop GUI actions. MANUAL is the default; AUTO is opt-in and may override the selected reasoning effort for eligible requests. ADVISOR is local and passive: its draft and recommendation do not enter RPC, and it does not change model, provider, or effort. The experimental ComposerPill displays server-confirmed mode and a bounded AUTO decision summary through a read-only snapshot RPC. GUI synchronization is mocked-test validated, but rendering, accessibility, and runtime reconnection have not been verified in Desktop. The plugin remains inactive unless explicitly configured by the owner.
 
 ## Platforms
 
@@ -69,7 +70,7 @@ npm test
 npm run build
 ```
 
-The repository contains classifier, adaptive-routing, and mode-control implementations with focused deterministic tests. They are development capabilities, not an active OpenCode configuration. See [Story 0001](docs/stories/0001-opencode-native-reasoning-override-poc.md), [Story 0003](docs/stories/0003-adaptive-reasoning-routing.md), and [Story 0004](docs/stories/0004-auto-manual-controls.md) for evidence boundaries.
+The repository contains classifier, adaptive-routing, mode-control, and passive Advisor implementations with focused deterministic tests. They are development capabilities, not an active OpenCode configuration. See [Story 0001](docs/stories/0001-opencode-native-reasoning-override-poc.md), [Story 0003](docs/stories/0003-adaptive-reasoning-routing.md), [Story 0004](docs/stories/0004-auto-manual-controls.md), and [Story 0011](docs/stories/0011-deterministic-openai-advisor.md) for evidence boundaries.
 
 ## Contributing
 

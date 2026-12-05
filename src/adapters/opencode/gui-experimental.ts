@@ -1,10 +1,12 @@
 import { Command, ComposerPill, Plugin } from "@opencode/plugin/gui"
+import { classify } from "../../core/classification.ts"
+import { recommendAdvisorProfile } from "../../core/advisor-policy.ts"
 import { DecisionRouterRpc } from "./decision-rpc.cjs"
 import { SnapshotCoordinator } from "./decision-view.cjs"
 
 const MODE_COMMAND = "reasoning-router"
 const MODE_COMMAND_DESCRIPTION =
-  "Reasoning Router session mode control (AUTO/MANUAL; reasoning-router-mode-v1)"
+  "Reasoning Router session mode control (AUTO/ADVISOR/MANUAL; reasoning-router-mode-v2)"
 
 const REASON_COPY = {
   UNCERTAIN: "Classification was uncertain; native effort was preserved.",
@@ -12,6 +14,15 @@ const REASON_COPY = {
   INELIGIBLE: "This request was not eligible; native effort was preserved.",
   CAPABILITY_UNAVAILABLE: "Routing capability was unavailable; native effort was preserved.",
   NONE: "No additional reason is available.",
+}
+
+const ADVISOR_REASON_COPY = {
+  LOWEST_DECLARED_EFFORT: "Lowest documented effort for a clear, minimal request.",
+  ROUTINE_BASE_MODEL: "Keep routine work on the existing base model.",
+  BASELINE_EFFORT: "Use the existing model's baseline effort.",
+  FIRST_MODEL_ESCALATION: "First model escalation in the approved policy.",
+  HIGHER_CLASSIFIED_COMPLEXITY: "Higher effort for higher classified complexity.",
+  HIGH_EFFORT_CAPPED: "High effort selected; policy does not escalate beyond high.",
 }
 
 function isOwnedCommand(command) {
@@ -22,7 +33,15 @@ function unavailableView(view) {
   return view.status !== "ready" || !view.snapshot
 }
 
-function displayRows(view, changeMode) {
+function advisorForDraft(text) {
+  try {
+    return recommendAdvisorProfile(classify({ requestText: text }))
+  } catch {
+    return { kind: "abstain", reason: "INVALID_CLASSIFICATION" }
+  }
+}
+
+function displayRows(view, changeMode, advisorDecision) {
   const rows = [
     {
       id: "mode-auto",
@@ -33,6 +52,11 @@ function displayRows(view, changeMode) {
       id: "mode-manual",
       label: "Enable MANUAL",
       run: () => { void changeMode("manual") },
+    },
+    {
+      id: "mode-advisor",
+      label: "Enable ADVISOR",
+      run: () => { void changeMode("advisor") },
     },
   ]
 
@@ -57,6 +81,43 @@ function displayRows(view, changeMode) {
       label: "No routing decision",
       detail: "Reasoning Router does not evaluate requests in MANUAL.",
     })
+    return rows
+  }
+
+  if (snapshot.mode === "advisor") {
+    if (!advisorDecision || advisorDecision.kind === "abstain") {
+      rows.push({
+        id: "advisor-abstain",
+        label: "No Advisor recommendation",
+        detail: advisorDecision?.reason === "UNCERTAIN_CLASSIFICATION"
+          ? "Classification was uncertain or the draft is empty."
+          : "The current draft or static profile was unavailable.",
+      })
+    } else {
+      rows.push({
+        id: "advisor-classification",
+        label: `Classifier estimate: ${advisorDecision.level} (${advisorDecision.confidence} confidence)`,
+      })
+      rows.push({
+        id: "advisor-model",
+        label: `Recommended model: ${advisorDecision.openCodeModelID}`,
+      })
+      rows.push({
+        id: "advisor-effort",
+        label: `Recommended effort: ${advisorDecision.reasoningEffort}`,
+      })
+      rows.push({
+        id: "advisor-reason",
+        label: ADVISOR_REASON_COPY[advisorDecision.rationale] ?? "Deterministic policy recommendation.",
+      })
+      rows.push({ id: "advisor-not-applied", label: "Recommendation only — not applied." })
+      rows.push({ id: "advisor-availability", label: "Account availability unverified." })
+      rows.push({ id: "advisor-text-scope", label: "Based on available composer text only." })
+      rows.push({
+        id: "advisor-parts",
+        label: "Attachments and other non-text parts may not be considered; this may differ from the final submitted request.",
+      })
+    }
     return rows
   }
 
@@ -225,7 +286,9 @@ export default Plugin.define({
             title: "Reasoning Router",
             description: mode === "auto"
               ? "AUTO confirmed for this session."
-              : "MANUAL confirmed. Reasoning Router will preserve request options.",
+              : mode === "advisor"
+                ? "ADVISOR confirmed. Recommendations do not change execution settings."
+                : "MANUAL confirmed. Reasoning Router will preserve request options.",
             variant: "success",
           })
         } catch {
@@ -234,7 +297,9 @@ export default Plugin.define({
             title: "Reasoning Router",
             description: mode === "auto"
               ? "Unable to confirm AUTO for this session."
-              : "Unable to confirm MANUAL for this session.",
+              : mode === "advisor"
+                ? "Unable to confirm ADVISOR for this session."
+                : "Unable to confirm MANUAL for this session.",
             variant: "error",
           })
         } finally {
@@ -256,19 +321,29 @@ export default Plugin.define({
         section: "session",
         run: () => changeMode("manual"),
       }))
+      ctx.add(Command, () => ({
+        id: "reasoning-router-advisor",
+        title: "Reasoning Router: Enable ADVISOR",
+        description: "Show a local, non-applied recommendation for the current composer text.",
+        section: "session",
+        run: () => changeMode("advisor"),
+      }))
       ctx.add(ComposerPill, {
         id: "reasoning-router-status",
         order: 20,
-        show: ({ session }) => {
+        show: ({ session, screen }) => {
           bindSession(session)
           const current = view.key === session.key ? view : undefined
           const unavailable = !current || unavailableView(current)
           const mode = unavailable ? "unavailable" : current.snapshot.mode.toUpperCase()
+          const advisorDecision = !unavailable && current.snapshot.mode === "advisor"
+            ? advisorForDraft(screen.composer.text())
+            : undefined
           return {
             label: `Reasoning: ${mode}`,
             title: "Reasoning Router session status",
             tone: unavailable ? "warning" : mode === "AUTO" ? "success" : undefined,
-            rows: displayRows(current ?? { status: "unavailable" }, changeMode),
+            rows: displayRows(current ?? { status: "unavailable" }, changeMode, advisorDecision),
           }
         },
       })
