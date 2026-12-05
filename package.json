@@ -41,6 +41,8 @@
     "typecheck": "tsc --noEmit",
     "test": "npm run build:gui && node --experimental-strip-types --test tests/*.test.ts tests/core/*.test.ts",
     "evaluate:classification": "node --experimental-strip-types scripts/classification-calibration/cli.ts",
+    "evaluate:classification:story0012": "node --experimental-strip-types scripts/classification-calibration/story0012-cli.ts",
+    "benchmark": "node --experimental-strip-types scripts/classification-calibration/story0012-benchmark.ts",
     "test:integration:server": "npm run build:gui && node scripts/story0004-server-proof.mjs",
     "test:integration:tui": "npm run build:gui && node scripts/story0004-server-proof.mjs --tui"
   },

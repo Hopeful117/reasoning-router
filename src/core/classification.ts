@@ -200,23 +200,19 @@ const rules: Array<[Intent, RegExp, SignalCode]> = [
   ["greeting", /^(hi|hello|hey|bonjour|salut|coucou)\b[!. ]*$/u, "INTENT_GREETING"],
   ["ack", /^(thanks|thank you|merci|d'accord|c'est clair|je valide|ok|okay)\b.*$/u, "INTENT_ACKNOWLEDGEMENT"],
   ["continue", /\b(continue|do the same|same fix|next step|carry on|poursuis|fais pareil|meme chose|etape suivante|corrige egalement|je valide.*contin\w*|ok.*continue|approved.*continue|you have my approval.*continue)\b/u, "INTENT_CONTINUE"],
-  ["transform", /\b(translate|traduire|traduis|traduit|traduisez|format|formater|formate|formatez|reformat|rewrite|turn (?:this )?.{1,40} into|transform|transformer|transforme|transformez|summari[sz]e|resume|resumer|resumes|resumez|synthesize|synthesise|extract|rename|reecrire|reecris|reecrivez|reformuler|reformule|reformulez|paraphraser|paraphrase|mets en forme|mettre en forme)\b/u, "INTENT_TRANSFORM"],
-  ["audit", /(?:^|[;.!?:]\s*|\b(?:please|also|then|and|et|puis|veuillez)\s+)(?:audit(?:er|e)?\b|review security|security review|revue de securite|controle de securite|review|inspect(?:er)?|relis(?:ez|ent)?|relire)\b/u, "INTENT_AUDIT"],
-  ["verify", /\b(prove|formally verify|verify|validate|establish .*invariant|prouve|verifie|demontrer|demontrer formellement)\b/u, "INTENT_VERIFY"],
-  ["debug", /\b(debug|debugger|diagnose|diagnostiquer|fix|fixe|corrige|bug|error|fails?|failing|doesn't work|ne fonctionne pas|erreur|echoue|echec|why does|why can|pourquoi|trace (?:the )?(?:failure|error|stack|execution)|tracer? (?:le )?(?:chemin|parcours)|analy[sz]e .*error|analy[sz]e .*failure|analyser .*erreur|analyser .*echec|analyse .*chemin d'echec)\b/u, "INTENT_DEBUG"],
+  ["transform", /\b(translate|traduire|traduis|traduit|traduisez|format|formater|formate|formatez|reformat|rewrite|turn (?:this )?.{1,40} into|transform|transformer|transforme|transformez|summari[sz]e|resume|resumer|resumes|resumez|synthesize|synthesise|extract|rename|reecrire|reecris|reecrivez|reformuler|reformule|reformulez|paraphraser|paraphrase|mets en forme|mettre en forme|replace|remplacer|remplace|remplacez)\b/u, "INTENT_TRANSFORM"],
+  ["audit", /(?:^|[;.!?:]\s*|\b(?:please|also|then|and|et|puis|veuillez)\s+)(?:audit(?:er|e)?\b|review security|security review|revue de securite|controle de securite|review|inspect(?:er)?|relis(?:ez|ent)?|relire|assess|evaluate)\b/u, "INTENT_AUDIT"],
+  ["verify", /\b(prove|formally verify|verify|validate|establish .*invariant|prouve|verifie|verifier|verifiez|verifions|demontrer|demontre|demontrez|confirm|confirms|confirmed|confirmer|confirme|confirmez|vérifier|vérifie)\b/u, "INTENT_VERIFY"],
+  ["debug", /\b(debug|debugger|diagnose|diagnostiquer|diagnostic|fix|fixe|corrige|correct|corrects|corrected|bug|error|fails?|failing|doesn't work|ne fonctionne pas|erreur|echoue|echec|why does|why can|pourquoi|trace (?:the )?(?:failure|error|stack|execution)|tracer? (?:le )?(?:chemin|parcours)|analy[sz]e\b|analyser|distinguer|differentiate)\b/u, "INTENT_DEBUG"],
   ["design", /(?:^|[;.!?:]\s*|\b(?:please|also|then|and|et|puis|veuillez)\s+)(?:design|architect|concois|concevoir)\b|\bredesign\b|\bpropose\b.{0,60}\barchitecture\b/u, "INTENT_DESIGN"],
   ["compare", /\b(compare|comparer|versus|trade-?offs?|compromis)\b/u, "INTENT_COMPARE"],
-  ["implement", /\b(implement|add|change|create|build|write|update|modify|ajoute|ajouter|implemente|modifier|cree|ecris|corrige)\b/u, "INTENT_IMPLEMENT"],
-  ["explain", /\b(explain|describe|what does|how does|expliqu\w*|decris|qu'est-ce que|comment fonctionne)\b/u, "INTENT_EXPLAIN"],
-  ["fact", /\b(what is|who is|where is|when did|capital|quelle est|quel est|qui est|combien|define|definition)\b/u, "INTENT_FACT"],
+  ["implement", /\b(implement|add|change|create|build|write|update|modify|prepare|ajoute|ajouter|implemente|modifier|cree|ecris|corrige|produire|produis|creer|preparer|mettre a jour|renommer|renomme|lancer|executer|relancer|pousser|ouvrir|effectuer)\b/u, "INTENT_IMPLEMENT"],
+  ["explain", /\b(explain|describe|what does|how does|expliqu\w*|decris|qu'est-ce que|comment fonctionne|que signifie|qu'est-ce qui signifie)\b/u, "INTENT_EXPLAIN"],
+  ["fact", /\b(what is|who is|where is|when did|capital|quelle est|quel est|qui est|combien|quelle commande|quel commande|define|definition)\b/u, "INTENT_FACT"],
  ]
 
 const NEGATABLE_OPERATIONS =
   String.raw`(?:audit(?:er|e)?|review|inspect(?:er)?|debug(?:ger)?|diagnose|diagnostiquer|trace|tracer|analy[sz]e|analyser|fixe?|corrige|verifie|verify|prove|prouve|design|concevoir|concois|implement(?:er|e)?|delete|supprimer|effacer|drop|erase|translate|traduire|traduis|rewrite|transform(?:er|e|ez)?|formater|formate|resumer|reecrire|reformuler|paraphraser)`
-const OPERATION_WORDS = new RegExp(
-  String.raw`\b(?:audit(?:er|e)?|review|inspect(?:er)?|debug(?:ger)?|diagnose|diagnostiquer|trace|tracer|analy[sz]e|analyser|fixe?|corrige|verifie|verify|prove|prouve|design|concevoir|concois|implement(?:er|e)?|delete|supprimer|effacer|drop|erase|translate|traduire|traduis|rewrite|transform(?:er|e|ez)?|format(?:er|e)?|resumer|reecrire|reformuler|paraphraser)\b`,
-  "u",
-)
 const NEGATION_PATTERNS = [
   new RegExp(String.raw`\b(?:do not|don't|never|not)\s+${NEGATABLE_OPERATIONS}(?:\s+[\p{L}\p{N}'-]+){0,6}`, "gu"),
   new RegExp(String.raw`\bne\s+(?:pas|jamais)\s+${NEGATABLE_OPERATIONS}(?:\s+[\p{L}\p{N}'-]+){0,5}`, "gu"),
@@ -238,7 +234,7 @@ function evidence(text: string, role: ContextMessage["role"] | "current"): Evide
   if (/\b(proof|theorem|invariant|formal|mathematical|equation)\b/u.test(lookup)) add(signals, "ARTIFACT_FORMAL_OR_MATH")
 
   const intentLookup = NEGATION_PATTERNS.reduce((text, pattern) => text.replace(pattern, " "), lookup)
-  const unresolvedNegation = NEGATION_MARKERS.test(intentLookup) && OPERATION_WORDS.test(intentLookup)
+  const unresolvedNegation = /\b(?:do not|don't)\s+(?:never|not)\b|\b(?:never|not)\s+(?:do not|don't)\b/u.test(intentLookup)
   if (intentLookup !== lookup || NEGATION_MARKERS.test(lookup)) add(signals, "OPERATION_NEGATED_OR_QUOTED")
   if (unresolvedNegation) add(signals, "SIGNALS_CONFLICT")
   const operationLookup = intentLookup
@@ -256,6 +252,12 @@ function evidence(text: string, role: ContextMessage["role"] | "current"): Evide
     const primary = found.map(([i]) => i)
     const strong = primary.filter((i) => ["audit", "verify", "debug", "design", "compare"].includes(i))
     if (approvalToContinue) intent = "continue"
+    else if (primary.includes("audit") && /^\s*assess\b/u.test(intentLookup)) intent = "audit"
+    else if (primary.includes("audit") && primary.includes("explain")
+      && /^\s*(?:inspect|review)\b/u.test(intentLookup)
+      && /\bexplain how\b/u.test(intentLookup)) intent = "explain"
+    else if (strong.includes("audit") && strong.includes("verify") && /^\s*review\b/u.test(intentLookup)
+      && !/\bformally prove\b/u.test(intentLookup)) intent = "audit"
     else if (strong.includes("audit") && strong.includes("verify")) {
       ambiguousOperation = true
       add(signals, "SIGNALS_CONFLICT")
@@ -284,9 +286,12 @@ function evidence(text: string, role: ContextMessage["role"] | "current"): Evide
   const distinctOperations = new Set(found
     .map(([operation]) => operation)
     .filter((operation) => !["fact", "ack", "greeting", "continue", "unknown"].includes(operation)))
+  const operationMentions = operationLookup.match(
+    /\b(?:implement|add|change|create|build|write|update|modify|prepare|replace|verify|validate|confirm|review|audit|diagnose|fix|analy[sz]e|inspect|renam\w*|execute|implementer|ajouter|modifier|creer|preparer|remplacer|verifie|verifier|verifiez|confirmer|confirme|examiner|corriger|analyser|renommer|executer)\b/gu,
+  )?.length ?? 0
   if (/\b(then|also|plus|puis|ensuite|ainsi que|egalement|aussi)\b/u.test(operationLookup)
-    || distinctOperations.size > 1) add(signals, "SCOPE_MULTISTEP")
-  if (/\b(across|between|multiple|both|services|subsystems|modules|api and worker|entre|plusieurs|deux services|composants)\b/u.test(intentLookup)) add(signals, "SCOPE_MULTICOMPONENT")
+    || distinctOperations.size > 1 || operationMentions >= 2) add(signals, "SCOPE_MULTISTEP")
+  if (/\b(across|between|multiple|both|services|subsystems|modules|workers|api and worker|entre|plusieurs|deux services|composants|failure scenarios?)\b/u.test(intentLookup)) add(signals, "SCOPE_MULTICOMPONENT")
   if (/\b(after|before|then|until|once|retry|following|apres|avant|jusqu'a|retries?)\b/u.test(intentLookup)) add(signals, "DEPENDENCY_CHAIN")
   if (hasInteractingConstraints(intentLookup)) add(signals, "CONSTRAINT_INTERACTION")
   if (intent === "compare" || /\b(cost|trade-?off|compromis|compare .*for)\b/u.test(intentLookup)) add(signals, "TRADEOFF_REQUIRED")
@@ -304,7 +309,11 @@ function engagedRiskSignals(intent: Intent, text: string): SignalCode[] {
   if (!engages) return []
 
   const result: SignalCode[] = []
-  if (/\b(security|authentication|authorization|privilege|auth|securite|authentification|autorisation)\b/u.test(text)) {
+  const approvalBoundaryOnly = /\b(?:without|sans)\s+(?:human\s+)?(?:authorization|approval|permission|autorisation|approbation)\b/u.test(text)
+    || /\b(?:authorization|approval|permission|autorisation|approbation)\s+to\s+(?:merge|deploy|modify|change|commit|push|fusionner|deployer|modifier)\b/u.test(text)
+    || /\b(?:autorisation|authorization)\s+(?:humaine|human)\b/u.test(text)
+  if (/\b(security|authentication|privilege|auth|securite|authentification)\b/u.test(text)
+    || (/\b(?:authorization|autorisation)\b/u.test(text) && !approvalBoundaryOnly)) {
     result.push("RISK_SECURITY_ENGAGED")
   }
   if (/\b(delete|drop|erase|data loss|irreversible|supprimer|effacer|perte de donnees)\b/u.test(text)) {
@@ -314,13 +323,13 @@ function engagedRiskSignals(intent: Intent, text: string): SignalCode[] {
     result.push("RISK_CORRECTNESS_CRITICAL")
   }
 
-  const explicitConcurrency = /\b(race condition|concurren\p{L}*|atomic|check-then-write)\b/u.test(text)
+  const explicitConcurrency = /\b(race condition|concurren\p{L}*|atomic|check-then-write|exclusive (?:execution|ownership)|leases? expir\w*)\b/u.test(text)
   const retryDuplicateInteraction = /\b(?:retries?|tentatives)\b/u.test(text)
     && /\b(?:duplicates?|doublons?|duplicate delivery)\b/u.test(text)
     && /\b(?:workers?|processing|traitements?|delivery|livraison)\b/u.test(text)
     && /\b(?:interact\w*|interag\w*|between|entre)\b/u.test(text)
   if (explicitConcurrency || retryDuplicateInteraction) result.push("RISK_CONCURRENCY")
-  if (/\b(distributed|service-to-service|microservice|distributed system|retries across|distribue|inter-services)\b/u.test(text)
+  if (/\b(distributed|service-to-service|microservice|network partitions?|lease expir\w*|distributed system|retries across|distribue|inter-services)\b/u.test(text)
     || retryDuplicateInteraction) result.push("RISK_DISTRIBUTED_SYSTEM")
   if (/\b(edge cases?|corner cases?|precision|boundary conditions|cas limites)\b/u.test(text)) {
     result.push("PRECISION_EDGE_CASES")
@@ -336,6 +345,7 @@ function requiresSpecificArtifact(text: string): boolean {
     || /\b(?:audit|auditer)\s+(?:(?:this|the|proposed|current|ce|cette|le|la)\s+)?(?:proposed\s+)?(?:git\s+)?(?:change|diff|patch|pull request|pr)\b/u.test(request)
     || /\b(?:prepare|draft|write)\b.{0,80}\b(?:pull request|pr)\b.{0,60}\b(?:summary|description|resume)\b/u.test(request)
     || /\b(?:prepare|draft|write)\b.{0,80}\b(?:summary|description|resume)\b.{0,50}\b(?:for|of|de)\b.{0,30}\b(?:pull request|pr)\b/u.test(request)
+    || /\b(?:summari[sz]e|resumer|preparer|relire|analy[sz]e|analyser|analyse|corriger|corrige|examiner|inspecter)\b.{0,80}\b(?:attached|provided|enclosed|joint|jointe|ci-joint|ci-jointe|attached\s+file|fichier\s+(?:joint|jointe))\b/u.test(request)
     || /\b(?:summari[sz]e|resumer|preparer|relire)\b.{0,60}\b(?:this|the|proposed|current|ce|cette|la|le)\s+(?:pull request|pr|change|diff)\b/u.test(request)
 }
 
@@ -367,10 +377,23 @@ function levelFor(e: Evidence): { level?: ReasoningLevel; reason?: UncertaintyRe
   if (s.has("SIGNALS_CONFLICT")) return { reason: "CONFLICTING_EVIDENCE", confidence: "MEDIUM" }
   if (e.intent === "unknown") return { reason: "INSUFFICIENT_EVIDENCE", confidence: "MEDIUM" }
   if (e.intent === "greeting" || e.intent === "ack") return { level: "TRIVIAL", confidence: "HIGH" }
+  if (e.intent === "fact" && /\b(?:quelle commande|which command|what command)\b/u.test(e.text)) {
+    return { level: "TRIVIAL", confidence: "HIGH" }
+  }
   if (e.intent === "fact") return { level: "SIMPLE", confidence: "HIGH" }
   if (e.intent === "transform") return { level: "SIMPLE", confidence: e.artifact ? "MEDIUM" : "HIGH" }
-  if (e.intent === "explain" && isBoundedDefinition(e.text)) {
+  if (e.intent === "explain" && (isBoundedDefinition(e.text) || /\bque signifie\b/u.test(e.text))) {
     return { level: "SIMPLE", confidence: "HIGH" }
+  }
+  if (e.intent === "explain" && /^\s*(?:inspect|review)\b[\s\S]{0,80}\bexplain how\b/u.test(e.text)
+    && !s.has("RISK_SECURITY_ENGAGED") && !s.has("RISK_DATA_LOSS_ENGAGED")
+    && !s.has("RISK_CORRECTNESS_CRITICAL")) {
+    return { level: "STANDARD", confidence: "HIGH" }
+  }
+  if (e.intent === "implement"
+    && /\b(?:rename|renam\w*|renommer)\b[\s\S]{0,100}\b(?:references?|usages?|callsites?|references?)\b[\s\S]{0,100}\b(?:unit tests?|tests?)\b/u.test(e.text)
+    && !s.has("SCOPE_MULTICOMPONENT") && !s.has("CONSTRAINT_INTERACTION")) {
+    return { level: "STANDARD", confidence: "HIGH" }
   }
   if (e.intent === "explain" || e.intent === "implement") {
     let level: ReasoningLevel = "STANDARD"
@@ -383,18 +406,27 @@ function levelFor(e: Evidence): { level?: ReasoningLevel; reason?: UncertaintyRe
     let level: ReasoningLevel = "COMPLEX"
     if (s.has("RISK_SECURITY_ENGAGED") || s.has("RISK_DATA_LOSS_ENGAGED") || s.has("RISK_CORRECTNESS_CRITICAL")
       || s.has("RISK_CONCURRENCY") || s.has("RISK_DISTRIBUTED_SYSTEM")) level = "ADVANCED"
+    if (s.has("SCOPE_MULTICOMPONENT") || s.has("SCOPE_MULTISTEP") || s.has("CONSTRAINT_INTERACTION")) {
+      level = level === "ADVANCED" ? "ADVANCED" : "COMPLEX"
+    }
     return { level, confidence: level === "ADVANCED" && !s.has("SCOPE_MULTICOMPONENT") ? "MEDIUM" : "HIGH" }
   }
-  if (e.intent === "audit") return {
-    level: s.has("RISK_SECURITY_ENGAGED") || s.has("RISK_DATA_LOSS_ENGAGED") || s.has("RISK_CORRECTNESS_CRITICAL") ? "ADVANCED" : "COMPLEX",
-    confidence: s.has("SCOPE_MULTICOMPONENT") ? "HIGH" : "MEDIUM",
+  if (e.intent === "audit") {
+    const expertAudit = s.has("RISK_CONCURRENCY") && s.has("RISK_DISTRIBUTED_SYSTEM")
+      && s.has("SCOPE_MULTICOMPONENT")
+      && /\b(?:reconstruct|counterexamples?|reproducible tests?|fault-injection|failure scenario)\b/u.test(e.text)
+    if (expertAudit) return { level: "EXPERT", confidence: "MEDIUM" }
+    return {
+      level: s.has("RISK_SECURITY_ENGAGED") || s.has("RISK_DATA_LOSS_ENGAGED") || s.has("RISK_CORRECTNESS_CRITICAL") ? "ADVANCED" : "COMPLEX",
+      confidence: s.has("SCOPE_MULTICOMPONENT") ? "HIGH" : "MEDIUM",
+    }
   }
   if (e.intent === "compare") return {
     level: s.has("TRADEOFF_REQUIRED") || s.has("CONSTRAINT_INTERACTION") || s.has("SCOPE_MULTICOMPONENT") ? "COMPLEX" : "STANDARD",
     confidence: "HIGH",
   }
   if (e.intent === "verify") {
-    const rigorous = /\b(prove|formally verify|formal proof|invariant|prouve|verifie formellement|demontrer)\b/u.test(e.text)
+    const rigorous = /\b(prove|formally verify|formal proof|invariants?|prouve|verifie formellement|demontrer)\b/u.test(e.text)
     const boundaries = [s.has("RISK_SECURITY_ENGAGED"), s.has("RISK_CONCURRENCY"), s.has("RISK_DISTRIBUTED_SYSTEM"), s.has("CONSTRAINT_INTERACTION"), s.has("SCOPE_MULTICOMPONENT")].filter(Boolean).length
     if (rigorous && boundaries >= 2) return { level: "EXPERT", confidence: "MEDIUM" }
     return { level: boundaries > 0 ? "ADVANCED" : "COMPLEX", confidence: "MEDIUM" }
@@ -522,7 +554,7 @@ export function classify(input: ClassificationInput): ClassificationResult {
 
   // References to negated or quoted operations must not treat those terms as intent.
   if (current.intent === "unknown") {
-    const unsupported = /\b(el|la|que|por favor|hacer|resolver|problema)\b/u.test(current.text)
+    const unsupported = /\b(el problema|concurrencia|por favor|hacer|resolver|problema)\b/u.test(current.text)
     return uncertain([unsupported ? "UNSUPPORTED_LANGUAGE" : "INSUFFICIENT_EVIDENCE"], signals, {
       status: hasReference ? (resolved ? "resolved" : "unresolved") : "none",
       messagesConsulted: consulted.length, incomplete,

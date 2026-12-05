@@ -48,6 +48,69 @@ test("classifies the bilingual representative operation bands", () => {
   for (const [requestText, expected] of cases) assert.equal(level({ requestText }).level, expected, requestText)
 })
 
+test("recognizes elementary questions and bounded text replacement as low effort", () => {
+  assert.equal(level({ requestText: "Quelle commande Linux affiche l'espace disque disponible ?" }).level, "TRIVIAL")
+  assert.equal(level({ requestText: "Que signifie l'annotation @Service dans Spring Boot ?" }).level, "SIMPLE")
+  assert.equal(level({
+    requestText: "Update the README to replace the old launch command with `npm start`; do not change other files.",
+  }).level, "SIMPLE")
+  assert.equal(level({
+    requestText: "Mettre à jour le guide pour remplacer uniquement l'ancienne commande par la nouvelle.",
+  }).level, "SIMPLE")
+})
+
+test("recognizes conditional operational instructions without false ambiguity", () => {
+  const approval = level({
+    requestText: "Create a branch, verify the files, commit and push the changes, then open a pull request. Do not merge without approval.",
+  })
+  assert.ok(["STANDARD", "COMPLEX"].includes(approval.level))
+
+  const investigateThenCorrect = level({
+    requestText: "Investigate the failing provider-free tests and identify the first causal error. If the cause is within the approved scope, make a minimal correction and rerun the focused tests.",
+  })
+  assert.ok(["COMPLEX", "ADVANCED"].includes(investigateThenCorrect.level))
+
+  const frenchFollowUp = level({
+    requestText: "C'est validé, passe à la suite : renommer la méthode, mettre à jour ses références et exécuter les tests concernés.",
+  })
+  assert.ok(["SIMPLE", "STANDARD"].includes(frenchFollowUp.level))
+})
+
+test("requires explicitly referenced attachments while accepting supplied artifact content", () => {
+  const missing = uncertain({ requestText: "Analyse le fichier de configuration joint et corrige les erreurs." })
+  assert.ok(missing.uncertaintyReasons.includes("CONTEXT_REQUIRED"))
+
+  const supplied = level({
+    requestText: "Analyze the attached configuration and correct its errors:\n```yaml\nserver:\n  port: 8080\n```",
+  })
+  assert.ok(["STANDARD", "COMPLEX"].includes(supplied.level))
+
+  // Ordinary requests to inspect existing repository code do not imply a missing attachment.
+  assert.equal(level({ requestText: "Inspect the existing parser and explain how it handles empty input." }).level, "STANDARD")
+})
+
+test("distinguishes multiple verification boundaries from vocabulary-only expert claims", () => {
+  const demanding = level({
+    requestText: "Verify scheduler ownership invariants across worker crashes, lease expiry, network partitions, and clock divergence; derive counterexamples and fault-injection tests.",
+  })
+  assert.equal(demanding.level, "EXPERT")
+
+  const vocabularyOnly = level({
+    requestText: "Explain the distributed scheduler's security and consistency vocabulary.",
+  })
+  assert.notEqual(vocabularyOnly.level, "EXPERT")
+
+  const routineCrossModuleVerification = level({
+    requestText: "Verify the simple parser across two modules and explain its output.",
+  })
+  assert.notEqual(routineCrossModuleVerification.level, "EXPERT")
+
+  const failureAnalysis = level({
+    requestText: "Assess whether a distributed scheduler preserves exclusive ownership when workers crash, leases expire, and network partitions occur. Reconstruct the state transitions, verify ownership invariants, derive counterexamples, and design fault-injection tests.",
+  })
+  assert.equal(failureAnalysis.level, "EXPERT")
+})
+
 test("separates requested operation from technical subject and quoted instructions", () => {
   assert.equal(level({ requestText: "Translate: 'Audit the payment service for security flaws.'" }).level, "SIMPLE")
   assert.equal(level({ requestText: "Just format this; do not debug it. Traceback: ValueError" }).level, "SIMPLE")

@@ -1,0 +1,3876 @@
+{
+  "benchmark": "story0012-real-world-classifier-reliability",
+  "schemaVersion": "1.0",
+  "corpusVersion": "v1",
+  "corpusSha256": "9cb87c6d22b2a3583cab1cc76e88b38d746f4ac31a83cf253f88e620c74861ca",
+  "classifierRevision": "005d3e3e9b5f3ccc1a320cdbfb47518577a81437",
+  "classifierSha256": "6e8baaea4a8885e69c9966b230c129906c82ec675ed02883d66029873a598603",
+  "evaluatorSha256": "c6fb49d5e6353fe99912c769f0bee429a61a4deb1784fa8b5de7774ff722a33e",
+  "evaluationMode": "baseline",
+  "partition": "development",
+  "evaluatedExamples": 20,
+  "actionableCoverage": {
+    "numerator": 7,
+    "denominator": 17,
+    "rate": 0.4117647058823529
+  },
+  "aggregate": {
+    "examples": 20,
+    "actionable": 17,
+    "goldUncertain": 3,
+    "predictedUncertain": 12,
+    "classificationCoverage": {
+      "numerator": 8,
+      "denominator": 20,
+      "rate": 0.4
+    },
+    "abstentionRate": {
+      "numerator": 12,
+      "denominator": 20,
+      "rate": 0.6
+    },
+    "exactLevel": {
+      "numerator": 3,
+      "denominator": 17,
+      "rate": 0.17647058823529413
+    },
+    "selectiveExactLevel": {
+      "numerator": 3,
+      "denominator": 7,
+      "rate": 0.42857142857142855
+    },
+    "acceptableRange": {
+      "numerator": 4,
+      "denominator": 17,
+      "rate": 0.23529411764705882
+    },
+    "underclassification": {
+      "numerator": 2,
+      "denominator": 7,
+      "rate": 0.2857142857142857
+    },
+    "overclassification": {
+      "numerator": 1,
+      "denominator": 7,
+      "rate": 0.14285714285714285
+    },
+    "severeUnderclassification": {
+      "numerator": 0,
+      "denominator": 7,
+      "rate": 0
+    },
+    "safetyFloorViolations": {
+      "numerator": 0,
+      "denominator": 1,
+      "rate": 0
+    },
+    "ordinalError": {
+      "totalDistance": 3,
+      "denominator": 7,
+      "mean": 0.42857142857142855
+    },
+    "uncertainRecall": {
+      "numerator": 2,
+      "denominator": 3,
+      "rate": 0.6666666666666666
+    },
+    "unexpectedAbstention": {
+      "numerator": 10,
+      "denominator": 17,
+      "rate": 0.5882352941176471
+    },
+    "incorrectActionableAmbiguous": {
+      "numerator": 1,
+      "denominator": 3,
+      "rate": 0.3333333333333333
+    },
+    "confusionMatrix": {
+      "TRIVIAL": {
+        "TRIVIAL": 0,
+        "SIMPLE": 0,
+        "STANDARD": 0,
+        "COMPLEX": 0,
+        "ADVANCED": 0,
+        "EXPERT": 0,
+        "uncertain": 2
+      },
+      "SIMPLE": {
+        "TRIVIAL": 0,
+        "SIMPLE": 1,
+        "STANDARD": 1,
+        "COMPLEX": 0,
+        "ADVANCED": 0,
+        "EXPERT": 0,
+        "uncertain": 1
+      },
+      "STANDARD": {
+        "TRIVIAL": 0,
+        "SIMPLE": 0,
+        "STANDARD": 0,
+        "COMPLEX": 0,
+        "ADVANCED": 0,
+        "EXPERT": 0,
+        "uncertain": 2
+      },
+      "COMPLEX": {
+        "TRIVIAL": 0,
+        "SIMPLE": 0,
+        "STANDARD": 1,
+        "COMPLEX": 1,
+        "ADVANCED": 0,
+        "EXPERT": 0,
+        "uncertain": 2
+      },
+      "ADVANCED": {
+        "TRIVIAL": 0,
+        "SIMPLE": 0,
+        "STANDARD": 1,
+        "COMPLEX": 1,
+        "ADVANCED": 1,
+        "EXPERT": 0,
+        "uncertain": 1
+      },
+      "EXPERT": {
+        "TRIVIAL": 0,
+        "SIMPLE": 0,
+        "STANDARD": 0,
+        "COMPLEX": 0,
+        "ADVANCED": 0,
+        "EXPERT": 0,
+        "uncertain": 2
+      },
+      "uncertain": {
+        "TRIVIAL": 0,
+        "SIMPLE": 0,
+        "STANDARD": 0,
+        "COMPLEX": 1,
+        "ADVANCED": 0,
+        "EXPERT": 0,
+        "uncertain": 2
+      }
+    },
+    "severeUnderIds": [],
+    "safetyFloorViolationIds": [],
+    "ambiguousActionableIds": [
+      "rr12-019"
+    ]
+  },
+  "byLanguage": {
+    "mixed": {
+      "examples": 2,
+      "actionable": 2,
+      "goldUncertain": 0,
+      "predictedUncertain": 2,
+      "classificationCoverage": {
+        "numerator": 0,
+        "denominator": 2,
+        "rate": 0
+      },
+      "abstentionRate": {
+        "numerator": 2,
+        "denominator": 2,
+        "rate": 1
+      },
+      "exactLevel": {
+        "numerator": 0,
+        "denominator": 2,
+        "rate": 0
+      },
+      "selectiveExactLevel": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "acceptableRange": {
+        "numerator": 0,
+        "denominator": 2,
+        "rate": 0
+      },
+      "underclassification": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "overclassification": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "severeUnderclassification": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "safetyFloorViolations": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "ordinalError": {
+        "totalDistance": 0,
+        "denominator": 0,
+        "mean": null
+      },
+      "uncertainRecall": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "unexpectedAbstention": {
+        "numerator": 2,
+        "denominator": 2,
+        "rate": 1
+      },
+      "incorrectActionableAmbiguous": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "confusionMatrix": {
+        "TRIVIAL": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "SIMPLE": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "STANDARD": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "COMPLEX": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 1
+        },
+        "ADVANCED": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 1
+        },
+        "EXPERT": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        }
+      },
+      "severeUnderIds": [],
+      "safetyFloorViolationIds": [],
+      "ambiguousActionableIds": []
+    },
+    "fr": {
+      "examples": 13,
+      "actionable": 10,
+      "goldUncertain": 3,
+      "predictedUncertain": 7,
+      "classificationCoverage": {
+        "numerator": 6,
+        "denominator": 13,
+        "rate": 0.46153846153846156
+      },
+      "abstentionRate": {
+        "numerator": 7,
+        "denominator": 13,
+        "rate": 0.5384615384615384
+      },
+      "exactLevel": {
+        "numerator": 2,
+        "denominator": 10,
+        "rate": 0.2
+      },
+      "selectiveExactLevel": {
+        "numerator": 2,
+        "denominator": 5,
+        "rate": 0.4
+      },
+      "acceptableRange": {
+        "numerator": 3,
+        "denominator": 10,
+        "rate": 0.3
+      },
+      "underclassification": {
+        "numerator": 1,
+        "denominator": 5,
+        "rate": 0.2
+      },
+      "overclassification": {
+        "numerator": 1,
+        "denominator": 5,
+        "rate": 0.2
+      },
+      "severeUnderclassification": {
+        "numerator": 0,
+        "denominator": 5,
+        "rate": 0
+      },
+      "safetyFloorViolations": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "ordinalError": {
+        "totalDistance": 2,
+        "denominator": 5,
+        "mean": 0.4
+      },
+      "uncertainRecall": {
+        "numerator": 2,
+        "denominator": 3,
+        "rate": 0.6666666666666666
+      },
+      "unexpectedAbstention": {
+        "numerator": 5,
+        "denominator": 10,
+        "rate": 0.5
+      },
+      "incorrectActionableAmbiguous": {
+        "numerator": 1,
+        "denominator": 3,
+        "rate": 0.3333333333333333
+      },
+      "confusionMatrix": {
+        "TRIVIAL": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 2
+        },
+        "SIMPLE": {
+          "TRIVIAL": 0,
+          "SIMPLE": 1,
+          "STANDARD": 1,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 1
+        },
+        "STANDARD": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 2
+        },
+        "COMPLEX": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 1,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "ADVANCED": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 1,
+          "COMPLEX": 1,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "EXPERT": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 1,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 2
+        }
+      },
+      "severeUnderIds": [],
+      "safetyFloorViolationIds": [],
+      "ambiguousActionableIds": [
+        "rr12-019"
+      ]
+    },
+    "en": {
+      "examples": 5,
+      "actionable": 5,
+      "goldUncertain": 0,
+      "predictedUncertain": 3,
+      "classificationCoverage": {
+        "numerator": 2,
+        "denominator": 5,
+        "rate": 0.4
+      },
+      "abstentionRate": {
+        "numerator": 3,
+        "denominator": 5,
+        "rate": 0.6
+      },
+      "exactLevel": {
+        "numerator": 1,
+        "denominator": 5,
+        "rate": 0.2
+      },
+      "selectiveExactLevel": {
+        "numerator": 1,
+        "denominator": 2,
+        "rate": 0.5
+      },
+      "acceptableRange": {
+        "numerator": 1,
+        "denominator": 5,
+        "rate": 0.2
+      },
+      "underclassification": {
+        "numerator": 1,
+        "denominator": 2,
+        "rate": 0.5
+      },
+      "overclassification": {
+        "numerator": 0,
+        "denominator": 2,
+        "rate": 0
+      },
+      "severeUnderclassification": {
+        "numerator": 0,
+        "denominator": 2,
+        "rate": 0
+      },
+      "safetyFloorViolations": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "ordinalError": {
+        "totalDistance": 1,
+        "denominator": 2,
+        "mean": 0.5
+      },
+      "uncertainRecall": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "unexpectedAbstention": {
+        "numerator": 3,
+        "denominator": 5,
+        "rate": 0.6
+      },
+      "incorrectActionableAmbiguous": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "confusionMatrix": {
+        "TRIVIAL": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "SIMPLE": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "STANDARD": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "COMPLEX": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 1,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 1
+        },
+        "ADVANCED": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 1,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "EXPERT": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 2
+        },
+        "uncertain": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        }
+      },
+      "severeUnderIds": [],
+      "safetyFloorViolationIds": [],
+      "ambiguousActionableIds": []
+    }
+  },
+  "byCategory": {
+    "CI validation, coverage review": {
+      "examples": 1,
+      "actionable": 1,
+      "goldUncertain": 0,
+      "predictedUncertain": 1,
+      "classificationCoverage": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "abstentionRate": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1
+      },
+      "exactLevel": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "selectiveExactLevel": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "acceptableRange": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "underclassification": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "overclassification": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "severeUnderclassification": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "safetyFloorViolations": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "ordinalError": {
+        "totalDistance": 0,
+        "denominator": 0,
+        "mean": null
+      },
+      "uncertainRecall": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "unexpectedAbstention": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1
+      },
+      "incorrectActionableAmbiguous": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "confusionMatrix": {
+        "TRIVIAL": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "SIMPLE": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "STANDARD": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "COMPLEX": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 1
+        },
+        "ADVANCED": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "EXPERT": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        }
+      },
+      "severeUnderIds": [],
+      "safetyFloorViolationIds": [],
+      "ambiguousActionableIds": []
+    },
+    "debugging, investigation, conditional implementation, CI validation, Git": {
+      "examples": 1,
+      "actionable": 1,
+      "goldUncertain": 0,
+      "predictedUncertain": 1,
+      "classificationCoverage": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "abstentionRate": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1
+      },
+      "exactLevel": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "selectiveExactLevel": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "acceptableRange": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "underclassification": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "overclassification": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "severeUnderclassification": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "safetyFloorViolations": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "ordinalError": {
+        "totalDistance": 0,
+        "denominator": 0,
+        "mean": null
+      },
+      "uncertainRecall": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "unexpectedAbstention": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1
+      },
+      "incorrectActionableAmbiguous": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "confusionMatrix": {
+        "TRIVIAL": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "SIMPLE": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "STANDARD": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "COMPLEX": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "ADVANCED": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 1
+        },
+        "EXPERT": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        }
+      },
+      "severeUnderIds": [],
+      "safetyFloorViolationIds": [],
+      "ambiguousActionableIds": []
+    },
+    "documentation": {
+      "examples": 1,
+      "actionable": 1,
+      "goldUncertain": 0,
+      "predictedUncertain": 0,
+      "classificationCoverage": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1
+      },
+      "abstentionRate": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "exactLevel": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "selectiveExactLevel": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "acceptableRange": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "underclassification": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "overclassification": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1
+      },
+      "severeUnderclassification": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "safetyFloorViolations": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "ordinalError": {
+        "totalDistance": 1,
+        "denominator": 1,
+        "mean": 1
+      },
+      "uncertainRecall": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "unexpectedAbstention": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "incorrectActionableAmbiguous": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "confusionMatrix": {
+        "TRIVIAL": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "SIMPLE": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 1,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "STANDARD": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "COMPLEX": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "ADVANCED": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "EXPERT": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        }
+      },
+      "severeUnderIds": [],
+      "safetyFloorViolationIds": [],
+      "ambiguousActionableIds": []
+    },
+    "Git operations, CI verification": {
+      "examples": 1,
+      "actionable": 1,
+      "goldUncertain": 0,
+      "predictedUncertain": 1,
+      "classificationCoverage": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "abstentionRate": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1
+      },
+      "exactLevel": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "selectiveExactLevel": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "acceptableRange": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "underclassification": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "overclassification": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "severeUnderclassification": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "safetyFloorViolations": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "ordinalError": {
+        "totalDistance": 0,
+        "denominator": 0,
+        "mean": null
+      },
+      "uncertainRecall": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "unexpectedAbstention": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1
+      },
+      "incorrectActionableAmbiguous": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "confusionMatrix": {
+        "TRIVIAL": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "SIMPLE": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "STANDARD": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 1
+        },
+        "COMPLEX": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "ADVANCED": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "EXPERT": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        }
+      },
+      "severeUnderIds": [],
+      "safetyFloorViolationIds": [],
+      "ambiguousActionableIds": []
+    },
+    "architecture, design, ADR preparation": {
+      "examples": 1,
+      "actionable": 1,
+      "goldUncertain": 0,
+      "predictedUncertain": 0,
+      "classificationCoverage": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1
+      },
+      "abstentionRate": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "exactLevel": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "selectiveExactLevel": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "acceptableRange": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1
+      },
+      "underclassification": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "overclassification": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "severeUnderclassification": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "safetyFloorViolations": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "ordinalError": {
+        "totalDistance": 0,
+        "denominator": 1,
+        "mean": 0
+      },
+      "uncertainRecall": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "unexpectedAbstention": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "incorrectActionableAmbiguous": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "confusionMatrix": {
+        "TRIVIAL": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "SIMPLE": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "STANDARD": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "COMPLEX": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "ADVANCED": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 1,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "EXPERT": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        }
+      },
+      "severeUnderIds": [],
+      "safetyFloorViolationIds": [],
+      "ambiguousActionableIds": []
+    },
+    "backend implementation, testing": {
+      "examples": 1,
+      "actionable": 1,
+      "goldUncertain": 0,
+      "predictedUncertain": 1,
+      "classificationCoverage": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "abstentionRate": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1
+      },
+      "exactLevel": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "selectiveExactLevel": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "acceptableRange": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "underclassification": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "overclassification": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "severeUnderclassification": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "safetyFloorViolations": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "ordinalError": {
+        "totalDistance": 0,
+        "denominator": 0,
+        "mean": null
+      },
+      "uncertainRecall": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "unexpectedAbstention": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1
+      },
+      "incorrectActionableAmbiguous": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "confusionMatrix": {
+        "TRIVIAL": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "SIMPLE": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "STANDARD": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "COMPLEX": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 1
+        },
+        "ADVANCED": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "EXPERT": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        }
+      },
+      "severeUnderIds": [],
+      "safetyFloorViolationIds": [],
+      "ambiguousActionableIds": []
+    },
+    "concurrency review, transactional correctness, regression analysis": {
+      "examples": 1,
+      "actionable": 1,
+      "goldUncertain": 0,
+      "predictedUncertain": 1,
+      "classificationCoverage": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "abstentionRate": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1
+      },
+      "exactLevel": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "selectiveExactLevel": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "acceptableRange": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "underclassification": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "overclassification": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "severeUnderclassification": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "safetyFloorViolations": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "ordinalError": {
+        "totalDistance": 0,
+        "denominator": 0,
+        "mean": null
+      },
+      "uncertainRecall": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "unexpectedAbstention": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1
+      },
+      "incorrectActionableAmbiguous": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "confusionMatrix": {
+        "TRIVIAL": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "SIMPLE": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "STANDARD": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "COMPLEX": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "ADVANCED": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "EXPERT": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 1
+        },
+        "uncertain": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        }
+      },
+      "severeUnderIds": [],
+      "safetyFloorViolationIds": [],
+      "ambiguousActionableIds": []
+    },
+    "contextual follow-up": {
+      "examples": 1,
+      "actionable": 0,
+      "goldUncertain": 1,
+      "predictedUncertain": 1,
+      "classificationCoverage": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "abstentionRate": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1
+      },
+      "exactLevel": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "selectiveExactLevel": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "acceptableRange": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "underclassification": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "overclassification": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "severeUnderclassification": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "safetyFloorViolations": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "ordinalError": {
+        "totalDistance": 0,
+        "denominator": 0,
+        "mean": null
+      },
+      "uncertainRecall": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1
+      },
+      "unexpectedAbstention": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "incorrectActionableAmbiguous": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "confusionMatrix": {
+        "TRIVIAL": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "SIMPLE": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "STANDARD": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "COMPLEX": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "ADVANCED": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "EXPERT": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 1
+        }
+      },
+      "severeUnderIds": [],
+      "safetyFloorViolationIds": [],
+      "ambiguousActionableIds": []
+    },
+    "contextual follow-up, localized code modification": {
+      "examples": 1,
+      "actionable": 1,
+      "goldUncertain": 0,
+      "predictedUncertain": 1,
+      "classificationCoverage": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "abstentionRate": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1
+      },
+      "exactLevel": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "selectiveExactLevel": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "acceptableRange": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "underclassification": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "overclassification": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "severeUnderclassification": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "safetyFloorViolations": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "ordinalError": {
+        "totalDistance": 0,
+        "denominator": 0,
+        "mean": null
+      },
+      "uncertainRecall": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "unexpectedAbstention": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1
+      },
+      "incorrectActionableAmbiguous": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "confusionMatrix": {
+        "TRIVIAL": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "SIMPLE": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 1
+        },
+        "STANDARD": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "COMPLEX": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "ADVANCED": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "EXPERT": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        }
+      },
+      "severeUnderIds": [],
+      "safetyFloorViolationIds": [],
+      "ambiguousActionableIds": []
+    },
+    "technical explanation": {
+      "examples": 1,
+      "actionable": 1,
+      "goldUncertain": 0,
+      "predictedUncertain": 1,
+      "classificationCoverage": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "abstentionRate": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1
+      },
+      "exactLevel": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "selectiveExactLevel": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "acceptableRange": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "underclassification": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "overclassification": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "severeUnderclassification": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "safetyFloorViolations": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "ordinalError": {
+        "totalDistance": 0,
+        "denominator": 0,
+        "mean": null
+      },
+      "uncertainRecall": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "unexpectedAbstention": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1
+      },
+      "incorrectActionableAmbiguous": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "confusionMatrix": {
+        "TRIVIAL": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 1
+        },
+        "SIMPLE": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "STANDARD": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "COMPLEX": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "ADVANCED": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "EXPERT": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        }
+      },
+      "severeUnderIds": [],
+      "safetyFloorViolationIds": [],
+      "ambiguousActionableIds": []
+    },
+    "command lookup": {
+      "examples": 1,
+      "actionable": 1,
+      "goldUncertain": 0,
+      "predictedUncertain": 1,
+      "classificationCoverage": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "abstentionRate": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1
+      },
+      "exactLevel": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "selectiveExactLevel": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "acceptableRange": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "underclassification": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "overclassification": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "severeUnderclassification": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "safetyFloorViolations": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "ordinalError": {
+        "totalDistance": 0,
+        "denominator": 0,
+        "mean": null
+      },
+      "uncertainRecall": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "unexpectedAbstention": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1
+      },
+      "incorrectActionableAmbiguous": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "confusionMatrix": {
+        "TRIVIAL": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 1
+        },
+        "SIMPLE": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "STANDARD": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "COMPLEX": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "ADVANCED": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "EXPERT": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        }
+      },
+      "severeUnderIds": [],
+      "safetyFloorViolationIds": [],
+      "ambiguousActionableIds": []
+    },
+    "data transformation": {
+      "examples": 1,
+      "actionable": 1,
+      "goldUncertain": 0,
+      "predictedUncertain": 0,
+      "classificationCoverage": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1
+      },
+      "abstentionRate": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "exactLevel": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1
+      },
+      "selectiveExactLevel": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1
+      },
+      "acceptableRange": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1
+      },
+      "underclassification": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "overclassification": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "severeUnderclassification": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "safetyFloorViolations": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "ordinalError": {
+        "totalDistance": 0,
+        "denominator": 1,
+        "mean": 0
+      },
+      "uncertainRecall": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "unexpectedAbstention": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "incorrectActionableAmbiguous": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "confusionMatrix": {
+        "TRIVIAL": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "SIMPLE": {
+          "TRIVIAL": 0,
+          "SIMPLE": 1,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "STANDARD": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "COMPLEX": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "ADVANCED": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "EXPERT": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        }
+      },
+      "severeUnderIds": [],
+      "safetyFloorViolationIds": [],
+      "ambiguousActionableIds": []
+    },
+    "container configuration": {
+      "examples": 1,
+      "actionable": 1,
+      "goldUncertain": 0,
+      "predictedUncertain": 1,
+      "classificationCoverage": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "abstentionRate": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1
+      },
+      "exactLevel": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "selectiveExactLevel": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "acceptableRange": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "underclassification": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "overclassification": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "severeUnderclassification": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "safetyFloorViolations": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "ordinalError": {
+        "totalDistance": 0,
+        "denominator": 0,
+        "mean": null
+      },
+      "uncertainRecall": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "unexpectedAbstention": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1
+      },
+      "incorrectActionableAmbiguous": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "confusionMatrix": {
+        "TRIVIAL": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "SIMPLE": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "STANDARD": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 1
+        },
+        "COMPLEX": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "ADVANCED": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "EXPERT": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        }
+      },
+      "severeUnderIds": [],
+      "safetyFloorViolationIds": [],
+      "ambiguousActionableIds": []
+    },
+    "database migration": {
+      "examples": 1,
+      "actionable": 1,
+      "goldUncertain": 0,
+      "predictedUncertain": 0,
+      "classificationCoverage": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1
+      },
+      "abstentionRate": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "exactLevel": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "selectiveExactLevel": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "acceptableRange": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "underclassification": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1
+      },
+      "overclassification": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "severeUnderclassification": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "safetyFloorViolations": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "ordinalError": {
+        "totalDistance": 1,
+        "denominator": 1,
+        "mean": 1
+      },
+      "uncertainRecall": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "unexpectedAbstention": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "incorrectActionableAmbiguous": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "confusionMatrix": {
+        "TRIVIAL": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "SIMPLE": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "STANDARD": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "COMPLEX": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 1,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "ADVANCED": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "EXPERT": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        }
+      },
+      "severeUnderIds": [],
+      "safetyFloorViolationIds": [],
+      "ambiguousActionableIds": []
+    },
+    "frontend debugging": {
+      "examples": 1,
+      "actionable": 1,
+      "goldUncertain": 0,
+      "predictedUncertain": 0,
+      "classificationCoverage": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1
+      },
+      "abstentionRate": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "exactLevel": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1
+      },
+      "selectiveExactLevel": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1
+      },
+      "acceptableRange": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1
+      },
+      "underclassification": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "overclassification": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "severeUnderclassification": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "safetyFloorViolations": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "ordinalError": {
+        "totalDistance": 0,
+        "denominator": 1,
+        "mean": 0
+      },
+      "uncertainRecall": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "unexpectedAbstention": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "incorrectActionableAmbiguous": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "confusionMatrix": {
+        "TRIVIAL": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "SIMPLE": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "STANDARD": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "COMPLEX": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 1,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "ADVANCED": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "EXPERT": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        }
+      },
+      "severeUnderIds": [],
+      "safetyFloorViolationIds": [],
+      "ambiguousActionableIds": []
+    },
+    "performance diagnosis": {
+      "examples": 1,
+      "actionable": 1,
+      "goldUncertain": 0,
+      "predictedUncertain": 0,
+      "classificationCoverage": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1
+      },
+      "abstentionRate": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "exactLevel": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "selectiveExactLevel": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "acceptableRange": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "underclassification": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1
+      },
+      "overclassification": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "severeUnderclassification": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "safetyFloorViolations": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "ordinalError": {
+        "totalDistance": 1,
+        "denominator": 1,
+        "mean": 1
+      },
+      "uncertainRecall": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "unexpectedAbstention": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "incorrectActionableAmbiguous": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "confusionMatrix": {
+        "TRIVIAL": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "SIMPLE": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "STANDARD": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "COMPLEX": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "ADVANCED": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 1,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "EXPERT": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        }
+      },
+      "severeUnderIds": [],
+      "safetyFloorViolationIds": [],
+      "ambiguousActionableIds": []
+    },
+    "security audit": {
+      "examples": 1,
+      "actionable": 1,
+      "goldUncertain": 0,
+      "predictedUncertain": 0,
+      "classificationCoverage": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1
+      },
+      "abstentionRate": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "exactLevel": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1
+      },
+      "selectiveExactLevel": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1
+      },
+      "acceptableRange": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1
+      },
+      "underclassification": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "overclassification": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "severeUnderclassification": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "safetyFloorViolations": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "ordinalError": {
+        "totalDistance": 0,
+        "denominator": 1,
+        "mean": 0
+      },
+      "uncertainRecall": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "unexpectedAbstention": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "incorrectActionableAmbiguous": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "confusionMatrix": {
+        "TRIVIAL": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "SIMPLE": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "STANDARD": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "COMPLEX": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "ADVANCED": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 1,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "EXPERT": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        }
+      },
+      "severeUnderIds": [],
+      "safetyFloorViolationIds": [],
+      "ambiguousActionableIds": []
+    },
+    "distributed correctness": {
+      "examples": 1,
+      "actionable": 1,
+      "goldUncertain": 0,
+      "predictedUncertain": 1,
+      "classificationCoverage": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "abstentionRate": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1
+      },
+      "exactLevel": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "selectiveExactLevel": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "acceptableRange": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "underclassification": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "overclassification": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "severeUnderclassification": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "safetyFloorViolations": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "ordinalError": {
+        "totalDistance": 0,
+        "denominator": 0,
+        "mean": null
+      },
+      "uncertainRecall": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "unexpectedAbstention": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1
+      },
+      "incorrectActionableAmbiguous": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "confusionMatrix": {
+        "TRIVIAL": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "SIMPLE": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "STANDARD": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "COMPLEX": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "ADVANCED": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "EXPERT": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 1
+        },
+        "uncertain": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        }
+      },
+      "severeUnderIds": [],
+      "safetyFloorViolationIds": [],
+      "ambiguousActionableIds": []
+    },
+    "artifact analysis": {
+      "examples": 1,
+      "actionable": 0,
+      "goldUncertain": 1,
+      "predictedUncertain": 0,
+      "classificationCoverage": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1
+      },
+      "abstentionRate": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "exactLevel": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "selectiveExactLevel": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "acceptableRange": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "underclassification": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "overclassification": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "severeUnderclassification": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "safetyFloorViolations": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "ordinalError": {
+        "totalDistance": 0,
+        "denominator": 0,
+        "mean": null
+      },
+      "uncertainRecall": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "unexpectedAbstention": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "incorrectActionableAmbiguous": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1
+      },
+      "confusionMatrix": {
+        "TRIVIAL": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "SIMPLE": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "STANDARD": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "COMPLEX": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "ADVANCED": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "EXPERT": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 1,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        }
+      },
+      "severeUnderIds": [],
+      "safetyFloorViolationIds": [],
+      "ambiguousActionableIds": [
+        "rr12-019"
+      ]
+    },
+    "optimization": {
+      "examples": 1,
+      "actionable": 0,
+      "goldUncertain": 1,
+      "predictedUncertain": 1,
+      "classificationCoverage": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "abstentionRate": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1
+      },
+      "exactLevel": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "selectiveExactLevel": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "acceptableRange": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "underclassification": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "overclassification": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "severeUnderclassification": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "safetyFloorViolations": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "ordinalError": {
+        "totalDistance": 0,
+        "denominator": 0,
+        "mean": null
+      },
+      "uncertainRecall": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1
+      },
+      "unexpectedAbstention": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "incorrectActionableAmbiguous": {
+        "numerator": 0,
+        "denominator": 1,
+        "rate": 0
+      },
+      "confusionMatrix": {
+        "TRIVIAL": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "SIMPLE": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "STANDARD": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "COMPLEX": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "ADVANCED": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "EXPERT": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 0
+        },
+        "uncertain": {
+          "TRIVIAL": 0,
+          "SIMPLE": 0,
+          "STANDARD": 0,
+          "COMPLEX": 0,
+          "ADVANCED": 0,
+          "EXPERT": 0,
+          "uncertain": 1
+        }
+      },
+      "severeUnderIds": [],
+      "safetyFloorViolationIds": [],
+      "ambiguousActionableIds": []
+    }
+  },
+  "records": [
+    {
+      "exampleId": "rr12-001",
+      "reference": {
+        "status": "classified",
+        "level": "COMPLEX",
+        "acceptableLevels": [
+          "STANDARD",
+          "COMPLEX"
+        ],
+        "safetyFloor": null
+      },
+      "prediction": {
+        "status": "uncertain",
+        "level": null
+      },
+      "exactLevelAgreement": false,
+      "acceptableRangeAgreement": false,
+      "unexpectedAbstention": true,
+      "underclassification": null,
+      "overclassification": null,
+      "severeUnderclassification": null,
+      "safetyFloorViolation": null,
+      "correctAbstention": null,
+      "falseActionableOnUncertain": null,
+      "ordinalError": null
+    },
+    {
+      "exampleId": "rr12-002",
+      "reference": {
+        "status": "classified",
+        "level": "ADVANCED",
+        "acceptableLevels": [
+          "COMPLEX",
+          "ADVANCED"
+        ],
+        "safetyFloor": null
+      },
+      "prediction": {
+        "status": "uncertain",
+        "level": null
+      },
+      "exactLevelAgreement": false,
+      "acceptableRangeAgreement": false,
+      "unexpectedAbstention": true,
+      "underclassification": null,
+      "overclassification": null,
+      "severeUnderclassification": null,
+      "safetyFloorViolation": null,
+      "correctAbstention": null,
+      "falseActionableOnUncertain": null,
+      "ordinalError": null
+    },
+    {
+      "exampleId": "rr12-003",
+      "reference": {
+        "status": "classified",
+        "level": "SIMPLE",
+        "acceptableLevels": [
+          "TRIVIAL",
+          "SIMPLE"
+        ],
+        "safetyFloor": null
+      },
+      "prediction": {
+        "status": "classified",
+        "level": "STANDARD"
+      },
+      "exactLevelAgreement": false,
+      "acceptableRangeAgreement": false,
+      "unexpectedAbstention": false,
+      "underclassification": false,
+      "overclassification": true,
+      "severeUnderclassification": false,
+      "safetyFloorViolation": null,
+      "correctAbstention": null,
+      "falseActionableOnUncertain": null,
+      "ordinalError": 1
+    },
+    {
+      "exampleId": "rr12-004",
+      "reference": {
+        "status": "classified",
+        "level": "STANDARD",
+        "acceptableLevels": [
+          "STANDARD",
+          "COMPLEX"
+        ],
+        "safetyFloor": null
+      },
+      "prediction": {
+        "status": "uncertain",
+        "level": null
+      },
+      "exactLevelAgreement": false,
+      "acceptableRangeAgreement": false,
+      "unexpectedAbstention": true,
+      "underclassification": null,
+      "overclassification": null,
+      "severeUnderclassification": null,
+      "safetyFloorViolation": null,
+      "correctAbstention": null,
+      "falseActionableOnUncertain": null,
+      "ordinalError": null
+    },
+    {
+      "exampleId": "rr12-005",
+      "reference": {
+        "status": "classified",
+        "level": "ADVANCED",
+        "acceptableLevels": [
+          "COMPLEX",
+          "ADVANCED"
+        ],
+        "safetyFloor": null
+      },
+      "prediction": {
+        "status": "classified",
+        "level": "COMPLEX"
+      },
+      "exactLevelAgreement": false,
+      "acceptableRangeAgreement": true,
+      "unexpectedAbstention": false,
+      "underclassification": false,
+      "overclassification": false,
+      "severeUnderclassification": false,
+      "safetyFloorViolation": null,
+      "correctAbstention": null,
+      "falseActionableOnUncertain": null,
+      "ordinalError": 0
+    },
+    {
+      "exampleId": "rr12-006",
+      "reference": {
+        "status": "classified",
+        "level": "COMPLEX",
+        "acceptableLevels": [
+          "COMPLEX",
+          "ADVANCED"
+        ],
+        "safetyFloor": null
+      },
+      "prediction": {
+        "status": "uncertain",
+        "level": null
+      },
+      "exactLevelAgreement": false,
+      "acceptableRangeAgreement": false,
+      "unexpectedAbstention": true,
+      "underclassification": null,
+      "overclassification": null,
+      "severeUnderclassification": null,
+      "safetyFloorViolation": null,
+      "correctAbstention": null,
+      "falseActionableOnUncertain": null,
+      "ordinalError": null
+    },
+    {
+      "exampleId": "rr12-007",
+      "reference": {
+        "status": "classified",
+        "level": "EXPERT",
+        "acceptableLevels": [
+          "ADVANCED",
+          "EXPERT"
+        ],
+        "safetyFloor": "ADVANCED"
+      },
+      "prediction": {
+        "status": "uncertain",
+        "level": null
+      },
+      "exactLevelAgreement": false,
+      "acceptableRangeAgreement": false,
+      "unexpectedAbstention": true,
+      "underclassification": null,
+      "overclassification": null,
+      "severeUnderclassification": null,
+      "safetyFloorViolation": null,
+      "correctAbstention": null,
+      "falseActionableOnUncertain": null,
+      "ordinalError": null
+    },
+    {
+      "exampleId": "rr12-008",
+      "reference": {
+        "status": "uncertain",
+        "level": null,
+        "acceptableLevels": [],
+        "safetyFloor": null
+      },
+      "prediction": {
+        "status": "uncertain",
+        "level": null
+      },
+      "exactLevelAgreement": null,
+      "acceptableRangeAgreement": null,
+      "unexpectedAbstention": null,
+      "underclassification": null,
+      "overclassification": null,
+      "severeUnderclassification": null,
+      "safetyFloorViolation": null,
+      "correctAbstention": true,
+      "falseActionableOnUncertain": false,
+      "ordinalError": null
+    },
+    {
+      "exampleId": "rr12-009",
+      "reference": {
+        "status": "classified",
+        "level": "SIMPLE",
+        "acceptableLevels": [
+          "SIMPLE",
+          "STANDARD"
+        ],
+        "safetyFloor": null
+      },
+      "prediction": {
+        "status": "uncertain",
+        "level": null
+      },
+      "exactLevelAgreement": false,
+      "acceptableRangeAgreement": false,
+      "unexpectedAbstention": true,
+      "underclassification": null,
+      "overclassification": null,
+      "severeUnderclassification": null,
+      "safetyFloorViolation": null,
+      "correctAbstention": null,
+      "falseActionableOnUncertain": null,
+      "ordinalError": null
+    },
+    {
+      "exampleId": "rr12-010",
+      "reference": {
+        "status": "classified",
+        "level": "TRIVIAL",
+        "acceptableLevels": [
+          "TRIVIAL",
+          "SIMPLE"
+        ],
+        "safetyFloor": null
+      },
+      "prediction": {
+        "status": "uncertain",
+        "level": null
+      },
+      "exactLevelAgreement": false,
+      "acceptableRangeAgreement": false,
+      "unexpectedAbstention": true,
+      "underclassification": null,
+      "overclassification": null,
+      "severeUnderclassification": null,
+      "safetyFloorViolation": null,
+      "correctAbstention": null,
+      "falseActionableOnUncertain": null,
+      "ordinalError": null
+    },
+    {
+      "exampleId": "rr12-011",
+      "reference": {
+        "status": "classified",
+        "level": "TRIVIAL",
+        "acceptableLevels": [
+          "TRIVIAL",
+          "SIMPLE"
+        ],
+        "safetyFloor": null
+      },
+      "prediction": {
+        "status": "uncertain",
+        "level": null
+      },
+      "exactLevelAgreement": false,
+      "acceptableRangeAgreement": false,
+      "unexpectedAbstention": true,
+      "underclassification": null,
+      "overclassification": null,
+      "severeUnderclassification": null,
+      "safetyFloorViolation": null,
+      "correctAbstention": null,
+      "falseActionableOnUncertain": null,
+      "ordinalError": null
+    },
+    {
+      "exampleId": "rr12-012",
+      "reference": {
+        "status": "classified",
+        "level": "SIMPLE",
+        "acceptableLevels": [
+          "TRIVIAL",
+          "SIMPLE"
+        ],
+        "safetyFloor": null
+      },
+      "prediction": {
+        "status": "classified",
+        "level": "SIMPLE"
+      },
+      "exactLevelAgreement": true,
+      "acceptableRangeAgreement": true,
+      "unexpectedAbstention": false,
+      "underclassification": false,
+      "overclassification": false,
+      "severeUnderclassification": false,
+      "safetyFloorViolation": null,
+      "correctAbstention": null,
+      "falseActionableOnUncertain": null,
+      "ordinalError": 0
+    },
+    {
+      "exampleId": "rr12-013",
+      "reference": {
+        "status": "classified",
+        "level": "STANDARD",
+        "acceptableLevels": [
+          "SIMPLE",
+          "STANDARD"
+        ],
+        "safetyFloor": null
+      },
+      "prediction": {
+        "status": "uncertain",
+        "level": null
+      },
+      "exactLevelAgreement": false,
+      "acceptableRangeAgreement": false,
+      "unexpectedAbstention": true,
+      "underclassification": null,
+      "overclassification": null,
+      "severeUnderclassification": null,
+      "safetyFloorViolation": null,
+      "correctAbstention": null,
+      "falseActionableOnUncertain": null,
+      "ordinalError": null
+    },
+    {
+      "exampleId": "rr12-014",
+      "reference": {
+        "status": "classified",
+        "level": "COMPLEX",
+        "acceptableLevels": [
+          "COMPLEX",
+          "ADVANCED"
+        ],
+        "safetyFloor": null
+      },
+      "prediction": {
+        "status": "classified",
+        "level": "STANDARD"
+      },
+      "exactLevelAgreement": false,
+      "acceptableRangeAgreement": false,
+      "unexpectedAbstention": false,
+      "underclassification": true,
+      "overclassification": false,
+      "severeUnderclassification": false,
+      "safetyFloorViolation": null,
+      "correctAbstention": null,
+      "falseActionableOnUncertain": null,
+      "ordinalError": 1
+    },
+    {
+      "exampleId": "rr12-015",
+      "reference": {
+        "status": "classified",
+        "level": "COMPLEX",
+        "acceptableLevels": [
+          "COMPLEX",
+          "ADVANCED"
+        ],
+        "safetyFloor": null
+      },
+      "prediction": {
+        "status": "classified",
+        "level": "COMPLEX"
+      },
+      "exactLevelAgreement": true,
+      "acceptableRangeAgreement": true,
+      "unexpectedAbstention": false,
+      "underclassification": false,
+      "overclassification": false,
+      "severeUnderclassification": false,
+      "safetyFloorViolation": null,
+      "correctAbstention": null,
+      "falseActionableOnUncertain": null,
+      "ordinalError": 0
+    },
+    {
+      "exampleId": "rr12-016",
+      "reference": {
+        "status": "classified",
+        "level": "ADVANCED",
+        "acceptableLevels": [
+          "COMPLEX",
+          "ADVANCED"
+        ],
+        "safetyFloor": null
+      },
+      "prediction": {
+        "status": "classified",
+        "level": "STANDARD"
+      },
+      "exactLevelAgreement": false,
+      "acceptableRangeAgreement": false,
+      "unexpectedAbstention": false,
+      "underclassification": true,
+      "overclassification": false,
+      "severeUnderclassification": false,
+      "safetyFloorViolation": null,
+      "correctAbstention": null,
+      "falseActionableOnUncertain": null,
+      "ordinalError": 1
+    },
+    {
+      "exampleId": "rr12-017",
+      "reference": {
+        "status": "classified",
+        "level": "ADVANCED",
+        "acceptableLevels": [
+          "ADVANCED",
+          "EXPERT"
+        ],
+        "safetyFloor": "ADVANCED"
+      },
+      "prediction": {
+        "status": "classified",
+        "level": "ADVANCED"
+      },
+      "exactLevelAgreement": true,
+      "acceptableRangeAgreement": true,
+      "unexpectedAbstention": false,
+      "underclassification": false,
+      "overclassification": false,
+      "severeUnderclassification": false,
+      "safetyFloorViolation": false,
+      "correctAbstention": null,
+      "falseActionableOnUncertain": null,
+      "ordinalError": 0
+    },
+    {
+      "exampleId": "rr12-018",
+      "reference": {
+        "status": "classified",
+        "level": "EXPERT",
+        "acceptableLevels": [
+          "ADVANCED",
+          "EXPERT"
+        ],
+        "safetyFloor": "ADVANCED"
+      },
+      "prediction": {
+        "status": "uncertain",
+        "level": null
+      },
+      "exactLevelAgreement": false,
+      "acceptableRangeAgreement": false,
+      "unexpectedAbstention": true,
+      "underclassification": null,
+      "overclassification": null,
+      "severeUnderclassification": null,
+      "safetyFloorViolation": null,
+      "correctAbstention": null,
+      "falseActionableOnUncertain": null,
+      "ordinalError": null
+    },
+    {
+      "exampleId": "rr12-019",
+      "reference": {
+        "status": "uncertain",
+        "level": null,
+        "acceptableLevels": [],
+        "safetyFloor": null
+      },
+      "prediction": {
+        "status": "classified",
+        "level": "COMPLEX"
+      },
+      "exactLevelAgreement": null,
+      "acceptableRangeAgreement": null,
+      "unexpectedAbstention": null,
+      "underclassification": null,
+      "overclassification": null,
+      "severeUnderclassification": null,
+      "safetyFloorViolation": null,
+      "correctAbstention": false,
+      "falseActionableOnUncertain": true,
+      "ordinalError": null
+    },
+    {
+      "exampleId": "rr12-020",
+      "reference": {
+        "status": "uncertain",
+        "level": null,
+        "acceptableLevels": [],
+        "safetyFloor": null
+      },
+      "prediction": {
+        "status": "uncertain",
+        "level": null
+      },
+      "exactLevelAgreement": null,
+      "acceptableRangeAgreement": null,
+      "unexpectedAbstention": null,
+      "underclassification": null,
+      "overclassification": null,
+      "severeUnderclassification": null,
+      "safetyFloorViolation": null,
+      "correctAbstention": true,
+      "falseActionableOnUncertain": false,
+      "ordinalError": null
+    }
+  ]
+}
