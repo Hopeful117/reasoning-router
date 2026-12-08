@@ -1,6 +1,6 @@
 # Engineering Story 0016 — Task Assessment Contract and Import Boundary
 
-**Status:** GATE 1 APPROVED 2026-12-08 (decisions D1–D9 as recommended; Section 10). ACCEPTED by the owner 2026-12-08 after Gate 2 implementation and validation (Section 11). Not committed, merged, or released.
+**Status:** GATE 1 APPROVED 2026-12-08 (decisions D1–D9 as recommended; Section 10). ACCEPTED by the owner 2026-12-08 after Gate 2 implementation and validation (Section 11). MERGED to `main` 2026-12-08 via PR #26 (merge commit `7ce18f1`). Not released.
 **Initiative:** Task Intelligence & Routing Quality
 **Platforms:** Claude Desktop and OpenCode (shared core only)
 **Reference revision:** `origin/main` `154ea8b`. Reference classifier: Story 0015, released in Claude Desktop plugin 0.2.2.
@@ -340,3 +340,9 @@ Provider policies, the Claude Desktop adapter, packaging, qualification scripts,
 ### Owner acceptance
 
 The owner accepted Story 0016 on 2026-12-08 on the basis of the validation evidence above. Acceptance does not authorize commit, push, pull request, merge, packaging, or release; each requires separate authorization.
+
+### Delivery
+
+With owner authorization, the work was committed on `story/0016-task-assessment-contract` in two commits: `5d3b9aa` (ADR 0002) and `05c6c79` (Story 0016). Each commit typechecks and passes its test suite on its own. PR #26 passed its `validate` CI check, and the owner approved the merge. It was merged into `main` on 2026-12-08 with merge commit `7ce18f1`.
+
+No package, installation, or release is part of this delivery. The installed Claude Desktop plugin 0.2.2 is unchanged, and the Story 0016 contract is not consumed by either adapter. Branch deletion was not authorized; both `story/0016-task-assessment-contract` and the empty local branch `docs/adr-0002-task-intelligence` were retained.
