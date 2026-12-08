@@ -4,7 +4,14 @@ Notable changes to Reasoning Router will be documented here. The Claude Desktop 
 
 ## Unreleased
 
-- Claude Desktop plugin 0.2.1 (not yet released): the bundled marketplace entry now describes AUTO as model and effort routing for owner-enabled Claude 5.5 targets, matching `plugin.json`. Metadata only; no behavior change.
+- Nothing yet.
+
+## Claude Desktop plugin 0.2.1 — 2026-12-08
+
+Git tag `claude-desktop-v0.2.1` (on `56820cc`) and [GitHub release](https://github.com/Hopeful117/reasoning-router/releases/tag/claude-desktop-v0.2.1). Built from `main` at `56820cc` and qualified with `npm run qualify:claude` on that build; installed locally and checked by the owner in Desktop with `/reasoning-router status` (no inference).
+
+- Fix the 0.2.0 known issue: the bundled marketplace entry now describes AUTO as model and effort routing for owner-enabled Claude 5.5 targets, matching `plugin.json`.
+- Metadata only: `hooks/register.js`, hooks, and types are byte-identical to 0.2.0; no behavior change. The 0.2.0 evidence boundary is unchanged.
 
 ## Claude Desktop plugin 0.2.0 — 2026-12-08 (first package release)
 
