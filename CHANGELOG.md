@@ -4,7 +4,7 @@ Notable changes to Reasoning Router will be documented here. The Claude Desktop 
 
 ## Unreleased
 
-- Nothing yet.
+- Claude Desktop plugin 0.2.2 (corrective release in preparation): bundles the Story 0015 shared classifier safety corrections ([Story 0015](docs/stories/0015-shared-classifier-safety-hardening.md), PR #22). Acknowledgement prefixes no longer lower substantive requests; restructuring code or systems is no longer treated as a simple transformation; inflected destructive verbs reach the data-loss floor; audit and investigation phrasing is recognized; routine fixes are no longer treated as debugging; bare assent without context preserves the native request. Provider mappings, routing guards, configuration, and the adapter are unchanged.
 
 ## Claude Desktop plugin 0.2.1 — 2026-12-08
 
