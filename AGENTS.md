@@ -11,18 +11,19 @@ This file governs AI-assisted work in Reasoning Router. Keep process proportiona
 
 ## Architecture and decisions
 
-- OpenCode is the first platform. Keep policy independent of OpenCode types where practical, but do not introduce a general integration framework before a second platform exists.
-- Preserve selected model/provider; changes are request-scoped, not persistent global configuration.
+- OpenCode and Claude Desktop (Claude Code mods) are first-class platforms ([ADR 0001](docs/decisions/0001-claude-desktop-second-platform.md)). Keep classification provider-independent and policy independent of platform types. Do not introduce a generic adapter framework; share only pure core functions.
+- MANUAL and ADVISOR never change model or effort. AUTO changes are explicit opt-in, request-scoped, and exact-target-qualified, never persistent global configuration. OpenCode preserves the selected model/provider.
 - Classification is planned to be deterministic, conservative, lightweight, and testable.
 - Fail open: classification, capability, or routing errors preserve the original request.
 - Do not rewrite user prompts or change permissions, tool execution, preflight gates, or governance.
 - Document significant architectural choices as ADRs under `docs/decisions/`. ADRs should state context, options, consequences, and status. Seek human approval for significant decisions; agents do not make product or architecture decisions on the owner's behalf.
-- Claude Code is a future possibility, not current support.
+- Model selection is architecturally permitted as an opt-in, request-scoped AUTO parameter, but requires separate implementation authorization (Story 0014). Claude Desktop AUTO is effort-only.
 
 ## Boundaries
 
 - `src/core/`: platform-neutral policy and domain logic.
 - `src/adapters/opencode/`: OpenCode-specific plugin integration and SDK mapping.
+- `src/adapters/claude-desktop/`: Claude Code mod integration and mod-API mapping; `packaging/claude-desktop/` holds its static plugin files.
 - `tests/`: automated tests mirroring source boundaries where useful.
 - `docs/`: product, architecture, feasibility, roadmap, stories, and decisions.
 - Do not create empty abstractions, placeholder implementations, or unrelated infrastructure.
@@ -57,6 +58,7 @@ This file governs AI-assisted work in Reasoning Router. Keep process proportiona
 - Distinguish static inspection, mocked tests, local runtime experiments, and provider-observed behavior.
 - Distinguish requested effort, serialized request options, and provider acceptance. Never claim successful routing without evidence at the appropriate boundary.
 - Do not launch/restart OpenCode, alter active configuration, or trigger paid inference unless explicitly authorized for that experiment.
+- Prefer reproducible automated qualification over manual runtime procedures. For the Claude Desktop mod, run `npm run qualify:claude`: engine-level mod tests plus headless `claude -p` sessions against a local fake Messages API, with an isolated config and a dummy key, so it cannot perform paid inference. Its loopback endpoint is configuration, not enforced network isolation, and headless SDK qualification is not Desktop runtime qualification: Desktop rendering and the app's own event order still need owner-led checks. Keep its negative controls meaningful: a qualification that cannot fail proves nothing.
 
 ## Documentation
 

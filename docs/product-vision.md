@@ -9,14 +9,14 @@ Reasoning Router is an independent, lightweight plugin intended to adapt an AI c
 - Reduce unnecessary reasoning token consumption and inference latency.
 - Preserve sufficient reasoning for complex engineering work.
 - Reduce manual variant selection.
-- Preserve the user's selected model and provider.
+- Preserve the user's selected model and provider unless the user explicitly opts in to a future, separately authorized model-selection AUTO.
 - Keep explicit user control and fail safely.
 
 These are goals, not measured outcomes or current features.
 
 ## Product principles
 
-1. **OpenCode first.** Establish a reliable native integration before considering another platform.
+1. **Native first.** Integrate only through supported native extension points of each platform.
 2. **Request-scoped.** Do not mutate persistent global model configuration.
 3. **Conservative.** Unknown and ambiguous cases may retain the original reasoning configuration.
 4. **Fail open.** Errors leave the original model request intact.
@@ -27,4 +27,4 @@ These are goals, not measured outcomes or current features.
 
 ## Scope boundaries
 
-OpenCode is the only current target. Claude Code is a possible future integration, not a supported platform or an implementation commitment. No backend, database, external classification service, or model/provider switching is part of the initial product.
+OpenCode and the Claude Desktop Code tab are the targets ([ADR 0001](decisions/0001-claude-desktop-second-platform.md)); the Claude Desktop adapter is in initial development. No backend, database, or external classification service is part of the product. Model switching is deferred and requires separate authorization.
