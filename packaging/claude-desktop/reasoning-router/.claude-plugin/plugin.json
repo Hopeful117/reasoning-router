@@ -1,11 +1,37 @@
 {
   "name": "reasoning-router",
-  "version": "0.1.3",
-  "description": "Reasoning Router for the Claude Desktop Code tab: MANUAL (default), post-submission ADVISOR, and opt-in effort-only AUTO for claude-opus-5-5.",
+  "version": "0.2.0",
+  "description": "Reasoning Router for the Claude Desktop Code tab: MANUAL (default), post-submission ADVISOR, and opt-in AUTO model and effort routing for owner-enabled Claude 5.5 targets.",
   "author": {
     "name": "Hopeful117"
   },
   "license": "MIT",
   "types": "./types/index.d.ts",
-  "keywords": ["reasoning", "effort", "routing"]
+  "keywords": ["reasoning", "effort", "model", "routing"],
+  "userConfig": {
+    "enableHaiku55": {
+      "type": "boolean",
+      "title": "Route to Haiku 5.5",
+      "description": "AUTO may request claude-haiku-5-5. Enable only if Haiku 5.5 is available in your Claude Desktop model picker.",
+      "default": false
+    },
+    "enableSonnet55": {
+      "type": "boolean",
+      "title": "Route to Sonnet 5.5",
+      "description": "AUTO may request claude-sonnet-5-5. Enable only if Sonnet 5.5 is available in your Claude Desktop model picker.",
+      "default": false
+    },
+    "enableOpus55": {
+      "type": "boolean",
+      "title": "Route to Opus 5.5",
+      "description": "AUTO may request claude-opus-5-5 from another native model. Enable only if Opus 5.5 is available in your Claude Desktop model picker.",
+      "default": false
+    },
+    "modelSwitchContextLimit": {
+      "type": "number",
+      "title": "Model-switch context limit (tokens)",
+      "description": "AUTO changes the model only when the last observed context is known and at most this many tokens; otherwise it routes effort only on native Opus 5.5 or preserves.",
+      "default": 100000
+    }
+  }
 }

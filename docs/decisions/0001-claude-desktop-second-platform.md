@@ -89,3 +89,4 @@ Accepted with this ADR. Per owner decision D7 (Story 0013), they are applied in 
 ## Decision record
 
 - **2026-12-08:** the owner accepted this ADR as drafted, together with Story 0013 Gate 1 and the recommended options for decisions D1–D7. Implementation authorization (Story 0013 Gate 2) has not been granted.
+- **2026-12-08:** Story 0014 exercises decision 8. The owner approved its Gate 1 (options D1–D9) and authorized Gate 2: request-scoped model and effort routing among the exact Claude 5.5 IDs, bounded by an owner `userConfig` allowlist (targets off by default) and a model-switch context guard, with effort-only fallback on native Opus 5.5. No new ADR was required (Story 0014 Section 15).

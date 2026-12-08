@@ -58,17 +58,21 @@ test("ADVISOR never requests an override", async () => {
   assert.equal(done?.stepsOverridden, 0)
 })
 
-test("leaving AUTO mid-turn preserves the remaining steps", async () => {
+test("the decision pinned at the first step completes the turn; the mode is not re-read per step (D6)", async () => {
   const { correlator } = await eligibleTurn(COMPLEX)
-  assert.equal(step(correlator).kind, "override")
-  assert.deepEqual(step(correlator, { mode: "manual" }), { kind: "pass" })
-  assert.deepEqual(step(correlator, { mode: "advisor" }), { kind: "pass" })
-  assert.equal(correlator.complete({ turnId: "t1", agentId: undefined, reason: "answer" })?.lastStep, "MODE_CHANGED")
+  for (let index = 0; index < 3; index += 1) assert.deepEqual(step(correlator), { kind: "override", effort: "high" })
+  assert.equal(correlator.complete({ turnId: "t1", agentId: undefined, reason: "answer" })?.stepsOverridden, 3)
 })
 
-test("a model change preserves this and every later step of the turn", async () => {
+test("an unsupported native model preserves the turn; a later native model change stops overriding for good", async () => {
+  const unsupported = await eligibleTurn(COMPLEX)
+  assert.deepEqual(step(unsupported.correlator, { model: "claude-opus-5" }), { kind: "pass" })
+  assert.deepEqual(step(unsupported.correlator, { model: MODEL }), { kind: "pass" }, "the preserve decision is pinned")
+  assert.equal(unsupported.correlator.complete({ turnId: "t1", agentId: undefined, reason: "answer" })?.lastStep, "NATIVE_MODEL_UNSUPPORTED")
+
   const { correlator } = await eligibleTurn(COMPLEX)
-  assert.deepEqual(step(correlator, { model: "claude-opus-5" }), { kind: "pass" })
+  assert.equal(step(correlator).kind, "override")
+  assert.deepEqual(step(correlator, { model: "claude-sonnet-5-5" }), { kind: "pass" })
   assert.deepEqual(step(correlator, { model: MODEL }), { kind: "pass" }, "model change is sticky for the turn")
   assert.equal(correlator.complete({ turnId: "t1", agentId: undefined, reason: "answer" })?.lastStep, "MODEL_CHANGED")
 })

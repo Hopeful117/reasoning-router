@@ -1,9 +1,15 @@
 import { classify } from "../../core/classification.ts"
+import { isAnthropicEffort, type AnthropicTargetEffort } from "../../core/anthropic-effort-policy.ts"
 import {
-  decideAnthropicEffort,
-  recommendAnthropicEffort,
-  type AnthropicTargetEffort,
-} from "../../core/anthropic-effort-policy.ts"
+  DEFAULT_MODEL_SWITCH_CONTEXT_LIMIT,
+  decideAnthropicProfile,
+  recommendAnthropicProfile,
+  type AnthropicModelID,
+  type AnthropicProfileDecision,
+  type AnthropicProfileRecommendation,
+  type ModelSwitchBlock,
+  type ProfilePreserveReason,
+} from "../../core/anthropic-profile-policy.ts"
 import type { ReasoningMode } from "../../core/mode-policy.ts"
 import type { ReasoningLevel } from "../../core/classification.ts"
 
@@ -28,11 +34,20 @@ export type IneligibleReason =
 export type AbstentionReason = "NON_TEXT_CONTENT" | "EXPLICIT_EFFORT_REQUEST" | "UNCERTAIN" | "INVALID_CLASSIFICATION"
 
 export type StepPreserveReason =
-  | "ALREADY_MATCHING"
+  | ProfilePreserveReason
   | "MODEL_CHANGED"
-  | "NATIVE_EFFORT_UNKNOWN"
-  | "EXPLICIT_MAX"
-  | "MODE_CHANGED"
+  | "FALLBACK_OBSERVED"
+
+export type TurnDecisionKind = "PROFILE" | "EFFORT_ONLY" | "PRESERVE"
+
+/** Volatile, process-local session counters for cache observation (Story 0014 Section 9). */
+export type SessionCounters = {
+  modelSwitchTurns: number
+  effortOnlyTurns: number
+  cacheCreationOnSwitchTurns: number
+  cacheCreationOnOtherTurns: number
+  unavailableTargets: string[]
+}
 
 /** Coarse, prompt-free turn summary: the only decision data that leaves this module. */
 export type TurnSummary = {
@@ -41,21 +56,41 @@ export type TurnSummary = {
   abstention?: AbstentionReason
   level?: ReasoningLevel
   confidence?: "MEDIUM" | "HIGH"
+  /** Story 0014 recommended profile. */
+  recommendedModel?: AnthropicModelID
+  recommendedEffort?: AnthropicTargetEffort
+  /** Story 0013 effort for native Opus 5.5: the effort-only fallback target. */
   targetEffort?: AnthropicTargetEffort
+  /** Decided at the turn's first main-loop step; for ADVISOR, what AUTO would have done. */
+  decision?: TurnDecisionKind
+  decisionReason?: ProfilePreserveReason
+  blocked?: ModelSwitchBlock
+  nativeModel?: string
+  nativeEffort?: string
+  requestedModel?: AnthropicModelID
+  requestedEffort?: AnthropicTargetEffort
+  contextEstimateAtDecision?: number
   stepsSeen: number
   stepsOverridden: number
   lastStep?: "OVERRIDE_REQUESTED" | StepPreserveReason
   ended?: "answer" | "aborted" | "error" | "refusal" | "unknown"
-  /** Volatile per-turn observation (Q6/Q8/Q10): the model the API reported and cache token sums. */
+  /** Volatile per-turn observation: the model the API reported and cache token sums. */
   answeringModel?: string
   stepsWithUsage?: number
   cacheReadTokens?: number
   cacheCreationTokens?: number
   /** How the admission was matched: while `prompt.submit` was pending, or after it queued. */
   correlation?: "in-flight" | "queued"
+  session?: SessionCounters
 }
 
-type TurnRecord = TurnSummary & { turnId: string; modelChanged: boolean }
+type TurnRecord = TurnSummary & {
+  turnId: string
+  recommendation?: Extract<AnthropicProfileRecommendation, { kind: "recommend" }>
+  pinned?: AnthropicProfileDecision
+  stepModel?: unknown
+  stopped: boolean
+}
 
 type Slot = {
   owner: symbol
@@ -86,13 +121,26 @@ export type StepInput = {
   agentId: unknown
   model: unknown
   effort: unknown
-  mode: ReasoningMode
 }
 
-export type StepDecision = { kind: "override"; effort: AnthropicTargetEffort } | { kind: "pass" }
+export type StepDecision =
+  | { kind: "override"; model?: AnthropicModelID; effort: AnthropicTargetEffort }
+  | { kind: "pass" }
+
+/** Owner configuration (Story 0014 D3/D4), validated by the adapter from `userConfig`. */
+export type RoutingConfig = {
+  enabledTargets: ReadonlySet<string>
+  contextLimit: number
+}
+
+export const DEFAULT_ROUTING_CONFIG: RoutingConfig = {
+  enabledTargets: new Set(),
+  contextLimit: DEFAULT_MODEL_SWITCH_CONTEXT_LIMIT,
+}
 
 const encoder = new TextEncoder()
 const ULTRATHINK = /(^|[^\p{L}\p{N}_])ultrathink($|[^\p{L}\p{N}_])/iu
+const MAX_MODEL_ID_LENGTH = 128
 
 export async function digestText(text: string): Promise<string> {
   const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(text)))
@@ -103,13 +151,23 @@ export async function digestText(text: string): Promise<string> {
 
 /**
  * Bounded, process-local correlation between one human prompt admission and one main-loop
- * turn (Story 0013 Section 5, amended for 0.1.3). Holds at most one digest, never prompt text.
- * A turn is eligible only when its text digest equals a single unambiguous, unexpired admission;
- * any doubt yields an ineligible record, so requests are preserved.
+ * turn (Story 0013 Section 5, amended for 0.1.3), and the Story 0014 per-turn profile decision.
+ * Holds at most one digest, never prompt text. A turn is eligible only when its text digest equals
+ * a single unambiguous, unexpired admission; any doubt yields an ineligible record, so requests
+ * are preserved. Session state beyond the records is numbers and model IDs only.
  */
 export class TurnCorrelator {
   private slot: Slot | undefined
   private readonly records = new Map<string, TurnRecord>()
+  private readonly config: RoutingConfig
+  private readonly unavailable = new Set<string>()
+  private contextEstimate: number | undefined
+  private serverToolSeen = false
+  private counters = zeroCounters()
+
+  constructor(config: RoutingConfig = DEFAULT_ROUTING_CONFIG) {
+    this.config = config
+  }
 
   /**
    * Returns a settle function to call when `prompt.submit`'s `next` settles. On the Desktop SDK
@@ -163,7 +221,7 @@ export class TurnCorrelator {
       eligibility: "NO_ADMISSION",
       stepsSeen: 0,
       stepsOverridden: 0,
-      modelChanged: false,
+      stopped: false,
     }
     this.records.set(input.turnId, record)
     if (typeof input.text !== "string" || input.text.length === 0) {
@@ -204,49 +262,54 @@ export class TurnCorrelator {
       record.abstention = "EXPLICIT_EFFORT_REQUEST"
       return summarize(record)
     }
-    const recommendation = recommendAnthropicEffort(classify({ requestText: input.text }))
+    const recommendation = recommendAnthropicProfile(classify({ requestText: input.text }))
     if (recommendation.kind === "abstain") {
       record.abstention = recommendation.reason
       return summarize(record)
     }
+    record.recommendation = recommendation
     record.level = recommendation.level
     record.confidence = recommendation.confidence
-    record.targetEffort = recommendation.effort
+    record.recommendedModel = recommendation.profile.model
+    record.recommendedEffort = recommendation.profile.effort
+    record.targetEffort = recommendation.fallbackEffort
     return summarize(record)
   }
 
-  /** Story 0013 Section 6: effort-only, exact-model, main-loop, eligible AUTO turns. */
+  /**
+   * Story 0014 Sections 6 and 8: the profile is decided at the turn's first main-loop step and
+   * pinned, so the mode in force at turn start completes the turn (D6). Every later step reapplies
+   * the same values because a rewrite lasts one step. A native model change, native `max`, or
+   * unknown effort stops overriding for the rest of the turn.
+   */
   step(input: StepInput): StepDecision {
     if (input.agentId !== undefined || typeof input.turnId !== "string") return pass
     const record = this.records.get(input.turnId)
     if (record === undefined) return pass
     record.stepsSeen += 1
-    if (record.modeAtStart !== "auto" || record.eligibility !== "ELIGIBLE" || record.targetEffort === undefined) {
-      return pass
+    if (record.eligibility !== "ELIGIBLE" || record.recommendation === undefined || record.stopped) return pass
+
+    if (record.pinned === undefined) {
+      record.pinned = this.decide(record, input)
+      if (record.modeAtStart !== "auto") return pass
+      if (record.pinned.kind === "preserve") return stop(record, record.pinned.reason)
+    } else {
+      if (record.modeAtStart !== "auto") return pass
+      if (input.model !== record.stepModel) return stop(record, "MODEL_CHANGED")
     }
-    if (input.mode !== "auto") return preserve(record, "MODE_CHANGED")
-    if (record.modelChanged) return preserve(record, "MODEL_CHANGED")
-    const decision = decideAnthropicEffort({
-      target: record.targetEffort,
-      modelID: input.model,
-      nativeEffort: input.effort,
-    })
-    if (decision.kind === "override") {
-      record.stepsOverridden += 1
-      record.lastStep = "OVERRIDE_REQUESTED"
-      return decision
+
+    if (!isAnthropicEffort(input.effort)) return stop(record, "NATIVE_EFFORT_UNKNOWN")
+    if (input.effort === "max") return stop(record, "EXPLICIT_MAX")
+    const pinned = record.pinned
+    if (pinned.kind === "profile") return override(record, { kind: "override", model: pinned.model, effort: pinned.effort })
+    if (pinned.kind === "effort-only") {
+      if (input.effort === pinned.effort) {
+        record.lastStep = "ALREADY_MATCHING"
+        return pass
+      }
+      return override(record, { kind: "override", effort: pinned.effort })
     }
-    switch (decision.reason) {
-      case "PRESERVE_UNSUPPORTED_MODEL":
-        record.modelChanged = true
-        return preserve(record, "MODEL_CHANGED")
-      case "PRESERVE_NATIVE_EFFORT_UNKNOWN":
-        return preserve(record, "NATIVE_EFFORT_UNKNOWN")
-      case "PRESERVE_EXPLICIT_MAX":
-        return preserve(record, "EXPLICIT_MAX")
-      case "NOOP_ALREADY_MATCHING":
-        return preserve(record, "ALREADY_MATCHING")
-    }
+    return pass
   }
 
   /** Finalizes and deletes the main-loop record; returns its summary for display. */
@@ -256,19 +319,104 @@ export class TurnCorrelator {
     if (record === undefined) return undefined
     this.records.delete(input.turnId)
     record.ended = isEndReason(input.reason) ? input.reason : "unknown"
+    const applied = record.modeAtStart === "auto" && record.stepsOverridden > 0
+    const switched = applied && record.pinned?.kind === "profile"
+    if (switched && (record.ended === "error" || record.ended === "refusal") && record.requestedModel !== undefined) {
+      // A routed turn that failed or was refused: never request this target again this session (D5).
+      this.unavailable.add(record.requestedModel)
+    }
+    if (switched) this.counters.modelSwitchTurns += 1
+    else if (applied) this.counters.effortOnlyTurns += 1
+    const creation = record.cacheCreationTokens ?? 0
+    if (switched) this.counters.cacheCreationOnSwitchTurns += creation
+    else this.counters.cacheCreationOnOtherTurns += creation
+    record.session = this.sessionCounters()
     return summarize(record)
   }
 
-  /** Records what the API reported for a tracked main-loop step; never prompt content. */
-  observe(input: { turnId: unknown; agentId: unknown; usage: unknown }): void {
-    if (input.agentId !== undefined || typeof input.turnId !== "string") return
-    const record = this.records.get(input.turnId)
-    if (record === undefined || typeof input.usage !== "object" || input.usage === null) return
+  /**
+   * Records what the API reported for a main-loop step; never prompt content. Updates the context
+   * estimate with the engine's own `context_tokens` formula, notes server-side tool use, and stops
+   * a turn whose answering model is not the one it asked for.
+   */
+  observe(input: { turnId: unknown; agentId: unknown; usage: unknown; serverToolUses?: unknown }): void {
+    if (input.agentId !== undefined) return
+    if (Array.isArray(input.serverToolUses) && input.serverToolUses.length > 0) this.serverToolSeen = true
+    if (typeof input.usage !== "object" || input.usage === null) return
     const usage = input.usage as Record<string, unknown>
-    if (typeof usage.model === "string" && usage.model.length <= 128) record.answeringModel = usage.model
+    if (typeof usage.input_tokens === "number" && Number.isFinite(usage.input_tokens)) {
+      this.contextEstimate =
+        tokenCount(usage.input_tokens) +
+        tokenCount(usage.cache_read_input_tokens) +
+        tokenCount(usage.cache_creation_input_tokens) +
+        tokenCount(usage.output_tokens)
+    }
+    if (typeof input.turnId !== "string") return
+    const record = this.records.get(input.turnId)
+    if (record === undefined) return
+    const answering = typeof usage.model === "string" && usage.model.length <= MAX_MODEL_ID_LENGTH ? usage.model : undefined
+    if (answering !== undefined) record.answeringModel = answering
     record.stepsWithUsage = (record.stepsWithUsage ?? 0) + 1
     record.cacheReadTokens = (record.cacheReadTokens ?? 0) + tokenCount(usage.cache_read_input_tokens)
     record.cacheCreationTokens = (record.cacheCreationTokens ?? 0) + tokenCount(usage.cache_creation_input_tokens)
+    if (record.modeAtStart !== "auto" || record.stopped || answering === undefined) return
+    const expected =
+      record.pinned?.kind === "profile" ? record.pinned.model : record.pinned?.kind === "effort-only" ? record.stepModel : undefined
+    if (expected === undefined || answering === expected) return
+    stop(record, "FALLBACK_OBSERVED")
+    // The engine or provider answered with another model than the profile asked for (an availability
+    // substitution, e.g. an `availableModels` restriction): treat the target as failed for the session (D5).
+    if (record.pinned?.kind === "profile") this.unavailable.add(record.pinned.model)
+  }
+
+  reset(): void {
+    this.slot = undefined
+    this.records.clear()
+    this.unavailable.clear()
+    this.contextEstimate = undefined
+    this.serverToolSeen = false
+    this.counters = zeroCounters()
+  }
+
+  /** Test and status visibility into bounded state; contains no prompt-derived content. */
+  get size(): { records: number; slotOpen: boolean } {
+    return { records: this.records.size, slotOpen: this.slot !== undefined }
+  }
+
+  private decide(record: TurnRecord, input: StepInput): AnthropicProfileDecision {
+    const recommendation = record.recommendation
+    if (recommendation === undefined) return { kind: "preserve", reason: "NATIVE_MODEL_UNSUPPORTED" }
+    record.stepModel = input.model
+    if (typeof input.model === "string") record.nativeModel = input.model.slice(0, MAX_MODEL_ID_LENGTH)
+    if (isAnthropicEffort(input.effort)) record.nativeEffort = input.effort
+    if (this.contextEstimate !== undefined) record.contextEstimateAtDecision = this.contextEstimate
+    const decision = decideAnthropicProfile({
+      recommendation,
+      nativeModel: input.model,
+      nativeEffort: input.effort,
+      enabledTargets: this.config.enabledTargets,
+      unavailableTargets: this.unavailable,
+      contextEstimate: this.contextEstimate,
+      contextLimit: this.config.contextLimit,
+      serverToolSeen: this.serverToolSeen,
+    })
+    if (decision.kind === "profile") {
+      record.decision = "PROFILE"
+      record.requestedModel = decision.model
+      record.requestedEffort = decision.effort
+    } else if (decision.kind === "effort-only") {
+      record.decision = "EFFORT_ONLY"
+      record.requestedEffort = decision.effort
+    } else {
+      record.decision = "PRESERVE"
+      record.decisionReason = decision.reason
+    }
+    if (decision.kind !== "profile" && decision.blocked !== undefined) record.blocked = decision.blocked
+    return decision
+  }
+
+  private sessionCounters(): SessionCounters {
+    return { ...this.counters, unavailableTargets: [...this.unavailable].sort() }
   }
 
   private expire(now: number): void {
@@ -278,24 +426,25 @@ export class TurnCorrelator {
       this.slot = undefined
     }
   }
-
-  reset(): void {
-    this.slot = undefined
-    this.records.clear()
-  }
-
-  /** Test and status visibility into bounded state; contains no prompt-derived content. */
-  get size(): { records: number; slotOpen: boolean } {
-    return { records: this.records.size, slotOpen: this.slot !== undefined }
-  }
 }
 
 const noop = () => {}
 const pass: StepDecision = { kind: "pass" }
 
-function preserve(record: TurnRecord, reason: StepPreserveReason): StepDecision {
+function zeroCounters(): Omit<SessionCounters, "unavailableTargets"> {
+  return { modelSwitchTurns: 0, effortOnlyTurns: 0, cacheCreationOnSwitchTurns: 0, cacheCreationOnOtherTurns: 0 }
+}
+
+function stop(record: TurnRecord, reason: StepPreserveReason): StepDecision {
+  record.stopped = true
   record.lastStep = reason
   return pass
+}
+
+function override(record: TurnRecord, decision: Extract<StepDecision, { kind: "override" }>): StepDecision {
+  record.stepsOverridden += 1
+  record.lastStep = "OVERRIDE_REQUESTED"
+  return decision
 }
 
 function admissionRejection(input: AdmissionInput): IneligibleReason | undefined {
@@ -314,6 +463,6 @@ function isEndReason(value: unknown): value is "answer" | "aborted" | "error" | 
 }
 
 function summarize(record: TurnRecord): TurnSummary {
-  const { turnId: _turnId, modelChanged: _modelChanged, ...summary } = record
+  const { turnId: _turnId, recommendation: _recommendation, pinned: _pinned, stepModel: _stepModel, stopped: _stopped, ...summary } = record
   return { ...summary }
 }

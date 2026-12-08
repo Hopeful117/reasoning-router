@@ -1,6 +1,7 @@
 import { ANTHROPIC_AUTO_TARGET } from "../../core/anthropic-effort-policy.ts"
+import { ANTHROPIC_MODEL_CATALOG, isCatalogModel, type ModelSwitchBlock } from "../../core/anthropic-profile-policy.ts"
 import { parseModeArgument, type ReasoningMode } from "../../core/mode-policy.ts"
-import type { TurnSummary } from "./turn-correlation.ts"
+import type { RoutingConfig, SessionCounters, TurnSummary } from "./turn-correlation.ts"
 
 export const COMMAND_NAME = "reasoning-router"
 export const COMMAND_DESCRIPTION = "Reasoning Router mode: manual, advisor, auto, status, or probe"
@@ -38,41 +39,64 @@ export const PROBE_DROP_REASON = "Reasoning Router probe: origin metadata record
 const IMPLICATIONS: Record<ReasoningMode, string> = {
   manual: "native model and effort are preserved; nothing is classified",
   advisor: "submitted turns are classified after submission; recommendations are never applied",
-  auto: `effort only, for ${ANTHROPIC_AUTO_TARGET.modelID} only; the model is never changed`,
+  auto: `model and effort per turn for owner-enabled Claude 5.5 targets, otherwise effort only on native ${ANTHROPIC_AUTO_TARGET.modelID}; the native session model is never changed`,
 }
 
 export function modeLabel(mode: ReasoningMode): string {
   return mode.toUpperCase()
 }
 
+/** Short display label: the catalog's for an exact catalog ID, else the raw (bounded) ID. */
+export function modelLabel(model: string | undefined): string {
+  if (model === undefined) return "unknown model"
+  return isCatalogModel(model) ? ANTHROPIC_MODEL_CATALOG[model].label : model
+}
+
 export function modeChangedText(mode: ReasoningMode): string {
   return `Reasoning Router mode: ${modeLabel(mode)} (${IMPLICATIONS[mode]}). Applies from the next turn.`
 }
 
-export function statusText(mode: ReasoningMode, summary: TurnSummary | null, probe: ProbeResult | null): string {
+export function statusText(mode: ReasoningMode, summary: TurnSummary | null, probe: ProbeResult | null, config?: RoutingConfig): string {
   const lines = [`Reasoning Router mode: ${modeLabel(mode)} — ${IMPLICATIONS[mode]}.`]
+  if (config !== undefined) lines.push(`Routing: ${describeConfig(config)}.`)
   if (summary !== null) {
     lines.push(`Latest turn: ${describeSummary(summary)}.`)
     lines.push(`Latest turn observation: ${describeObservation(summary)}.`)
+    if (summary.session !== undefined) lines.push(`Session: ${describeSession(summary.session)}.`)
   }
   if (probe !== null) lines.push(`Last probe: ${describeProbe(probe)}.`)
-  lines.push("Decisions are per turn. A requested override is not evidence of provider-side effort.")
+  lines.push("Decisions are per turn. A requested override is not evidence of provider-side effort or model.")
   return lines.join("\n")
+}
+
+export function describeConfig(config: RoutingConfig): string {
+  const targets = Object.keys(ANTHROPIC_MODEL_CATALOG).map((model) => `${modelLabel(model)} ${config.enabledTargets.has(model) ? "on" : "off"}`)
+  return `targets ${targets.join(", ")}; model changes only with a known context of at most ${config.contextLimit} tokens`
 }
 
 /** Prompt-free step counts and API-reported usage; requested overrides are not provider evidence. */
 export function describeObservation(summary: TurnSummary): string {
   const parts = [
     `${summary.stepsSeen} step(s) seen`,
-    `${summary.stepsOverridden} with effort override requested`,
+    `${summary.stepsOverridden} with override requested`,
     `answering model ${summary.answeringModel ?? "not reported"}`,
   ]
   if (summary.stepsWithUsage !== undefined) {
     parts.push(`cache read ${summary.cacheReadTokens ?? 0} / written ${summary.cacheCreationTokens ?? 0} tokens over ${summary.stepsWithUsage} step(s)`)
   }
+  if (summary.contextEstimateAtDecision !== undefined) parts.push(`context estimate ${summary.contextEstimateAtDecision} tokens at decision`)
   if (summary.correlation !== undefined) parts.push(`correlated ${summary.correlation}`)
   if (summary.ended !== undefined) parts.push(`ended ${summary.ended}`)
   return parts.join(", ")
+}
+
+export function describeSession(session: SessionCounters): string {
+  const unavailable = session.unavailableTargets.length === 0 ? "none" : session.unavailableTargets.map(modelLabel).join(", ")
+  return (
+    `${session.modelSwitchTurns} model-switch turn(s), ${session.effortOnlyTurns} effort-only turn(s); ` +
+    `cache written ${session.cacheCreationOnSwitchTurns} tokens on model-switch turns, ${session.cacheCreationOnOtherTurns} on others; ` +
+    `unavailable targets ${unavailable}`
+  )
 }
 
 export function describeProbe(probe: ProbeResult): string {
@@ -96,24 +120,62 @@ const ABSTENTION_TEXT: Record<NonNullable<TurnSummary["abstention"]>, string> = 
   INVALID_CLASSIFICATION: "invalid classification",
 }
 
+const PRESERVE_TEXT: Record<NonNullable<TurnSummary["decisionReason"]>, string> = {
+  NATIVE_MODEL_UNSUPPORTED: "native model not in the routing catalog",
+  NATIVE_EFFORT_UNKNOWN: "native effort unknown",
+  EXPLICIT_MAX: "native max",
+  ALREADY_MATCHING: "already matching, no change",
+  EFFORT_ONLY_UNQUALIFIED: "effort-only routing is qualified on Opus 5.5 only",
+}
+
+const BLOCK_TEXT: Record<ModelSwitchBlock, string> = {
+  TARGET_NOT_ENABLED: "target not enabled",
+  TARGET_UNAVAILABLE: "target unavailable this session",
+  SERVER_TOOL_SEEN: "server-side tool in use",
+  CONTEXT_UNKNOWN: "context unknown",
+  CONTEXT_ABOVE_LIMIT: "context above limit",
+}
+
 const STEP_TEXT: Record<NonNullable<TurnSummary["lastStep"]>, string> = {
   OVERRIDE_REQUESTED: "override requested (provider effect unverified)",
   ALREADY_MATCHING: "already matching, no change",
-  MODEL_CHANGED: "preserved: model changed or unsupported",
-  NATIVE_EFFORT_UNKNOWN: "preserved: native effort unknown",
-  EXPLICIT_MAX: "preserved: native max",
-  MODE_CHANGED: "preserved: left AUTO",
+  MODEL_CHANGED: "stopped: native model changed",
+  FALLBACK_OBSERVED: "stopped: answering model differed",
+  NATIVE_EFFORT_UNKNOWN: "stopped: native effort unknown",
+  EXPLICIT_MAX: "stopped: native max",
+  NATIVE_MODEL_UNSUPPORTED: "native model not in the routing catalog",
+  EFFORT_ONLY_UNQUALIFIED: "effort-only routing is qualified on Opus 5.5 only",
 }
 
-/** Prompt-free description of one turn's decision, distinguishing requested from effective effort. */
+function nativeText(summary: TurnSummary): string {
+  return `native ${modelLabel(summary.nativeModel)} / ${summary.nativeEffort ?? "unknown effort"}`
+}
+
+/** What AUTO decided (or, for ADVISOR, would decide); undefined before the first step. */
+function decisionText(summary: TurnSummary): string | undefined {
+  const blocked = summary.blocked === undefined ? "" : ` (model switch blocked: ${BLOCK_TEXT[summary.blocked]})`
+  if (summary.decision === "PROFILE") {
+    return `${modelLabel(summary.requestedModel)} / ${summary.requestedEffort} requested (${nativeText(summary)})`
+  }
+  if (summary.decision === "EFFORT_ONLY") return `effort only: ${modelLabel(summary.nativeModel)} / ${summary.requestedEffort}${blocked}`
+  if (summary.decision === "PRESERVE") {
+    return `preserved: ${summary.decisionReason === undefined ? "not evaluated" : PRESERVE_TEXT[summary.decisionReason]}${blocked}`
+  }
+  return undefined
+}
+
+/** Prompt-free description of one turn's decision, distinguishing native, recommended, and requested profiles. */
 export function describeSummary(summary: TurnSummary): string {
   if (summary.eligibility !== "ELIGIBLE") return `preserved: ${INELIGIBLE_TEXT[summary.eligibility]}`
   if (summary.abstention !== undefined) return `preserved: ${ABSTENTION_TEXT[summary.abstention]}`
-  if (summary.level === undefined || summary.targetEffort === undefined) return "preserved: not evaluated"
+  if (summary.level === undefined || summary.recommendedModel === undefined) return "preserved: not evaluated"
   const head = `${summary.level} · ${summary.confidence ?? "?"} confidence`
+  const recommended = `${modelLabel(summary.recommendedModel)} / ${summary.recommendedEffort}`
+  const decided = decisionText(summary)
   if (summary.modeAtStart === "advisor") {
-    return `after submission · ${head} · recommended effort ${summary.targetEffort} (not applied)`
+    return `after submission · ${head} · recommends ${recommended} (not applied)${decided === undefined ? "" : ` · AUTO would: ${decided}`}`
   }
-  const step = summary.lastStep === undefined ? "pending" : STEP_TEXT[summary.lastStep]
-  return `${head} · effort ${summary.targetEffort} · ${step}`
+  if (decided === undefined) return `${head} · recommends ${recommended} · pending`
+  const step = summary.lastStep === undefined || summary.decision === "PRESERVE" ? "" : ` · ${STEP_TEXT[summary.lastStep]}`
+  return `${head} · recommends ${recommended} · ${decided}${step}`
 }

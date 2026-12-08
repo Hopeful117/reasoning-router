@@ -33,9 +33,9 @@ export function scriptedReply(body, readmePath) {
   return { kind: "text", text: "Scripted reply." }
 }
 
-function streamReply(res, model, reply, delayMs) {
+function streamReply(res, model, reply, delayMs, extraUsage) {
   res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache" })
-  const usage = { input_tokens: 12, output_tokens: 1, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 }
+  const usage = { input_tokens: 12, output_tokens: 1, cache_read_input_tokens: 0, cache_creation_input_tokens: 0, ...extraUsage }
   const chunks = [encoder("message_start", { type: "message_start", message: { id: `msg_${Date.now()}`, type: "message", role: "assistant", model, content: [], stop_reason: null, stop_sequence: null, usage } })]
   if (reply.kind === "tool_use") {
     chunks.push(encoder("content_block_start", { type: "content_block_start", index: 0, content_block: { type: "tool_use", id: `toolu_${Date.now()}`, name: reply.name, input: {} } }))
@@ -57,16 +57,23 @@ function streamReply(res, model, reply, delayMs) {
   writeNext()
 }
 
-function jsonReply(res, model, reply) {
+function jsonReply(res, model, reply, extraUsage) {
   const content = reply.kind === "tool_use"
     ? [{ type: "tool_use", id: `toolu_${Date.now()}`, name: reply.name, input: reply.input }]
     : [{ type: "text", text: reply.text }]
   res.writeHead(200, { "content-type": "application/json" })
-  res.end(JSON.stringify({ id: `msg_${Date.now()}`, type: "message", role: "assistant", model, content, stop_reason: reply.kind === "tool_use" ? "tool_use" : "end_turn", stop_sequence: null, usage: { input_tokens: 12, output_tokens: 5, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } }))
+  res.end(JSON.stringify({ id: `msg_${Date.now()}`, type: "message", role: "assistant", model, content, stop_reason: reply.kind === "tool_use" ? "tool_use" : "end_turn", stop_sequence: null, usage: { input_tokens: 12, output_tokens: 5, cache_read_input_tokens: 0, cache_creation_input_tokens: 0, ...extraUsage } }))
 }
 
-/** Starts the server on 127.0.0.1 and an ephemeral port. `delayMs` slows streaming (for interruption). */
-export function startFakeMessagesApi({ readmePath, delayMs = 0 } = {}) {
+/**
+ * Starts the server on 127.0.0.1 and an ephemeral port.
+ * - `delayMs` slows streaming (for interruption).
+ * - `usage` adds to the reported usage (for example a large cache read, for the context guard).
+ * - `answerModel` reports another answering model than the request named (an availability fallback).
+ * - `unavailableModels` answers 404 `not_found_error` for requests naming one of them.
+ * Only the `anthropic-beta` header is recorded; credentials are never recorded.
+ */
+export function startFakeMessagesApi({ readmePath, delayMs = 0, usage = {}, answerModel, unavailableModels = [] } = {}) {
   const requests = []
   const server = createServer((req, res) => {
     let raw = ""
@@ -76,12 +83,19 @@ export function startFakeMessagesApi({ readmePath, delayMs = 0 } = {}) {
       let body
       try { body = raw ? JSON.parse(raw) : undefined } catch { body = undefined }
       const path = (req.url ?? "").split("?")[0]
-      requests.push({ method: req.method, path, body })
+      const beta = typeof req.headers["anthropic-beta"] === "string" ? req.headers["anthropic-beta"] : null
+      requests.push({ method: req.method, path, body, beta })
       if (req.method === "POST" && path === "/v1/messages") {
-        const model = typeof body?.model === "string" ? body.model : "unknown"
+        const requested = typeof body?.model === "string" ? body.model : "unknown"
+        if (unavailableModels.includes(requested)) {
+          requests[requests.length - 1].reply = "not_found"
+          res.writeHead(404, { "content-type": "application/json" })
+          return void res.end(JSON.stringify({ type: "error", error: { type: "not_found_error", message: `model: ${requested}` } }))
+        }
+        const model = answerModel ?? requested
         const reply = scriptedReply(body, readmePath)
         requests[requests.length - 1].reply = reply.kind
-        return body?.stream ? streamReply(res, model, reply, delayMs) : jsonReply(res, model, reply)
+        return body?.stream ? streamReply(res, model, reply, delayMs, usage) : jsonReply(res, model, reply, usage)
       }
       if (req.method === "POST" && path === "/v1/messages/count_tokens") {
         res.writeHead(200, { "content-type": "application/json" })

@@ -62,6 +62,18 @@ function isolatedEnv(baseUrl, home) {
   return { ...bareEnv(home), ANTHROPIC_BASE_URL: baseUrl, ANTHROPIC_API_KEY: FAKE_KEY }
 }
 
+/**
+ * Isolated user settings for a session: the plugin's userConfig values (Story 0014), under both keys a
+ * `--plugin-dir` plugin's options are read from, plus any scenario-specific settings.
+ */
+function sessionSettings(scenario) {
+  const settings = { ...scenario.settings }
+  if (scenario.options !== undefined) {
+    settings.pluginConfigs = { "reasoning-router": { options: scenario.options }, "reasoning-router@inline": { options: scenario.options } }
+  }
+  return settings
+}
+
 /** One headless session: sends user messages in order, waiting for each one's `result`. */
 async function runSession(claude, scenario) {
   const { home, dispose } = temporaryHome("rr-qualify-")
@@ -69,13 +81,15 @@ async function runSession(claude, scenario) {
   mkdirSync(work)
   const readmePath = join(work, "README.md")
   writeFileSync(readmePath, "# Demo project\n\nA tiny README used by the Reasoning Router qualification.\n")
-  const api = await startFakeMessagesApi({ readmePath, delayMs: scenario.delayMs ?? 0 })
+  const api = await startFakeMessagesApi({ readmePath, delayMs: scenario.delayMs ?? 0, ...scenario.api })
   const args = [
     "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
     "--model", scenario.model ?? TARGET_MODEL, "--effort", scenario.effort ?? "medium",
     "--plugin-dir", PLUGIN,
   ]
-  const child = spawn(claude.path, args, { cwd: work, env: isolatedEnv(api.url, home), stdio: ["pipe", "pipe", "pipe"] })
+  const env = isolatedEnv(api.url, home)
+  writeFileSync(join(env.CLAUDE_CONFIG_DIR, "settings.json"), `${JSON.stringify(sessionSettings(scenario), null, 2)}\n`)
+  const child = spawn(claude.path, args, { cwd: work, env, stdio: ["pipe", "pipe", "pipe"] })
   const killChild = () => { if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL") }
   active.add(killChild)
   const events = []
@@ -148,6 +162,31 @@ const messageRequests = (requests) => requests.filter((request) => request.metho
 const effortOf = (request) => request.body?.output_config?.effort
 const modelOf = (request) => request.body?.model
 
+const profiles = (requests) => requests.map((r) => `${modelOf(r)}/${effortOf(r)}`).join(", ")
+
+// Story 0014: model and effort routing for owner-enabled targets.
+const HAIKU = "claude-haiku-5-5"
+const SONNET = "claude-sonnet-5-5"
+const UNSUPPORTED_MODEL = "claude-opus-5"
+const ALL_TARGETS = { enableHaiku55: true, enableSonnet55: true, enableOpus55: true, modelSwitchContextLimit: 100000 }
+const README_PROMPT = "Open README.md and summarize it in detail."
+const COMPLEX_PROMPT = "Refactor the payment module across services, add migrations and tests, and handle rollback safely."
+const ADVANCED_PROMPT = "Review the configuration migration flow for privilege escalation and unintended disclosure; identify trust boundaries and tests."
+// A MANUAL main-loop turn first, so the context estimate is known before AUTO decides (D3).
+const routedSteps = (prompt) => [{ send: "hi" }, { send: "/reasoning-router auto" }, { send: prompt }, { send: "/reasoning-router status" }]
+
+/** What a rewritten request must share with a native request on the same model: everything but messages. */
+function requestShape(request) {
+  const body = request.body ?? {}
+  return JSON.stringify({
+    model: body.model,
+    thinking: body.thinking,
+    output_config: body.output_config,
+    tools: (body.tools ?? []).map((tool) => tool?.name).sort(),
+    betas: (request.beta ?? "").split(",").map((beta) => beta.trim()).filter(Boolean).sort(),
+  })
+}
+
 const SCENARIOS = [
   {
     name: "Q3 commands run without inference",
@@ -174,9 +213,10 @@ const SCENARIOS = [
     check: (out, ok) => {
       const requests = messageRequests(out[1].requests)
       ok(requests.length >= 2 && requests.every((r) => effortOf(r) === "medium"), `efforts ${requests.map(effortOf)} all native medium`)
-      ok(/recommended effort low \(not applied\)/.test(out[2].text), "status shows a post-submission recommendation")
+      ok(requests.every((r) => modelOf(r) === TARGET_MODEL), "model unchanged")
+      ok(/recommends Haiku 5\.5 \/ medium \(not applied\)/.test(out[2].text), "status shows a post-submission recommendation")
       ok(/correlated (queued|in-flight)/.test(out[2].text), "turn positively correlated")
-      ok(/0 with effort override requested/.test(out[2].text), "no override requested")
+      ok(/0 with override requested/.test(out[2].text), "no override requested")
     },
   },
   {
@@ -187,7 +227,7 @@ const SCENARIOS = [
       ok(requests.length >= 2, `tool turn made ${requests.length} requests (>= 2)`)
       ok(requests.every((r) => effortOf(r) === "low"), `serialized efforts ${requests.map(effortOf)} all low (L4)`)
       ok(requests.every((r) => modelOf(r) === TARGET_MODEL), "model unchanged")
-      const steps = /(\d+) step\(s\) seen, (\d+) with effort override requested/.exec(out[2].text)
+      const steps = /(\d+) step\(s\) seen, (\d+) with override requested/.exec(out[2].text)
       ok(steps !== null && steps[1] === steps[2] && Number(steps[1]) === requests.length, `status steps ${steps?.slice(1)} match ${requests.length} requests`)
       ok(/answering model claude-opus-5-5/.test(out[2].text), "answering model reported")
       ok(/correlated (queued|in-flight)/.test(out[2].text), "turn positively correlated")
@@ -222,13 +262,14 @@ const SCENARIOS = [
     },
   },
   {
-    name: "AUTO preserves an unsupported model",
-    model: "claude-sonnet-5-5",
-    steps: [{ send: "/reasoning-router auto" }, { send: "Open README.md and summarize it in detail." }, { send: "/reasoning-router status" }],
+    name: "AUTO preserves a model outside the routing catalog, even with every target enabled",
+    model: UNSUPPORTED_MODEL,
+    options: ALL_TARGETS,
+    steps: [{ send: "hi" }, { send: "/reasoning-router auto" }, { send: "Open README.md and summarize it in detail." }, { send: "/reasoning-router status" }],
     check: (out, ok) => {
-      const requests = messageRequests(out[1].requests)
-      ok(requests.length >= 1 && requests.every((r) => effortOf(r) === "medium" && modelOf(r) === "claude-sonnet-5-5"), `requests ${requests.map((r) => `${modelOf(r)}/${effortOf(r)}`)} native`)
-      ok(/preserved: model changed or unsupported/.test(out[2].text), "status shows model preservation")
+      const requests = messageRequests(out[2].requests)
+      ok(requests.length >= 1 && requests.every((r) => effortOf(r) === "medium" && modelOf(r) === UNSUPPORTED_MODEL), `requests ${profiles(requests)} native`)
+      ok(/preserved: native model not in the routing catalog/.test(out[3].text), "status shows catalog preservation")
     },
   },
   {
@@ -246,6 +287,122 @@ const SCENARIOS = [
     check: (out, ok) => {
       ok(/ended aborted/.test(out[2].text), "interrupted turn ended aborted")
       ok(/Reasoning Router mode: MANUAL/.test(out[4].text), "mode reset to MANUAL after /clear")
+    },
+  },
+  {
+    name: "0014 AUTO routes a tool turn to Haiku 5.5 on every step, serialized like a native Haiku session",
+    options: ALL_TARGETS,
+    baseline: { name: "native Haiku 5.5 baseline", model: HAIKU, effort: "medium", steps: [{ send: README_PROMPT }] },
+    steps: routedSteps(README_PROMPT),
+    check: (out, ok, base) => {
+      const requests = messageRequests(out[2].requests)
+      ok(requests.length >= 2, `tool turn made ${requests.length} requests (>= 2)`)
+      ok(requests.every((r) => modelOf(r) === HAIKU && effortOf(r) === "medium"), `serialized ${profiles(requests)} all ${HAIKU}/medium`)
+      const native = messageRequests(base[0].requests)
+      ok(native.length === requests.length, `native baseline made ${native.length} requests`)
+      ok(native.length > 0 && requests.every((r, index) => requestShape(r) === requestShape(native[Math.min(index, native.length - 1)])), "thinking, effort placement, tool list and betas equal the native Haiku session's")
+      ok(/Haiku 5\.5 \/ medium requested \(native Opus 5\.5 \/ medium\)/.test(out[3].text), "status shows the requested profile and the native one")
+      const steps = /(\d+) step\(s\) seen, (\d+) with override requested/.exec(out[3].text)
+      ok(steps !== null && steps[1] === steps[2] && Number(steps[1]) === requests.length, `status steps ${steps?.slice(1)} match ${requests.length} requests`)
+      ok(/answering model claude-haiku-5-5/.test(out[3].text), "answering model reported")
+    },
+  },
+  {
+    name: "0014 AUTO routes a COMPLEX prompt to Sonnet 5.5 / high",
+    options: ALL_TARGETS,
+    steps: routedSteps(COMPLEX_PROMPT),
+    check: (out, ok) => {
+      const requests = messageRequests(out[2].requests)
+      ok(requests.length >= 1 && requests.every((r) => modelOf(r) === SONNET && effortOf(r) === "high"), `serialized ${profiles(requests)} all ${SONNET}/high`)
+      ok(/Sonnet 5\.5 \/ high requested/.test(out[3].text), "status shows the Sonnet profile")
+    },
+  },
+  {
+    name: "0014 AUTO routes an ADVANCED prompt from a native Haiku 5.5 session to Opus 5.5 / high",
+    model: HAIKU,
+    options: ALL_TARGETS,
+    steps: routedSteps(ADVANCED_PROMPT),
+    check: (out, ok) => {
+      const requests = messageRequests(out[2].requests)
+      ok(requests.length >= 1 && requests.every((r) => modelOf(r) === TARGET_MODEL && effortOf(r) === "high"), `serialized ${profiles(requests)} all ${TARGET_MODEL}/high`)
+      ok(/Opus 5\.5 \/ high requested \(native Haiku 5\.5 \/ medium\)/.test(out[3].text), "status shows the upgrade")
+      ok(messageRequests(out[0].requests).every((r) => modelOf(r) === HAIKU), "the MANUAL turn before stayed on native Haiku")
+    },
+  },
+  {
+    name: "0014 a target that is not enabled leaves effort-only routing on native Opus 5.5",
+    options: { ...ALL_TARGETS, enableHaiku55: false },
+    steps: routedSteps(README_PROMPT),
+    check: (out, ok) => {
+      const requests = messageRequests(out[2].requests)
+      ok(requests.length >= 2 && requests.every((r) => modelOf(r) === TARGET_MODEL && effortOf(r) === "low"), `serialized ${profiles(requests)} all ${TARGET_MODEL}/low`)
+      ok(/effort only: Opus 5\.5 \/ low \(model switch blocked: target not enabled\)/.test(out[3].text), "status names the block")
+    },
+  },
+  {
+    name: "0014 an unknown context blocks the model switch",
+    options: ALL_TARGETS,
+    steps: [{ send: "/reasoning-router auto" }, { send: README_PROMPT }, { send: "/reasoning-router status" }],
+    check: (out, ok) => {
+      const requests = messageRequests(out[1].requests)
+      ok(requests.length >= 1 && requests.every((r) => modelOf(r) === TARGET_MODEL && effortOf(r) === "low"), `serialized ${profiles(requests)} all ${TARGET_MODEL}/low`)
+      ok(/model switch blocked: context unknown/.test(out[2].text), "status names the block")
+    },
+  },
+  {
+    name: "0014 a context above the limit blocks the model switch",
+    options: ALL_TARGETS,
+    api: { usage: { cache_read_input_tokens: 150_000 } },
+    steps: routedSteps(README_PROMPT),
+    check: (out, ok) => {
+      const requests = messageRequests(out[2].requests)
+      ok(requests.length >= 1 && requests.every((r) => modelOf(r) === TARGET_MODEL && effortOf(r) === "low"), `serialized ${profiles(requests)} all ${TARGET_MODEL}/low`)
+      ok(/model switch blocked: context above limit/.test(out[3].text), "status names the block")
+    },
+  },
+  {
+    name: "0014 a different answering model stops routing for the rest of the turn",
+    options: ALL_TARGETS,
+    api: { answerModel: SONNET },
+    steps: routedSteps(README_PROMPT),
+    check: (out, ok) => {
+      const requests = messageRequests(out[2].requests)
+      ok(requests.length >= 2, `tool turn made ${requests.length} requests (>= 2)`)
+      ok(modelOf(requests[0]) === HAIKU && requests.slice(1).every((r) => modelOf(r) === TARGET_MODEL && effortOf(r) === "medium"), `serialized ${profiles(requests)}: first routed, then native`)
+      ok(/stopped: answering model differed/.test(out[3].text), "status shows the stop")
+    },
+  },
+  {
+    name: "0014 an unavailable target is latched: the next turn is not model-routed",
+    options: ALL_TARGETS,
+    api: { unavailableModels: [HAIKU] },
+    steps: [...routedSteps("hi").slice(0, 3), { send: "hi" }, { send: "/reasoning-router status" }],
+    check: (out, ok) => {
+      const first = messageRequests(out[2].requests)
+      const second = messageRequests(out[3].requests)
+      ok(first.length >= 1 && modelOf(first[0]) === HAIKU, `routed turn requested ${profiles(first)}`)
+      ok(first.some((r) => r.reply === "not_found"), "fake API answered not_found")
+      ok(second.length >= 1 && second.every((r) => modelOf(r) === TARGET_MODEL && effortOf(r) === "low"), `next turn serialized ${profiles(second)} all ${TARGET_MODEL}/low`)
+      ok(/unavailable targets Haiku 5\.5/.test(out[4].text), "status lists the latched target")
+      ok(/model switch blocked: target unavailable this session/.test(out[4].text), "next turn names the block")
+    },
+  },
+  {
+    // Observed on 2.1.330: a user-level `availableModels` restriction makes the engine substitute the
+    // session model for a mod's model rewrite, keeping the rewritten effort, and sends nothing as the target.
+    name: "0014 an availableModels restriction substitutes the session model; the target is latched",
+    options: ALL_TARGETS,
+    settings: { availableModels: ["opus"] },
+    steps: [...routedSteps("hi").slice(0, 3), { send: "hi" }, { send: "/reasoning-router status" }],
+    check: (out, ok) => {
+      const all = out.flatMap((step) => messageRequests(step.requests))
+      ok(all.length > 0 && all.every((r) => modelOf(r) !== HAIKU), `no request named ${HAIKU} (${profiles(all)})`)
+      const first = messageRequests(out[2].requests)
+      ok(first.length >= 1 && first.every((r) => modelOf(r) === TARGET_MODEL && effortOf(r) === "low"), `routed turn serialized ${profiles(first)}: session model, rewritten effort`)
+      const second = messageRequests(out[3].requests)
+      ok(second.length >= 1 && second.every((r) => modelOf(r) === TARGET_MODEL && effortOf(r) === "low"), `next turn serialized ${profiles(second)}`)
+      ok(/unavailable targets Haiku 5\.5/.test(out[4].text), "status lists the latched target")
+      ok(/model switch blocked: target unavailable this session/.test(out[4].text), "next turn is effort-only, not model-routed")
     },
   },
 ]
@@ -297,12 +454,17 @@ async function main() {
   console.log(`${report.modTests.passed ? "PASS" : "FAIL"}  engine-level mod tests (${report.modTests.summary})`)
   if (!report.modTests.passed) console.log(report.modTests.output)
 
-  for (const scenario of SCENARIOS) {
+  // RR_ONLY narrows the run to scenarios whose name contains it (development aid); a narrowed run never passes.
+  const only = process.env.RR_ONLY
+  const selected = only ? SCENARIOS.filter((scenario) => scenario.name.includes(only)) : SCENARIOS
+  if (only) console.warn(`warning: RR_ONLY=${only}: ${selected.length} of ${SCENARIOS.length} scenarios; this run cannot pass qualification`)
+  for (const scenario of selected) {
     const checks = []
     const ok = (condition, label) => checks.push({ passed: Boolean(condition), label })
     try {
+      const baseline = scenario.baseline === undefined ? undefined : (await runSession(claude, scenario.baseline)).outputs
       const { outputs } = await runSession(claude, scenario)
-      scenario.check(outputs, ok)
+      scenario.check(outputs, ok, baseline)
     } catch (error) {
       ok(false, `error: ${error instanceof Error ? error.message : String(error)}`)
     }
@@ -312,7 +474,7 @@ async function main() {
     for (const check of checks) if (!check.passed || process.env.VERBOSE) console.log(`      ${check.passed ? "ok " : "NOT"} ${check.label}`)
   }
 
-  report.passed = report.validate && report.modTests.passed && report.scenarios.every((scenario) => scenario.passed)
+  report.passed = !only && report.validate && report.modTests.passed && report.scenarios.every((scenario) => scenario.passed)
   mkdirSync(REPORT_DIR, { recursive: true })
   const { output: _output, ...modTestsSummary } = report.modTests
   writeFileSync(join(REPORT_DIR, "report.json"), `${JSON.stringify({ ...report, modTests: modTestsSummary }, null, 2)}\n`)
