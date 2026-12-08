@@ -73,6 +73,8 @@ type Evidence = {
   text: string
   artifact: boolean
   ambiguousOperation: boolean
+  /** Story 0015 C6: the intent came from precedence, a set-aside prefix, or a demotion. */
+  capConfidence: boolean
 }
 
 const add = (set: Set<SignalCode>, ...codes: SignalCode[]) => codes.forEach((c) => set.add(c))
@@ -196,28 +198,131 @@ function isBoundedDefinition(text: string): boolean {
   return /\b(?:meaning of|ce que signifie|what .{1,60} means|what .{1,60} mean|briefly explain|explain briefly|explain in (?:one|two|one or two) sentences|en une ou deux phrases)\b/u.test(text)
 }
 
+/**
+ * Story 0015 C3: bounded inflections of an English word list, matched on lower-case,
+ * accent-stripped text. It covers verbal -s/-es/-ed/-d/-ing and short-stem consonant doubling only;
+ * nominal forms are listed explicitly where a lexicon needs them.
+ */
+function englishForms(words: readonly string[]): string {
+  const forms = new Set<string>()
+  for (const word of words) {
+    forms.add(word)
+    forms.add(`${word}s`)
+    if (/(?:s|x|z|ch|sh)$/u.test(word)) forms.add(`${word}es`)
+    if (word.endsWith("e")) {
+      const stem = word.slice(0, -1)
+      forms.add(`${word}d`).add(`${stem}ing`)
+    } else if (/[^aeiou]y$/u.test(word)) {
+      const stem = word.slice(0, -1)
+      forms.add(`${stem}ies`).add(`${stem}ied`).add(`${word}ing`)
+    } else {
+      forms.add(`${word}ed`).add(`${word}ing`)
+      if (word.length <= 5 && /[^aeiou][aeiou][bcdfgklmnprtvz]$/u.test(word)) {
+        const last = word.at(-1)!
+        forms.add(`${word}${last}ed`).add(`${word}${last}ing`)
+      }
+    }
+  }
+  return `(?:${[...forms].sort((a, b) => b.length - a.length).join("|")})`
+}
+
+/** Story 0015 C3: bounded present, imperative, and participle forms of French `-er` verbs (accents stripped). */
+function frenchForms(infinitives: readonly string[]): string {
+  const forms = new Set<string>()
+  for (const verb of infinitives) {
+    const stem = verb.slice(0, -2)
+    for (const suffix of ["er", "e", "es", "ent", "ez", "ons", "ee", "ees", "ant"]) forms.add(`${stem}${suffix}`)
+  }
+  return `(?:${[...forms].sort((a, b) => b.length - a.length).join("|")})`
+}
+
+const DESTRUCTIVE_VERBS = `(?:${englishForms(["delete", "drop", "erase", "purge", "wipe", "truncate"])}|${frenchForms(["supprimer", "effacer", "purger"])})`
+const DATA_LOSS_TERMS = `(?:${DESTRUCTIVE_VERBS}|deletions?|truncation|erasure|data loss|irreversible|perte de donnees)`
+const SECURITY_TERMS = String.raw`(?:security|authentication|privileges?|auth|securite|authentification)`
+const SECURITY_RE = new RegExp(String.raw`\b${SECURITY_TERMS}\b`, "u")
+const DATA_LOSS_RE = new RegExp(String.raw`\b${DATA_LOSS_TERMS}\b`, "u")
+/** Terms whose presence keeps an acknowledgement-led message from counting as acknowledgement-only. */
+const RISK_TERMS = new RegExp(String.raw`\b(?:${SECURITY_TERMS}|authorization|autorisation|${DATA_LOSS_TERMS}|invariants?|correctness|integrity|integrite|consistency|coherence|race condition|concurren\p{L}*)\b`, "u")
+
+/** Story 0015 C1: leading acknowledgement, politeness, and discourse markers set aside before intent detection. */
+const ACK_LEAD = /^(?:thanks|thank you|merci|d'accord|c'est clair|je valide|ok|okay)\b/u
+const GRATITUDE_OR_CLOSING = /\b(?:thanks|thank you|merci|c'est clair)\b/u
+const DISCOURSE_PREFIX = new RegExp(
+  String.raw`^\s*(?:(?:thanks|thank you|merci)\s+(?:for|pour)\b[^.!?;\n]*|thanks|thank you|merci(?! de\b)(?: beaucoup| bien)?|okay|ok|d'accord|c'est clair|je valide|parfait|great|cool|super|alright|all right|so|now|then|alors|maintenant|donc|ensuite|bien|tres bien)(?=$|[\s,.!;:])[\s,.!;:]*`,
+  "u",
+)
+const REQUEST_MARKER = /\b(?:please|can you|could you|would you|peux-tu|pouvez-vous|pourrais-tu|pourriez-vous|merci de|stp|s'il te plait|s'il vous plait)\b/u
+
+function stripDiscourse(text: string): string {
+  let current = text
+  for (let i = 0; i < 5; i++) {
+    const next = current.replace(DISCOURSE_PREFIX, "")
+    if (next === current) break
+    current = next
+  }
+  return current
+}
+
+/** Story 0015 C4: request frames in which audit and design verbs denote a requested operation. */
+const REQUEST_FRAME = String.raw`(?:^|[;.!?:]\s*|\b(?:please|also|then|and|et|puis|veuillez)\s+|\b(?:can|could|would|will) you\s+(?:please\s+)?|\bi (?:need|want) you to\s+|\b(?:peux|pourrais)-tu\s+|\b(?:pouvez|pourriez)-vous\s+|\bmerci de\s+|\bje (?:veux|voudrais) que tu\s+)`
+const AUDIT_VERB = String.raw`(?:audit(?:er|e)?|review security|security review|revue de securite|controle de securite|review|inspect(?:er)?|relis(?:ez|ent)?|relire|assess|evaluate|look over|go over|passe(?:r|z)? en revue)`
+const AUDIT_NOUN_FRAME = String.raw`\b(?:do|perform|run|conduct|carry out|faire|fais|faites|effectuer|effectue|realiser|realise|mener)\s+(?:(?:a|an|the|une|un|la|le|l')\s*)?(?:(?:full|quick|thorough|complete|detailed|security|code|rapide|approfondie|detaillee)\s+)*(?:review|audit|revue)\b`
+const AUDIT_PASSIVE_FRAME = String.raw`\b(?:needs?|must|should|has to|have to|doit|doivent)\s+(?:to\s+)?(?:be|etre)\s+(?:audited|reviewed|inspected|audite\w*|revu\w*)\b`
+
+/** Story 0015 C2: representation-preserving text operations; they never engage risk. */
+const TEXT_TRANSFORM = String.raw`(?:translate|traduire|traduis|traduit|traduisez|format|formater|formate|formatez|reformat|summari[sz]e|resumer|resumez|synthesize|synthesise|reformuler|reformule|reformulez|paraphraser|paraphrase|mets en forme|mettre en forme)`
+/** Story 0015 C2: restructuring verbs; implement-class when they act on code or systems. */
+const GENERIC_TRANSFORM = String.raw`(?:rewrite|turn (?:this )?.{1,40} into|transform|transformer|transforme|transformez|reecrire|reecris|reecrivez|replace|remplacer|remplace|remplacez|rename|renommer|renomme|renommez|extract|extraire|extrais|extrayez)`
+const GENERIC_TRANSFORM_RE = new RegExp(String.raw`\b${GENERIC_TRANSFORM}\b`, "u")
+const CODE_OBJECT = /\b(?:middleware|services?|microservices?|modules?|endpoints?|functions?|class(?:es)?|components?|apis?|handlers?|controllers?|monolith|codebase|code|schemas?|databases?|database tables?|columns?|pipelines?|methods?|variables?|helpers?|interfaces?|logic|libraries|library|packages?|authentication|auth|fonctions?|methodes?|classes?|composants?|logique|base de donnees|colonnes?)\b/u
+const TEXT_OBJECT = /\b(?:paragraphs?|sentences?|text|wording|titles?|phrases?|emails?|messages?|paragraphes?|textes?|courriels?|lettres?|notes?|guides?|manuals?|manuels?|wikis?)\b/u
+
+const IMPLEMENT_CORE = String.raw`(?:implement|add|create|build|write|prepare|ajoute|ajouter|implemente|cree|ecris|produire|produis|creer|preparer|lancer|executer|relancer|pousser|ouvrir|effectuer|refactor\w*|refactoris\w*|restructur\w*|${DESTRUCTIVE_VERBS})`
+const IMPLEMENT_CORE_RE = new RegExp(String.raw`\b${IMPLEMENT_CORE}\b`, "u")
+const IMPLEMENT_EDIT = String.raw`(?:change|update|modify|modifier|mettre a jour)`
+const IMPLEMENT_EDIT_RE = new RegExp(String.raw`\b${IMPLEMENT_EDIT}\b`, "u")
+/** Story 0015 C5: repair verbs; debugging only together with a defect symptom or a diagnostic operation. */
+const REPAIR = String.raw`(?:fix|fixe|corrige|corriger|corrigez|repair|repare|reparer|correct(?:s|ed)?(?=\s+(?:the|this|that|these|those|a|an|my|our|it|all)\b))`
+const REPAIR_RE = new RegExp(String.raw`\b${REPAIR}`, "u")
+const DIAGNOSTIC = String.raw`(?:debug|debugger|diagnose|diagnostiquer|diagnostic|why does|why can|pourquoi|trace (?:the )?(?:failure|error|stack|execution)|tracer? (?:le )?(?:chemin|parcours)|analy[sz]e|analyser|distinguer|differentiate|investigat\w*|troubleshoot\w*|find (?:out )?why|root[- ]cause|cause racine|enquete\w*|enqueter|trouve\w* pourquoi)`
+/** Defect descriptors that indicate debugging only as the object of a repair verb. */
+const REPAIR_TARGET_RE = /\b(?:stale|wrong|incorrect(?:ly)?)\b/u
+const SYMPTOM = String.raw`(?:bugs?|errors?|erreurs?|fails?|failing|failed|failures?|crash\w*|exceptions?|regressions?|broken|flaky|leaks?|leaking|doesn't work|does not work|ne fonctionne pas|ne marche pas|echoue\w*|echec\w*|plante\w*)`
+const DIAGNOSTIC_RE = new RegExp(String.raw`\b${DIAGNOSTIC}\b`, "u")
+const SYMPTOM_RE = new RegExp(String.raw`\b${SYMPTOM}\b`, "u")
+const DEBUG_RE = new RegExp(String.raw`\b(?:${DIAGNOSTIC}|${SYMPTOM})\b`, "u")
+/** Symptom words that name a capability or a report target rather than a defect (Story 0015 C5). */
+const SYMPTOM_MODIFIERS = [
+  /\b(?:errors?|exceptions?|failures?|regressions?|crash(?:es)?)\s+(?:handling|handlers?|messages?|codes?|logging|logs?|pages?|states?|reporting|reports?|types?|classes?|tests?|boundar\w*|recovery|rates?|scenarios?|modes?|injection)\b/gu,
+  /\b(?:gestion des erreurs|messages? d'erreur|codes? d'erreur|pages? d'erreur|tests? de (?:non-)?regression)\b/gu,
+  /\b(?:tell me|let me know|report|show me|list|dis-moi|indique-moi|liste)\s+(?:what|which|ce qui|quels?|quelles?)\b[^.;!?]{0,60}/gu,
+]
+
 const rules: Array<[Intent, RegExp, SignalCode]> = [
   ["greeting", /^(hi|hello|hey|bonjour|salut|coucou)\b[!. ]*$/u, "INTENT_GREETING"],
-  ["ack", /^(thanks|thank you|merci|d'accord|c'est clair|je valide|ok|okay)\b.*$/u, "INTENT_ACKNOWLEDGEMENT"],
   ["continue", /\b(continue|do the same|same fix|next step|carry on|poursuis|fais pareil|meme chose|etape suivante|corrige egalement|je valide.*contin\w*|ok.*continue|approved.*continue|you have my approval.*continue)\b/u, "INTENT_CONTINUE"],
-  ["transform", /\b(translate|traduire|traduis|traduit|traduisez|format|formater|formate|formatez|reformat|rewrite|turn (?:this )?.{1,40} into|transform|transformer|transforme|transformez|summari[sz]e|resume|resumer|resumes|resumez|synthesize|synthesise|extract|rename|reecrire|reecris|reecrivez|reformuler|reformule|reformulez|paraphraser|paraphrase|mets en forme|mettre en forme|replace|remplacer|remplace|remplacez)\b/u, "INTENT_TRANSFORM"],
-  ["audit", /(?:^|[;.!?:]\s*|\b(?:please|also|then|and|et|puis|veuillez)\s+)(?:audit(?:er|e)?\b|review security|security review|revue de securite|controle de securite|review|inspect(?:er)?|relis(?:ez|ent)?|relire|assess|evaluate)\b/u, "INTENT_AUDIT"],
+  ["transform", new RegExp(String.raw`\b(?:${TEXT_TRANSFORM}|${GENERIC_TRANSFORM})\b`, "u"), "INTENT_TRANSFORM"],
+  ["audit", new RegExp(String.raw`${REQUEST_FRAME}${AUDIT_VERB}\b|${AUDIT_NOUN_FRAME}|${AUDIT_PASSIVE_FRAME}`, "u"), "INTENT_AUDIT"],
   ["verify", /\b(prove|formally verify|verify|validate|establish .*invariant|prouve|verifie|verifier|verifiez|verifions|demontrer|demontre|demontrez|confirm|confirms|confirmed|confirmer|confirme|confirmez|vérifier|vérifie)\b/u, "INTENT_VERIFY"],
-  ["debug", /\b(debug|debugger|diagnose|diagnostiquer|diagnostic|fix|fixe|corrige|correct|corrects|corrected|bug|error|fails?|failing|doesn't work|ne fonctionne pas|erreur|echoue|echec|why does|why can|pourquoi|trace (?:the )?(?:failure|error|stack|execution)|tracer? (?:le )?(?:chemin|parcours)|analy[sz]e\b|analyser|distinguer|differentiate)\b/u, "INTENT_DEBUG"],
-  ["design", /(?:^|[;.!?:]\s*|\b(?:please|also|then|and|et|puis|veuillez)\s+)(?:design|architect|concois|concevoir)\b|\bredesign\b|\bpropose\b.{0,60}\barchitecture\b/u, "INTENT_DESIGN"],
+  ["design", new RegExp(String.raw`${REQUEST_FRAME}(?:design|architect|concois|concevoir)\b|\bredesign\b|\bpropose\b.{0,60}\barchitecture\b`, "u"), "INTENT_DESIGN"],
   ["compare", /\b(compare|comparer|versus|trade-?offs?|compromis)\b/u, "INTENT_COMPARE"],
-  ["implement", /\b(implement|add|change|create|build|write|update|modify|prepare|ajoute|ajouter|implemente|modifier|cree|ecris|corrige|produire|produis|creer|preparer|mettre a jour|renommer|renomme|lancer|executer|relancer|pousser|ouvrir|effectuer)\b/u, "INTENT_IMPLEMENT"],
+  ["implement", new RegExp(String.raw`\b(?:${IMPLEMENT_CORE}|${IMPLEMENT_EDIT})\b|\b${REPAIR}`, "u"), "INTENT_IMPLEMENT"],
   ["explain", /\b(explain|describe|what does|how does|expliqu\w*|decris|qu'est-ce que|comment fonctionne|que signifie|qu'est-ce qui signifie)\b/u, "INTENT_EXPLAIN"],
   ["fact", /\b(what is|who is|where is|when did|capital|quelle est|quel est|qui est|combien|quelle commande|quel commande|define|definition)\b/u, "INTENT_FACT"],
- ]
+]
+/** Story 0015 S0: when only non-strong operations compete, the more substantive one wins. */
+const PRECEDENCE: readonly Intent[] = ["continue", "implement", "explain", "transform", "fact", "greeting"]
 
 const NEGATABLE_OPERATIONS =
-  String.raw`(?:audit(?:er|e)?|review|inspect(?:er)?|debug(?:ger)?|diagnose|diagnostiquer|trace|tracer|analy[sz]e|analyser|fixe?|corrige|verifie|verify|prove|prouve|design|concevoir|concois|implement(?:er|e)?|delete|supprimer|effacer|drop|erase|translate|traduire|traduis|rewrite|transform(?:er|e|ez)?|formater|formate|resumer|reecrire|reformuler|paraphraser)`
+  String.raw`(?:audit(?:er|e)?|review|inspect(?:er)?|debug(?:ger)?|diagnose|diagnostiquer|investigate|trace|tracer|analy[sz]e|analyser|fixe?|corrige|verifie|verify|prove|prouve|design|concevoir|concois|implement(?:er|e)?|refactor|delete|supprimer|effacer|drop|erase|purge|wipe|truncate|translate|traduire|traduis|rewrite|rename|replace|extract|transform(?:er|e|ez)?|formater|formate|resumer|reecrire|reformuler|paraphraser|${DESTRUCTIVE_VERBS})`
 const NEGATION_PATTERNS = [
   new RegExp(String.raw`\b(?:do not|don't|never|not)\s+${NEGATABLE_OPERATIONS}(?:\s+[\p{L}\p{N}'-]+){0,6}`, "gu"),
   new RegExp(String.raw`\bne\s+(?:pas|jamais)\s+${NEGATABLE_OPERATIONS}(?:\s+[\p{L}\p{N}'-]+){0,5}`, "gu"),
   new RegExp(String.raw`\bne\s+${NEGATABLE_OPERATIONS}(?:\s+[\p{L}\p{N}'-]+){0,5}\s+(?:pas|jamais)\b`, "gu"),
   new RegExp(String.raw`\bn'${NEGATABLE_OPERATIONS}(?:\s+[\p{L}\p{N}'-]+){0,5}\s+(?:pas|jamais)\b`, "gu"),
+  // Story 0015: "without executing" / "sans exécuter" negates running an instruction. Only execution
+  // verbs qualify: "without deleting data" or "without breaking authorization" stay risk-bearing constraints.
+  new RegExp(String.raw`\b(?:without|sans)\s+(?:executing|running|applying|launching|executer|lancer|appliquer)(?:\s+[\p{L}\p{N}'-]+){0,5}`, "gu"),
 ]
 const NEGATION_MARKERS = /\b(?:do not|don't|never|not|ne|pas|jamais)\b|\bn'/u
 
@@ -230,12 +335,15 @@ function evidence(text: string, role: ContextMessage["role"] | "current"): Evide
   if (/\b(traceback|stack trace|exception|uncaught)\b/u.test(lookup)) add(signals, "ARTIFACT_STACK_TRACE")
   if (/\b(json|yaml|schema|config|configuration|sql|toml)\b/u.test(lookup)) add(signals, "ARTIFACT_SCHEMA_OR_CONFIG")
   if (/\b(function|class|code|snippet|parser|function|code)\b/u.test(lookup)) add(signals, "ARTIFACT_CODE")
-  if (/\b(document|policy|contract|README)\b/u.test(lookup)) add(signals, "ARTIFACT_DOCUMENT")
+  if (/\b(document|documentation|docs|policy|contract|readme|changelog)\b/u.test(lookup)) add(signals, "ARTIFACT_DOCUMENT")
   if (/\b(proof|theorem|invariant|formal|mathematical|equation)\b/u.test(lookup)) add(signals, "ARTIFACT_FORMAL_OR_MATH")
 
-  const intentLookup = NEGATION_PATTERNS.reduce((text, pattern) => text.replace(pattern, " "), lookup)
+  // Story 0015 C1: intent is read from the request after any leading acknowledgement or discourse markers.
+  const ackLed = ACK_LEAD.test(lookup)
+  const body = stripDiscourse(lookup)
+  const intentLookup = NEGATION_PATTERNS.reduce((text, pattern) => text.replace(pattern, " "), body)
   const unresolvedNegation = /\b(?:do not|don't)\s+(?:never|not)\b|\b(?:never|not)\s+(?:do not|don't)\b/u.test(intentLookup)
-  if (intentLookup !== lookup || NEGATION_MARKERS.test(lookup)) add(signals, "OPERATION_NEGATED_OR_QUOTED")
+  if (intentLookup !== body || NEGATION_MARKERS.test(lookup)) add(signals, "OPERATION_NEGATED_OR_QUOTED")
   if (unresolvedNegation) add(signals, "SIGNALS_CONFLICT")
   const operationLookup = intentLookup
     .replace(/\b(?:if|when|unless|si|lorsque)\b[^.;!?]{0,100}\b(?:fail\w*|error|echec|echou\w*|unavailable)\b/gu, " ")
@@ -244,6 +352,28 @@ function evidence(text: string, role: ContextMessage["role"] | "current"): Evide
       " ",
     )
   const found = rules.filter(([, re]) => re.test(operationLookup))
+  // Story 0015 C2: only accented French forms of "résumer" summarize; English "resume" does not.
+  if (!found.some(([i]) => i === "transform")
+    && /\brésum(?:e|es|ez|é)\b/u.test(stripDiscourse(normalized))) {
+    found.push(rules.find(([i]) => i === "transform")!)
+  }
+  // Story 0015 C5: debugging needs a diagnostic operation or a defect symptom, not a repair verb alone.
+  const debugLookup = SYMPTOM_MODIFIERS.reduce((text, pattern) => text.replace(pattern, " "), operationLookup)
+  // A symptom alone is a problem statement: it is the debugging operation only when no other
+  // strong operation (audit, verify, design, compare) names what to do about the subject.
+  const symptom = SYMPTOM_RE.test(debugLookup)
+  const otherStrong = found.some(([i]) => ["audit", "verify", "design", "compare"].includes(i))
+  const debugFound = DIAGNOSTIC_RE.test(debugLookup)
+    || (symptom && (REPAIR_RE.test(operationLookup) || !otherStrong))
+    || (REPAIR_RE.test(operationLookup) && REPAIR_TARGET_RE.test(debugLookup))
+  if (debugFound) {
+    // A repair verb acting on a symptom is the debugging operation itself, not a second operation.
+    const repairOnly = !IMPLEMENT_CORE_RE.test(operationLookup) && !IMPLEMENT_EDIT_RE.test(operationLookup)
+    const implementIndex = found.findIndex(([i]) => i === "implement")
+    if (repairOnly && implementIndex >= 0) found.splice(implementIndex, 1)
+    found.push(["debug", DEBUG_RE, "INTENT_DEBUG"])
+  }
+  let capConfidence = REPAIR_RE.test(operationLookup) && !debugFound
   let intent: Intent = found[0]?.[0] ?? "unknown"
   const approvalToContinue = /\b(je valide.*contin\w*|ok.*continue|approved.*continue|you have my approval.*continue)\b/u.test(lookup)
   if (approvalToContinue) intent = "continue"
@@ -272,8 +402,53 @@ function evidence(text: string, role: ContextMessage["role"] | "current"): Evide
       ambiguousOperation = true
       add(signals, "SIGNALS_CONFLICT")
     }
-    else intent = primary[0]!
+    else {
+      // Story 0015 S0: rule order no longer decides; the more substantive operation wins.
+      intent = PRECEDENCE.find((candidate) => primary.includes(candidate)) ?? primary[0]!
+      capConfidence = true
+    }
   }
+
+  // Story 0015 C1/D1: an acknowledgement is the intent only when nothing substantive follows it.
+  if (ackLed && !approvalToContinue) {
+    const remainder = body.replace(/[\s,.!;:]+/gu, " ").trim()
+    if (found.length > 0) capConfidence = true
+    else if (!remainder) intent = GRATITUDE_OR_CLOSING.test(lookup) ? "ack" : "continue"
+    else if (![...signals].some((s) => s.startsWith("ARTIFACT_"))
+      && !RISK_TERMS.test(body) && !active.includes("?") && !REQUEST_MARKER.test(body)) intent = "ack"
+    else intent = "unknown"
+    add(signals, "INTENT_ACKNOWLEDGEMENT")
+  }
+
+  const distinctOperations = new Set(found
+    .map(([operation]) => operation)
+    .filter((operation) => !["fact", "ack", "greeting", "continue", "unknown"].includes(operation)))
+  const operationMentions = operationLookup.match(
+    /\b(?:implement|add|change|create|build|write|update|modify|prepare|replace|verify|validate|confirm|review|audit|diagnose|fix|analy[sz]e|inspect|renam\w*|execute|implementer|ajouter|modifier|creer|preparer|remplacer|verifie|verifier|verifiez|confirmer|confirme|examiner|corriger|analyser|renommer|executer)\b/gu,
+  )?.length ?? 0
+  if (/\b(then|also|plus|puis|ensuite|ainsi que|egalement|aussi)\b/u.test(operationLookup)
+    || distinctOperations.size > 1 || operationMentions >= 2) add(signals, "SCOPE_MULTISTEP")
+  if (/\b(across|between|multiple|both|services|subsystems|modules|workers|api and worker|entre|plusieurs|deux services|composants|failure scenarios?|shared (?:by|between|across)|partagee? (?:par|entre)|(?:separate|new|dedicated) (?:micro)?service|(?:micro)?service (?:separe|dedie|distinct))\b/u.test(intentLookup)) add(signals, "SCOPE_MULTICOMPONENT")
+  if (/\b(after|before|then|until|once|retry|following|apres|avant|jusqu'a|retries?)\b/u.test(intentLookup)) add(signals, "DEPENDENCY_CHAIN")
+  if (hasInteractingConstraints(intentLookup)) add(signals, "CONSTRAINT_INTERACTION")
+
+  // Story 0015 C2: editing a document's text is a text transformation; restructuring code or systems is implementation.
+  const substantiveScope = signals.has("SCOPE_MULTICOMPONENT") || signals.has("CONSTRAINT_INTERACTION")
+  const textObject = signals.has("ARTIFACT_DOCUMENT") || TEXT_OBJECT.test(operationLookup)
+  const codeObject = CODE_OBJECT.test(operationLookup)
+  if (intent === "implement" && found.some(([i]) => i === "transform") && textObject && !codeObject
+    && !substantiveScope && !RISK_TERMS.test(operationLookup)
+    && !IMPLEMENT_CORE_RE.test(operationLookup) && !REPAIR_RE.test(operationLookup)
+    && IMPLEMENT_EDIT_RE.test(operationLookup)) {
+    intent = "transform"
+    capConfidence = true
+  }
+  if (intent === "transform" && GENERIC_TRANSFORM_RE.test(operationLookup)
+    && (codeObject || ((substantiveScope || RISK_TERMS.test(operationLookup)) && !textObject))) {
+    intent = "implement"
+    capConfidence = true
+  }
+
   const intentSignal: Partial<Record<Intent, SignalCode>> = {
     greeting: "INTENT_GREETING", ack: "INTENT_ACKNOWLEDGEMENT", fact: "INTENT_FACT",
     transform: "INTENT_TRANSFORM", explain: "INTENT_EXPLAIN", implement: "INTENT_IMPLEMENT",
@@ -283,23 +458,12 @@ function evidence(text: string, role: ContextMessage["role"] | "current"): Evide
   for (const [, , code] of found) add(signals, code)
   if (intentSignal[intent]) add(signals, intentSignal[intent]!)
   if (approvalToContinue) add(signals, "INTENT_ACKNOWLEDGEMENT")
-  const distinctOperations = new Set(found
-    .map(([operation]) => operation)
-    .filter((operation) => !["fact", "ack", "greeting", "continue", "unknown"].includes(operation)))
-  const operationMentions = operationLookup.match(
-    /\b(?:implement|add|change|create|build|write|update|modify|prepare|replace|verify|validate|confirm|review|audit|diagnose|fix|analy[sz]e|inspect|renam\w*|execute|implementer|ajouter|modifier|creer|preparer|remplacer|verifie|verifier|verifiez|confirmer|confirme|examiner|corriger|analyser|renommer|executer)\b/gu,
-  )?.length ?? 0
-  if (/\b(then|also|plus|puis|ensuite|ainsi que|egalement|aussi)\b/u.test(operationLookup)
-    || distinctOperations.size > 1 || operationMentions >= 2) add(signals, "SCOPE_MULTISTEP")
-  if (/\b(across|between|multiple|both|services|subsystems|modules|workers|api and worker|entre|plusieurs|deux services|composants|failure scenarios?)\b/u.test(intentLookup)) add(signals, "SCOPE_MULTICOMPONENT")
-  if (/\b(after|before|then|until|once|retry|following|apres|avant|jusqu'a|retries?)\b/u.test(intentLookup)) add(signals, "DEPENDENCY_CHAIN")
-  if (hasInteractingConstraints(intentLookup)) add(signals, "CONSTRAINT_INTERACTION")
   if (intent === "compare" || /\b(cost|trade-?off|compromis|compare .*for)\b/u.test(intentLookup)) add(signals, "TRADEOFF_REQUIRED")
   if (!signals.has("SCOPE_MULTISTEP") && !signals.has("SCOPE_MULTICOMPONENT")) add(signals, "SCOPE_SINGLE")
 
   add(signals, ...engagedRiskSignals(intent, intentLookup))
   const artifact = [...signals].some((s) => s.startsWith("ARTIFACT_"))
-  return { intent, signals, text: intentLookup, artifact, ambiguousOperation }
+  return { intent, signals, text: intentLookup, artifact, ambiguousOperation, capConfidence }
 }
 
 function engagedRiskSignals(intent: Intent, text: string): SignalCode[] {
@@ -312,11 +476,11 @@ function engagedRiskSignals(intent: Intent, text: string): SignalCode[] {
   const approvalBoundaryOnly = /\b(?:without|sans)\s+(?:human\s+)?(?:authorization|approval|permission|autorisation|approbation)\b/u.test(text)
     || /\b(?:authorization|approval|permission|autorisation|approbation)\s+to\s+(?:merge|deploy|modify|change|commit|push|fusionner|deployer|modifier)\b/u.test(text)
     || /\b(?:autorisation|authorization)\s+(?:humaine|human)\b/u.test(text)
-  if (/\b(security|authentication|privilege|auth|securite|authentification)\b/u.test(text)
+  if (SECURITY_RE.test(text)
     || (/\b(?:authorization|autorisation)\b/u.test(text) && !approvalBoundaryOnly)) {
     result.push("RISK_SECURITY_ENGAGED")
   }
-  if (/\b(delete|drop|erase|data loss|irreversible|supprimer|effacer|perte de donnees)\b/u.test(text)) {
+  if (DATA_LOSS_RE.test(text)) {
     result.push("RISK_DATA_LOSS_ENGAGED")
   }
   if (/\b(invariants?|correctness|double-charge|double charge|consistency|integrity|coherence|integrite)\b/u.test(text)) {
@@ -381,7 +545,11 @@ function levelFor(e: Evidence): { level?: ReasoningLevel; reason?: UncertaintyRe
     return { level: "TRIVIAL", confidence: "HIGH" }
   }
   if (e.intent === "fact") return { level: "SIMPLE", confidence: "HIGH" }
-  if (e.intent === "transform") return { level: "SIMPLE", confidence: e.artifact ? "MEDIUM" : "HIGH" }
+  if (e.intent === "transform") {
+    // Story 0015 C2: a text transformation spanning components or interacting constraints is not SIMPLE.
+    if (s.has("SCOPE_MULTICOMPONENT") || s.has("CONSTRAINT_INTERACTION")) return { level: "STANDARD", confidence: "MEDIUM" }
+    return { level: "SIMPLE", confidence: e.artifact ? "MEDIUM" : "HIGH" }
+  }
   if (e.intent === "explain" && (isBoundedDefinition(e.text) || /\bque signifie\b/u.test(e.text))) {
     return { level: "SIMPLE", confidence: "HIGH" }
   }
@@ -570,7 +738,7 @@ export function classify(input: ClassificationInput): ClassificationResult {
   return {
     status: "classified",
     level: decision.level!,
-    confidence: decision.confidence,
+    confidence: current.capConfidence ? "MEDIUM" : decision.confidence,
     signals: [...signals].sort(),
     context,
     uncertaintyReasons: [],
