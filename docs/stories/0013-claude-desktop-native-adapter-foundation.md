@@ -501,7 +501,7 @@ Remaining owner-led verification, once per release: open a new Code tab session 
 - **Reproducible qualification:** passed (Section 26); approved by the owner as the reference local regression mechanism.
 - **Final implementation review:** Section 28; verdict READY_FOR_OWNER_ACCEPTANCE.
 - **Owner acceptance:** accepted 2026-12-08, within the evidence boundary of Section 26. Acceptance does not establish Desktop-specific runtime behavior of 0.1.3, provider behavior, or cache and efficiency effects; the owner-led band check remains once per release.
-- **Delivery:** owner authorized commit, push, and a pull request against `main` on 2026-12-08. Merge requires separate authorization.
+- **Delivery:** owner authorized commit, push, and a pull request against `main` on 2026-12-08. The owner then authorized the merge: [Hopeful117/reasoning-router#13](https://github.com/Hopeful117/reasoning-router/pull/13) was merged into `main` on 2026-12-08 (CI `validate` passed).
 
 ## 28. Final implementation review — 2026-12-08
 
