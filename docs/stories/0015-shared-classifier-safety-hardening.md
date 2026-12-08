@@ -1,6 +1,6 @@
 # Engineering Story 0015 — Shared Classifier Safety Hardening and Invariant Evaluation
 
-**Status:** GATE 1 APPROVED 2026-12-08 (decisions D1–D9 as recommended; Section 15). GATE 2 AUTHORIZED 2026-12-08: implemented and validated (Section 16). OWNER ACCEPTED 2026-12-08, including the Section 16 deviations (Section 17). Not committed, merged, packaged, or released.
+**Status:** GATE 1 APPROVED 2026-12-08 (decisions D1–D9 as recommended; Section 15). GATE 2 AUTHORIZED 2026-12-08: implemented and validated (Section 16). OWNER ACCEPTED 2026-12-08, including the Section 16 deviations (Section 17). MERGED into `main` with owner authorization on 2026-12-08 ([PR #22](https://github.com/Hopeful117/reasoning-router/pull/22), Section 18). Not packaged or released.
 **Initiative:** Task Intelligence & Routing Quality (owner directions accepted 2026-12-08; to be formalized in a future ADR 0002)
 **Platforms:** Claude Desktop and OpenCode (shared core only)
 **Reference revision:** `origin/main` `69f3ab720e25586fcd5de5ca9818f3ac5e870548`
@@ -529,3 +529,9 @@ These are mapping consequences, not runtime observations. Provider behavior, cos
 The owner accepted Story 0015 as implemented, including the deviations and refinements recorded in Section 16. Acceptance covers the shared classifier corrections, the invariant suite, and the validation evidence in Section 16. Its evidence boundary is unchanged: known-set regression, unit and invariant tests, and headless SDK qualification. It does not establish Desktop or OpenCode runtime behavior, provider behavior, cost, or task completion.
 
 Delivery is not yet authorized: commit, push, pull request, and merge. The coordinated corrective release (Section 12; proposed Claude Desktop plugin 0.2.2 plus the merged shared core for OpenCode, D7) requires separate owner authorization.
+
+## 18. Merge status — 2026-12-08
+
+With owner authorization, the Story was delivered as commit `9decf86` on `story/0015-classifier-safety-hardening` and merged into `main` through [PR #22](https://github.com/Hopeful117/reasoning-router/pull/22). The merge commit is `3896fe5`, made at 08:43 UTC with the repository's standard merge-commit method. Before the merge, GitHub CI (`validate`: typecheck, test, build) passed, and the owner validated the PR.
+
+The Story branch is retained; branch deletion was not authorized. The corrective release (Section 12, D7; proposed Claude Desktop plugin 0.2.2) is not authorized. The installed Claude Desktop plugin 0.2.1 does not contain these corrections.
