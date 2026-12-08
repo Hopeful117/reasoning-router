@@ -57,6 +57,26 @@ Released as the project's first package, Claude Desktop plugin 0.2.0 (2026-12-08
 
 `npm run qualify:claude` provides reproducible evidence without paid inference. It runs engine-level mod tests (`claude plugin test`) and headless `claude -p` sessions, the SDK path Desktop uses, against a local fake Messages API, asserting the serialized `output_config.effort` and `model` of every request, including the Story 0014 model rewrite, its equivalence with a native session on the target model, the guards, the failure latch, and an `availableModels` restriction. Its loopback endpoint and dummy key prevent paid inference but are not enforced network isolation. Headless SDK qualification is not Desktop runtime qualification: Desktop's own event order is inferred from that shared path and from a live observation, and band rendering needs an owner-led check. Account entitlement, provider acceptance of a rewritten model, provider behavior, and cache or efficiency effects are unevaluated.
 
+## Task intelligence (ADR 0002)
+
+[ADR 0002](decisions/0002-shared-task-intelligence-architecture.md) (accepted 2026-12-08) defines the evolution of the shared classifier into a task intelligence engine. Implementation proceeds through separately authorized Stories.
+
+- **Three responsibilities:**
+  - *Shared task understanding* (`src/core/` task modules): free of platform SDK types, lifecycle events, provider or model identifiers, and effort values.
+  - *Provider policy:* one module set per provider; the only place model IDs and effort values appear.
+  - *Platform adapters:* eligibility, turn identity, context extraction, and request-scoped application.
+
+  An automated import check keeps task modules from importing policy or adapter modules. Existing exceptions, such as `decision-projection.ts` importing the OpenAI mapping, move when next changed.
+- **Assessment:** an additive, versioned task assessment (task type, reasoning demand, scope, risk, context dependency, confidence and uncertainty sources) with the six levels as a compatibility projection. `classify()` stays unchanged, and its level must equal the projection until an approved Story changes behavior for both platforms.
+- **Context:** request, conversation, turn, and attachment layers, plus reserved active-task and execution layers. Each states whether it is `provided`, `partial`, or `unavailable`. Adapters supply only what supported native contracts provide reliably. Context is bounded, processed in memory for one assessment, and never persisted, logged, displayed, or transmitted. With partial context the engine lowers confidence or abstains.
+- **Baseline:** deterministic and local, with no paid inference, GPU, backend, database, or dependency. Semantic enhancement is deferred and LLM inference is excluded from the baseline. Language handling is generic and conservative.
+- **Implemented contract (Story 0016):**
+  - `src/core/task-assessment.ts` exports `assessTask()`. It shares one analysis with `classify()`, so its level, confidence, and uncertainty equal `classify()` by construction, and a test over all test and corpus inputs checks it.
+  - Turn and attachment layers are reported but not yet interpreted. Reasoning demand is an uncalibrated hypothesis that no policy consumes.
+  - `tests/architecture-boundaries.test.ts` enforces the import boundary. `decision-projection.ts` now lives in the OpenCode adapter.
+  - Adapters still call `classify()`.
+- **Evaluation:** shared and layered. Task understanding, provider model selection, provider effort selection, and platform execution correctness are measured separately. Historical corpora are regression guardrails only.
+
 ## Cross-platform evolution
 
-Keep policy independent of platform SDK types. There are two concrete adapters and no generic adapter framework; share only pure core functions. Revisit only through a new ADR.
+Keep policy independent of platform SDK types. There are two concrete adapters and no generic adapter framework; share only pure core functions and contracts ([ADR 0001](decisions/0001-claude-desktop-second-platform.md), [ADR 0002](decisions/0002-shared-task-intelligence-architecture.md)). Revisit only through a new ADR.

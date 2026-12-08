@@ -2,7 +2,7 @@ import {
   projectEvaluation,
   type DecisionSnapshot,
   type RouteEvaluation,
-} from "../../core/decision-projection.ts"
+} from "./decision-projection.ts"
 import type { ReasoningMode } from "../../core/mode-policy.ts"
 import { MAX_NON_MANUAL_SESSIONS } from "./mode-control.ts"
 

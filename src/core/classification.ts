@@ -55,6 +55,9 @@ export type UncertainResult = Base & {
   uncertaintyReasons: readonly [UncertaintyReason, ...UncertaintyReason[]]
 }
 export type ClassificationResult = ClassifiedResult | UncertainResult
+/** Story 0016: reasons a classified result is capped below HIGH confidence (Story 0015 C6). */
+export type ConfidenceLimiter =
+  | "precedence" | "acknowledgement_prefix" | "repair_demotion" | "document_edit" | "restructuring"
 
 const MAX_REQUEST_UNITS = 16_384
 const MAX_REQUEST_BYTES = 16 * 1024
@@ -73,8 +76,8 @@ type Evidence = {
   text: string
   artifact: boolean
   ambiguousOperation: boolean
-  /** Story 0015 C6: the intent came from precedence, a set-aside prefix, or a demotion. */
-  capConfidence: boolean
+  /** Story 0015 C6: why confidence is capped (precedence, a set-aside prefix, or a reclassification). */
+  limiters: Set<ConfidenceLimiter>
 }
 
 const add = (set: Set<SignalCode>, ...codes: SignalCode[]) => codes.forEach((c) => set.add(c))
@@ -373,7 +376,8 @@ function evidence(text: string, role: ContextMessage["role"] | "current"): Evide
     if (repairOnly && implementIndex >= 0) found.splice(implementIndex, 1)
     found.push(["debug", DEBUG_RE, "INTENT_DEBUG"])
   }
-  let capConfidence = REPAIR_RE.test(operationLookup) && !debugFound
+  const limiters = new Set<ConfidenceLimiter>()
+  if (REPAIR_RE.test(operationLookup) && !debugFound) limiters.add("repair_demotion")
   let intent: Intent = found[0]?.[0] ?? "unknown"
   const approvalToContinue = /\b(je valide.*contin\w*|ok.*continue|approved.*continue|you have my approval.*continue)\b/u.test(lookup)
   if (approvalToContinue) intent = "continue"
@@ -405,14 +409,14 @@ function evidence(text: string, role: ContextMessage["role"] | "current"): Evide
     else {
       // Story 0015 S0: rule order no longer decides; the more substantive operation wins.
       intent = PRECEDENCE.find((candidate) => primary.includes(candidate)) ?? primary[0]!
-      capConfidence = true
+      limiters.add("precedence")
     }
   }
 
   // Story 0015 C1/D1: an acknowledgement is the intent only when nothing substantive follows it.
   if (ackLed && !approvalToContinue) {
     const remainder = body.replace(/[\s,.!;:]+/gu, " ").trim()
-    if (found.length > 0) capConfidence = true
+    if (found.length > 0) limiters.add("acknowledgement_prefix")
     else if (!remainder) intent = GRATITUDE_OR_CLOSING.test(lookup) ? "ack" : "continue"
     else if (![...signals].some((s) => s.startsWith("ARTIFACT_"))
       && !RISK_TERMS.test(body) && !active.includes("?") && !REQUEST_MARKER.test(body)) intent = "ack"
@@ -441,12 +445,12 @@ function evidence(text: string, role: ContextMessage["role"] | "current"): Evide
     && !IMPLEMENT_CORE_RE.test(operationLookup) && !REPAIR_RE.test(operationLookup)
     && IMPLEMENT_EDIT_RE.test(operationLookup)) {
     intent = "transform"
-    capConfidence = true
+    limiters.add("document_edit")
   }
   if (intent === "transform" && GENERIC_TRANSFORM_RE.test(operationLookup)
     && (codeObject || ((substantiveScope || RISK_TERMS.test(operationLookup)) && !textObject))) {
     intent = "implement"
-    capConfidence = true
+    limiters.add("restructuring")
   }
 
   const intentSignal: Partial<Record<Intent, SignalCode>> = {
@@ -463,7 +467,7 @@ function evidence(text: string, role: ContextMessage["role"] | "current"): Evide
 
   add(signals, ...engagedRiskSignals(intent, intentLookup))
   const artifact = [...signals].some((s) => s.startsWith("ARTIFACT_"))
-  return { intent, signals, text: intentLookup, artifact, ambiguousOperation, capConfidence }
+  return { intent, signals, text: intentLookup, artifact, ambiguousOperation, limiters }
 }
 
 function engagedRiskSignals(intent: Intent, text: string): SignalCode[] {
@@ -602,7 +606,42 @@ function levelFor(e: Evidence): { level?: ReasoningLevel; reason?: UncertaintyRe
   return { reason: "INSUFFICIENT_EVIDENCE", confidence: "MEDIUM" }
 }
 
+/**
+ * Story 0016: the classification together with the evidence the task assessment derives its
+ * dimensions from. Internal to task understanding (`task-assessment.ts`); adapters and provider
+ * policies use `classify()` or `assessTask()`.
+ */
+export type ClassificationAnalysis = {
+  result: ClassificationResult
+  /** The resolved operation family; a context-resolved continuation carries the inherited one. */
+  operation: "greeting" | "acknowledgement" | "fact" | "transform" | "explain" | "implement" | "debug"
+    | "design" | "audit" | "compare" | "verify" | "unknown"
+  limiters: readonly ConfidenceLimiter[]
+}
+
+const OPERATIONS: Readonly<Record<Intent, ClassificationAnalysis["operation"]>> = {
+  greeting: "greeting", ack: "acknowledgement", fact: "fact", transform: "transform", explain: "explain",
+  implement: "implement", debug: "debug", design: "design", audit: "audit", compare: "compare",
+  verify: "verify", continue: "unknown", unknown: "unknown",
+}
+
+/** @internal Story 0016 shared analysis; `classify()` returns exactly its `result`. */
+export function analyzeClassification(input: ClassificationInput): ClassificationAnalysis {
+  const trace: { evidence?: Evidence } = {}
+  const result = classifyWithTrace(input, trace)
+  const evidence = trace.evidence
+  return {
+    result,
+    operation: evidence && !evidence.ambiguousOperation ? OPERATIONS[evidence.intent] : "unknown",
+    limiters: result.status === "classified" && evidence ? [...evidence.limiters].sort() : [],
+  }
+}
+
 export function classify(input: ClassificationInput): ClassificationResult {
+  return classifyWithTrace(input, {})
+}
+
+function classifyWithTrace(input: ClassificationInput, trace: { evidence?: Evidence }): ClassificationResult {
   const emptyContext: ContextDependency = { status: "none", messagesConsulted: 0, incomplete: false }
   if (!input || typeof input !== "object" || typeof (input as ClassificationInput).requestText !== "string") {
     return uncertain(["INVALID_INPUT"], new Set(), emptyContext)
@@ -646,6 +685,7 @@ export function classify(input: ClassificationInput): ClassificationResult {
   }
   if (incomplete) add(signals, "CONTEXT_WINDOW_INCOMPLETE")
   const current = evidence(request, "current")
+  trace.evidence = current
   current.signals.forEach((s) => signals.add(s))
   const artifactInRequest = containsArtifactPayload(request)
   const artifactInContext = consulted.some((message) => containsArtifactPayload(message.text))
@@ -738,7 +778,7 @@ export function classify(input: ClassificationInput): ClassificationResult {
   return {
     status: "classified",
     level: decision.level!,
-    confidence: current.capConfidence ? "MEDIUM" : decision.confidence,
+    confidence: current.limiters.size > 0 ? "MEDIUM" : decision.confidence,
     signals: [...signals].sort(),
     context,
     uncertaintyReasons: [],

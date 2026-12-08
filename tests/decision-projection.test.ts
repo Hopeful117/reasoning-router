@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { projectEvaluation } from "../../src/core/decision-projection.ts"
+import { projectEvaluation } from "../src/adapters/opencode/decision-projection.ts"
 
 test("projects only finite, coarse fields from a routing evaluation", () => {
   const projection = projectEvaluation({
