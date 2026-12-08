@@ -45,6 +45,8 @@ Story 0001 established hook execution and fixed `medium` → `high` option mutat
 
 ## Claude Desktop adapter (Stories 0013 and 0014)
 
+Released as the project's first package, Claude Desktop plugin 0.2.0 (2026-12-08). The plugin version in `packaging/claude-desktop/` is independent of the npm package version.
+
 [ADR 0001](decisions/0001-claude-desktop-second-platform.md) makes the Claude Desktop Code tab the second first-class platform. `src/adapters/claude-desktop/` is a Claude Code mod built against the Claude Code 2.1.330 mod declarations and bundled into an independent artifact (`npm run build:claude` → `dist/claude-desktop/`) with the single classifier source.
 
 - **Correlation:** `prompt.submit` admits at most one qualified human submission (`composer` and `sdk`; Desktop composer prompts arrive as `sdk`, and app-generated Desktop deliveries may share that origin — owner decision D2), keeping only a SHA-256 digest. Because Desktop can resolve `prompt.submit` when the prompt is queued, an entered admission stays valid for up to 60 seconds until consumed by the next main-loop turn (Story 0013 Section 5 amendment). A main-loop `turn.start` is eligible only if its text digest matches that single, unambiguous, unexpired admission. Subagents, delivered or queued prompts, meta prompts, commands, attachments, `ultrathink`, changed text, and continuations are ineligible or abstain.

@@ -9,7 +9,7 @@ Reasoning Router is an independent, lightweight plugin intended to adapt an AI c
 - Reduce unnecessary reasoning token consumption and inference latency.
 - Preserve sufficient reasoning for complex engineering work.
 - Reduce manual variant selection.
-- Preserve the user's selected model and provider unless the user explicitly opts in to a future, separately authorized model-selection AUTO.
+- Preserve the user's selected model and provider unless the user explicitly opts in to model-selection AUTO (Claude Desktop, enabled targets only).
 - Keep explicit user control and fail safely.
 
 These are goals, not measured outcomes or current features.
@@ -27,4 +27,4 @@ These are goals, not measured outcomes or current features.
 
 ## Scope boundaries
 
-OpenCode and the Claude Desktop Code tab are the targets ([ADR 0001](decisions/0001-claude-desktop-second-platform.md)); the Claude Desktop adapter is in initial development. No backend, database, or external classification service is part of the product. Model switching is deferred and requires separate authorization.
+OpenCode and the Claude Desktop Code tab are the targets ([ADR 0001](decisions/0001-claude-desktop-second-platform.md)); the Claude Desktop adapter is the first released package (plugin 0.2.0, 2026-12-08). No backend, database, or external classification service is part of the product. Model switching exists only in Claude Desktop AUTO, among exact Claude 5.5 targets the user enabled; OpenCode never switches the model.

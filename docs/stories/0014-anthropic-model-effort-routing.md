@@ -1,6 +1,6 @@
 # Engineering Story 0014 — Anthropic Model & Effort Routing
 
-**Status:** GATE 1 APPROVED 2026-12-08 (recommended options D1–D9). GATE 2 AUTHORIZED 2026-12-08; implementation complete and qualified on the headless SDK path (Section 18). MERGED into `main` with owner authorization on 2026-12-08 ([PR #15](https://github.com/Hopeful117/reasoning-router/pull/15)). Installed locally (0.2.0) with owner authorization; Haiku 5.5 routing observed live in Desktop (Section 19).
+**Status:** GATE 1 APPROVED 2026-12-08 (recommended options D1–D9). GATE 2 AUTHORIZED 2026-12-08; implementation complete and qualified on the headless SDK path (Section 18). MERGED into `main` with owner authorization on 2026-12-08 ([PR #15](https://github.com/Hopeful117/reasoning-router/pull/15)). Installed locally (0.2.0) with owner authorization; Haiku 5.5 routing observed live in Desktop (Section 19). **Released** as the project's first package, Claude Desktop plugin 0.2.0, by owner declaration on 2026-12-08 (Section 20).
 **Primary platform:** Claude Desktop, Code tab (Claude Code mods)
 **Reference runtime:** Claude Desktop 6.28899.6, embedded Claude Code 2.1.330, Agent SDK 0.3.330. No runtime upgrade.
 **Reference revision:** `origin/main` `94d6b0dd7d710be15df883049bbfebb8dfd475c8`
@@ -474,3 +474,13 @@ After installation, the targets stay off until the owner enables them in the plu
 - The fast-mode interaction.
 - Behavior on Claude Code versions other than 2.1.330.
 - Single observations only; no measurement.
+
+## 20. First package release (2026-12-08)
+
+The owner declared 0.2.0 the project's first published package.
+
+- **Artifact:** the plugin built from `main` at `e14f8fd` and qualified on that build (Section 19). Later commits change documentation only.
+- **Distribution:** built from this repository and installed through a local directory marketplace (README, "Installing the Claude Desktop plugin"). Not published to npm or to a public plugin marketplace. No Git tag or GitHub release has been created; that needs separate owner authorization.
+- **Evidence boundary:** unchanged from Sections 18 and 19. The release is not a claim of provider-applied effort, quality, cache or cost effects, or support beyond Claude Code 2.1.330.
+- **Known issue:** the bundled `marketplace.json` entry still describes AUTO as effort-only; `plugin.json` is correct. Fix in the next plugin version.
+
