@@ -2,9 +2,9 @@
 
 Adaptive reasoning effort routing for AI coding agents, starting with OpenCode.
 
-> **Status: initial development.** Stories 0002–0004 implement a deterministic classifier, exact-route adaptive routing, and explicit AUTO/MANUAL controls. Story 0011 adds a local ADVISOR mode to the experimental ComposerPill: it recommends a static OpenAI model/effort profile from available draft text, but does not apply it. Account entitlement and Desktop runtime presentation remain unverified. Story 0009's GUI synchronization is mock-tested; Story 0004's required Desktop success notifications failed to appear and that limitation remains unresolved; TUI plugin activation is blocked. The plugin is not permanently installed. Story 0013 adds an in-development Claude Desktop mod adapter (MANUAL, post-submission ADVISOR, opt-in effort-only AUTO for `claude-opus-5-5`); it is covered by unit tests and by a reproducible local qualification (`npm run qualify:claude`, which observes the serialized effort against a fake API, without paid inference). Story 0014 (0.2.0, merged, installed locally; one live Haiku 5.5 routed turn observed in Desktop) extends that AUTO to model and effort routing among the exact Claude 5.5 IDs for targets the owner enables in the plugin's configuration (all off by default), behind a context guard; its serialized model and effort are qualified the same way. Provider behavior is not evaluated. Packaged Release qualification, provider serialization/acceptance, actual reasoning behavior, quality, latency improvement, and token savings are not established.
+> **Status: initial development; first package released.** The first package is the **Claude Desktop plugin 0.2.0** (2026-12-08, see [CHANGELOG](CHANGELOG.md)): MANUAL by default, observational ADVISOR, and opt-in AUTO that routes model and effort among the exact Claude 5.5 IDs for targets you enable (all off by default). It is built from this repository and installed through a local marketplace; it is not on npm or a public marketplace. Its serialized model and effort are qualified against a local fake API (`npm run qualify:claude`, no paid inference), and one live Desktop turn was routed to Haiku 5.5 and answered by `claude-haiku-5-5`. The OpenCode adapter (Stories 0002–0004, 0009, 0011) remains an unreleased development capability: Story 0004's Desktop success notifications failed, TUI activation is blocked, and the npm package is not published. Provider-applied effort, reasoning behavior, quality, latency, and token savings are not established for either platform.
 
-Reasoning Router explores how an AI coding agent can select an appropriate reasoning effort for a request's complexity, ambiguity, scope, and risk—without switching the model or provider chosen by the user.
+Reasoning Router explores how an AI coding agent can select an appropriate reasoning effort for a request's complexity, ambiguity, scope, and risk. On OpenCode it never switches the model or provider chosen by the user; on Claude Desktop, AUTO may also switch among Claude 5.5 models, but only to targets the user explicitly enabled.
 
 ## Why
 
@@ -47,17 +47,31 @@ The implementation exposes session-scoped AUTO/ADVISOR/MANUAL server and Desktop
 ## Platforms
 
 - **OpenCode:** primary target; source implementation is limited to the exact `openai / gpt-6-luna` route and pinned host/SDK version. Story 0009's ComposerPill and server snapshot RPC are implemented; the isolated OpenCode 2.4.2 server integration verified RPC snapshots, empty invalidations, session isolation, and lifecycle reset. Desktop rendering/accessibility/reconnection remain unverified. Story 0004's required success notifications were not visible and that limitation remains unresolved. TUI plugin activation is blocked and its actions/feedback are unevaluated. Permanent installation and packaged Release qualification are not established.
-- **Claude Desktop (Code tab):** second first-class platform per [ADR 0001](docs/decisions/0001-claude-desktop-second-platform.md); in initial development under [Story 0013](docs/stories/0013-claude-desktop-native-adapter-foundation.md) and not currently supported for use. A Claude Code mod built with `npm run build:claude` into `dist/claude-desktop/`. Its band and commands were observed in Desktop (0.1.0). `npm run qualify:claude` verifies the engine hook chain and, through headless `claude -p` sessions, the serialized request options against a local fake API. That is not Desktop runtime qualification: 0.1.3 correlation inside the Desktop app and its band rendering need an owner-led check. Provider-side effect, cache, latency, and cost effects are unverified. AUTO changes effort only, for `claude-opus-5-5` only, and never the model.
+- **Claude Desktop (Code tab):** second first-class platform per [ADR 0001](docs/decisions/0001-claude-desktop-second-platform.md); released as plugin 0.2.0 ([Story 0013](docs/stories/0013-claude-desktop-native-adapter-foundation.md), [Story 0014](docs/stories/0014-anthropic-model-effort-routing.md)). A Claude Code mod built with `npm run build:claude` into `dist/claude-desktop/`. AUTO requests a model and effort among Haiku 5.5, Sonnet 5.5, and Opus 5.5 only for targets enabled in the plugin's configuration, behind a model-switch context guard, and otherwise routes effort only on native Opus 5.5 or preserves the request. Fable and `max` are never chosen automatically. `npm run qualify:claude` verifies the engine hook chain and the serialized request options through headless `claude -p` sessions against a local fake API; that is not full Desktop runtime qualification. Pinned to Claude Code 2.1.330; the mod API is early access and may change.
+
+## Installing the Claude Desktop plugin
+
+Requires Claude Desktop with Claude Code 2.1.330 (the reference runtime) and a checkout of this repository.
+
+```sh
+npm ci
+npm run build:claude
+claude plugin validate dist/claude-desktop/reasoning-router
+claude plugin marketplace add "$(pwd)/dist/claude-desktop"
+claude plugin install reasoning-router@reasoning-router-local
+```
+
+Start a new Code tab session and run `/reasoning-router status`. MANUAL is the default and nothing changes until you select AUTO. To let AUTO switch models, enable `enableHaiku55`, `enableSonnet55`, or `enableOpus55` in the plugin's configuration, only for models available in your model picker. Disable with `claude plugin disable reasoning-router@reasoning-router-local`. The marketplace reads the build directory in place: for a stable installation, copy the build to a versioned directory outside the checkout and add that directory instead.
 
 ## Privacy and safety
 
-The initial design is local and deterministic: no additional classification service, no raw prompt persistence, no model/provider switching (model selection is deferred and requires separate authorization), and no changes to permissions, tools, or engineering governance. If classification, capability detection, or routing fails, preserve the original request.
+The initial design is local and deterministic: no additional classification service, no raw prompt persistence, no provider switching, model switching only through Claude Desktop AUTO to targets the user enabled, and no changes to permissions, tools, or engineering governance. If classification, capability detection, or routing fails, preserve the original request.
 
 The project distinguishes the effort it requests from options serialized into a provider request and behavior accepted by the provider. A successful hook call alone is not evidence of effective provider-side routing.
 
 ## Architecture
 
-See [architecture](docs/architecture.md), [product vision](docs/product-vision.md), and [roadmap](docs/roadmap.md). Platform-specific SDK types should stay at adapter boundaries where practical, without introducing a general integration framework before a second platform exists.
+See [architecture](docs/architecture.md), [product vision](docs/product-vision.md), and [roadmap](docs/roadmap.md). Platform-specific SDK types stay at adapter boundaries; the two adapters share only pure core functions, without a generic integration framework.
 
 ## Development
 
