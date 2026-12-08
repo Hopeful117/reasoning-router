@@ -1,6 +1,6 @@
 # Engineering Story 0015 — Shared Classifier Safety Hardening and Invariant Evaluation
 
-**Status:** GATE 1 APPROVED 2026-12-08 (decisions D1–D9 as recommended; Section 15). GATE 2 AUTHORIZED 2026-12-08: implemented and validated (Section 16). OWNER ACCEPTED 2026-12-08, including the Section 16 deviations (Section 17). MERGED into `main` with owner authorization on 2026-12-08 ([PR #22](https://github.com/Hopeful117/reasoning-router/pull/22), Section 18). Not packaged or released.
+**Status:** GATE 1 APPROVED 2026-12-08 (decisions D1–D9 as recommended; Section 15). GATE 2 AUTHORIZED 2026-12-08: implemented and validated (Section 16). OWNER ACCEPTED 2026-12-08, including the Section 16 deviations (Section 17). MERGED into `main` with owner authorization on 2026-12-08 ([PR #22](https://github.com/Hopeful117/reasoning-router/pull/22), Section 18). RELEASED in Claude Desktop plugin 0.2.2 on 2026-12-08 (Section 19).
 **Initiative:** Task Intelligence & Routing Quality (owner directions accepted 2026-12-08; to be formalized in a future ADR 0002)
 **Platforms:** Claude Desktop and OpenCode (shared core only)
 **Reference revision:** `origin/main` `69f3ab720e25586fcd5de5ca9818f3ac5e870548`
@@ -535,3 +535,24 @@ Delivery is not yet authorized: commit, push, pull request, and merge. The coord
 With owner authorization, the Story was delivered as commit `9decf86` on `story/0015-classifier-safety-hardening` and merged into `main` through [PR #22](https://github.com/Hopeful117/reasoning-router/pull/22). The merge commit is `3896fe5`, made at 08:43 UTC with the repository's standard merge-commit method. Before the merge, GitHub CI (`validate`: typecheck, test, build) passed, and the owner validated the PR.
 
 The Story branch is retained; branch deletion was not authorized. The corrective release (Section 12, D7; proposed Claude Desktop plugin 0.2.2) is not authorized. The installed Claude Desktop plugin 0.2.1 does not contain these corrections.
+
+## 19. Corrective release — 2026-12-08
+
+The owner authorized the coordinated corrective release (Section 12, D7).
+
+**Claude Desktop:**
+
+- Plugin 0.2.2 was prepared in [PR #24](https://github.com/Hopeful117/reasoning-router/pull/24) (version bump and CHANGELOG), merged as `a66307c` after CI passed.
+- It was built from a clean checkout of `a66307c`, and `npm run qualify:claude` passed (21/21) on that build.
+- It was installed through the standalone procedure:
+  - a new read-only versioned folder with file-hash provenance;
+  - the configuration backed up first;
+  - 0.2.1, 0.2.0, and 0.1.3 kept for rollback;
+  - the owner's routing options unchanged.
+- The owner checked it in Desktop.
+- It was tagged `claude-desktop-v0.2.2` on `a66307c`, with a [GitHub release](https://github.com/Hopeful117/reasoning-router/releases/tag/claude-desktop-v0.2.2) marked Latest.
+- Only `hooks/register.js` and the `plugin.json` version differ from 0.2.1.
+
+**OpenCode:** the corrections are in the merged shared core on `main` (PR #22). No packaged OpenCode artifact exists. The OpenCode adapter remains an unactivated development capability for the exact `gpt-6-luna` route and host 2.4.2.
+
+The evidence boundary of Section 16 is unchanged. Provider behavior, cost, latency, cache effects, and task completion are not established.

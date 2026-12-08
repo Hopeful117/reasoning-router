@@ -4,7 +4,22 @@ Notable changes to Reasoning Router will be documented here. The Claude Desktop 
 
 ## Unreleased
 
-- Claude Desktop plugin 0.2.2 (corrective release in preparation): bundles the Story 0015 shared classifier safety corrections ([Story 0015](docs/stories/0015-shared-classifier-safety-hardening.md), PR #22). Acknowledgement prefixes no longer lower substantive requests; restructuring code or systems is no longer treated as a simple transformation; inflected destructive verbs reach the data-loss floor; audit and investigation phrasing is recognized; routine fixes are no longer treated as debugging; bare assent without context preserves the native request. Provider mappings, routing guards, configuration, and the adapter are unchanged.
+- Nothing yet.
+
+## Claude Desktop plugin 0.2.2 — 2026-12-08 (corrective release)
+
+Git tag `claude-desktop-v0.2.2` (on `a66307c`) and [GitHub release](https://github.com/Hopeful117/reasoning-router/releases/tag/claude-desktop-v0.2.2). Built from a clean checkout of `main` at `a66307c` and qualified with `npm run qualify:claude` on that build (21/21). Installed locally and checked by the owner in Desktop.
+
+- Bundles the [Story 0015](docs/stories/0015-shared-classifier-safety-hardening.md) shared classifier safety corrections (PR #22):
+  - acknowledgement prefixes no longer lower substantive requests, and bare assent without context preserves the native request;
+  - restructuring code or systems is no longer treated as a simple transformation;
+  - inflected destructive verbs reach the data-loss floor;
+  - audit and investigation phrasing is recognized;
+  - routine fixes are no longer treated as debugging;
+  - confidence is capped for precedence-, prefix-, or demotion-derived results.
+- Only `hooks/register.js` and the `plugin.json` version differ from 0.2.1. The adapter, routing policies, guards, and options are unchanged.
+- Behavior change in AUTO and ADVISOR: the affected prompts receive different levels. Most move upward or to preserve; routine fixes without a defect symptom move down one level.
+- The evidence boundary of 0.2.0 is otherwise unchanged. Classifier evidence is known-set regression and invariant tests, not accuracy or generalization evidence.
 
 ## Claude Desktop plugin 0.2.1 — 2026-12-08
 
