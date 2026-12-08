@@ -1,6 +1,6 @@
 # Engineering Story 0014 — Anthropic Model & Effort Routing
 
-**Status:** GATE 1 APPROVED 2026-12-08 (recommended options D1–D9). GATE 2 AUTHORIZED 2026-12-08; implementation complete and qualified on the headless SDK path (Section 18). MERGED into `main` with owner authorization on 2026-12-08 ([PR #15](https://github.com/Hopeful117/reasoning-router/pull/15)). Not installed.
+**Status:** GATE 1 APPROVED 2026-12-08 (recommended options D1–D9). GATE 2 AUTHORIZED 2026-12-08; implementation complete and qualified on the headless SDK path (Section 18). MERGED into `main` with owner authorization on 2026-12-08 ([PR #15](https://github.com/Hopeful117/reasoning-router/pull/15)). Installed locally (0.2.0) with owner authorization; Haiku 5.5 routing observed live in Desktop (Section 19).
 **Primary platform:** Claude Desktop, Code tab (Claude Code mods)
 **Reference runtime:** Claude Desktop 6.28899.6, embedded Claude Code 2.1.330, Agent SDK 0.3.330. No runtime upgrade.
 **Reference revision:** `origin/main` `94d6b0dd7d710be15df883049bbfebb8dfd475c8`
@@ -362,7 +362,7 @@ If the owner treats the `userConfig` allowlist as a significant architectural ch
 - **Gate 2 (implementation):** authorized by the owner on 2026-12-08. Implementation complete; validation in Section 18.
 - **Delivery:** committed and merged into `main` with owner authorization on 2026-12-08 ([PR #15](https://github.com/Hopeful117/reasoning-router/pull/15), merge commit `236da14`; CI `validate` passed).
 - **Section 18 deviations 1 and 2:** accepted by the owner on 2026-12-08. An answering-model mismatch latches the target. The residual risk is accepted: at most one request with the native model and the profile effort, before the latch.
-- **Installation of 0.2.0:** not authorized (D9). The installed standalone 0.1.3 is unchanged.
+- **Installation of 0.2.0:** authorized and performed on 2026-12-08 (Section 19). The 0.1.3 artifact is kept read-only for rollback.
 
 ## 18. Gate 2 implementation and evidence record
 
@@ -430,9 +430,47 @@ Retained scenarios were updated for the new text. The unsupported-model scenario
   - provider cache behavior and cost;
   - Haiku 5.5 task quality inside agentic loops.
 - The session counters are observations, not proof of savings.
+- Section 19 records later owner-led Desktop observations that narrow this boundary for Haiku 5.5.
 
 **Remaining owner-led steps:**
 - ~~commit, PR, and merge~~: done 2026-12-08 (PR #15);
-- installation of 0.2.0 under its own authorization (standalone versioned directory).
+- ~~installation of 0.2.0~~: done 2026-12-08 (Section 19).
 
 After installation, the targets stay off until the owner enables them in the plugin's configuration.
+
+## 19. Installation and Desktop observations (2026-12-08)
+
+**Installation (owner-authorized).**
+- Built from `main` at `e14f8fd` with `npm ci && npm run build:claude`. `npm run qualify:claude` passed on that exact build before staging.
+- Staged as a new read-only versioned directory in the standalone local marketplace, with a provenance file holding the file hashes. The marketplace source was switched from 0.1.3 to 0.2.0, then `claude plugin update` ran. The 0.1.3 artifact is kept read-only for rollback.
+- `claude plugin validate` passed on the installed directory.
+- With no plugin configuration, the owner checked `/reasoning-router status` in Desktop: all targets off.
+- At the owner's request, Haiku 5.5 and Opus 5.5 were then enabled in the plugin's `userConfig`, and Sonnet 5.5 stayed off. Desktop status showed `Haiku 5.5 on, Sonnet 5.5 off, Opus 5.5 on`. The options of an installed plugin are read under the key `<name>@<marketplace>`.
+
+**Observed live AUTO turns** (owner-run, Claude Code 2.1.330 in the Desktop Code tab, native session model `claude-opus-5-5`; values from `/reasoning-router status`, prompt-free):
+
+| Turn | Decision shown | Observation |
+|---|---|---|
+| `hi` in a long session | TRIVIAL · HIGH → recommends Haiku 5.5 / low; **effort only: Opus 5.5 / low (model switch blocked: context above limit)** | Context estimate 229,858 tokens at decision; answering model `claude-opus-5-5`; correlated queued; ended answer |
+| First turn of a new session | preserved: uncertain classification | Answering model `claude-opus-5-5`; correlated queued; cache written 23,800 tokens |
+| `hi`, next turn of that session | TRIVIAL · HIGH → **Haiku 5.5 / low requested (native Opus 5.5 / medium)**, 2/2 steps overridden | Context estimate 58,425 tokens at decision; **answering model `claude-haiku-5-5`**; cache read 59,781 / written 60,668 tokens over 2 steps; correlated queued; ended answer; unavailable targets none |
+
+**What this establishes.**
+- **Desktop runtime:**
+  - the 0.2.0 mod loads and reads its options;
+  - turns correlate inside the app (`correlated queued`), and the queued correlation of the Story 0013 Section 5 amendment works there;
+  - the D3 context guard and the uncertain-classification preserve act on real turns;
+  - the pinned profile is reapplied on every step of a turn.
+- **For Haiku 5.5:**
+  - **account entitlement** for this owner's account;
+  - **provider acceptance** of the rewritten model. The answering model comes from the API's `usage.model`, so the provider reports it, not the router.
+- **Cache:** the model-switch turn wrote about 60.7K cache tokens, roughly the whole conversation, as Section 9 expected for a model-scoped cache.
+- **Origin:** the last probe in that session recorded origin `composer`. Story 0013 had observed `sdk`. Both origins are qualified, so this needs no change.
+
+**Still not established.**
+- The provider-applied effort: `low` is requested and serialized, and provider-side reasoning depth is unverified.
+- Haiku 5.5 task quality on real work, and the net cost or quota effect of switching.
+- Opus 5.5 as a target from another native model, and Sonnet 5.5 in any form.
+- The fast-mode interaction.
+- Behavior on Claude Code versions other than 2.1.330.
+- Single observations only; no measurement.
