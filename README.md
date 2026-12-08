@@ -51,7 +51,7 @@ The implementation exposes session-scoped AUTO/ADVISOR/MANUAL server and Desktop
 
 ## Installing the Claude Desktop plugin
 
-Requires Claude Desktop with Claude Code 2.1.330 (the reference runtime) and a checkout of this repository. To build exactly the released version, check out the tag `claude-desktop-v0.2.0` first.
+Requires Claude Desktop with Claude Code 2.1.330 (the reference runtime) and a checkout of this repository. To build exactly the released version, check out the latest release tag (`claude-desktop-v0.2.1`) first.
 
 ```sh
 npm ci

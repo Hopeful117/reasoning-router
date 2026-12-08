@@ -482,5 +482,7 @@ The owner declared 0.2.0 the project's first published package.
 - **Artifact:** the plugin built from `main` at `e14f8fd` and qualified on that build (Section 19). Later commits change documentation only.
 - **Distribution:** built from this repository and installed through a local directory marketplace (README, "Installing the Claude Desktop plugin"). Not published to npm or to a public plugin marketplace. With owner authorization, the annotated tag `claude-desktop-v0.2.0` was created on `e14f8fd` and a [GitHub release](https://github.com/Hopeful117/reasoning-router/releases/tag/claude-desktop-v0.2.0) was published on 2026-12-08, without attached assets.
 - **Evidence boundary:** unchanged from Sections 18 and 19. The release is not a claim of provider-applied effort, quality, cache or cost effects, or support beyond Claude Code 2.1.330.
-- **Known issue:** the bundled `marketplace.json` entry still describes AUTO as effort-only; `plugin.json` is correct. Fixed in plugin 0.2.1 (metadata only, not yet released).
+- **Known issue:** the bundled `marketplace.json` entry still describes AUTO as effort-only; `plugin.json` is correct. Fixed in plugin 0.2.1 (metadata only).
+
+**Plugin 0.2.1 (2026-12-08).** Built from `main` at `56820cc` and qualified on that build. Only `plugin.json` (version) and the marketplace description differ from 0.2.0; the mod code, hooks, and types are byte-identical. Installed as a new read-only versioned directory in the standalone local marketplace (0.2.0 kept for rollback) and checked by the owner in Desktop with `/reasoning-router status`, without inference. Tagged `claude-desktop-v0.2.1` with a [GitHub release](https://github.com/Hopeful117/reasoning-router/releases/tag/claude-desktop-v0.2.1).
 
