@@ -20,6 +20,8 @@
   "files": [
     "src/**",
     "dist/**",
+    "!dist/claude-desktop/**",
+    "!dist/claude-desktop-qualification/**",
     "README.md",
     "LICENSE"
   ],
@@ -36,8 +38,10 @@
   ],
   "type": "module",
   "scripts": {
-    "build": "npm run build:gui && tsc --noEmit",
+    "build": "npm run build:gui && npm run build:claude && tsc --noEmit",
     "build:gui": "vite build",
+    "build:claude": "vite build --config vite.claude.config.ts",
+    "qualify:claude": "npm run build:claude && node scripts/claude-desktop/qualify.mjs",
     "typecheck": "tsc --noEmit",
     "test": "npm run build:gui && node --experimental-strip-types --test tests/*.test.ts tests/core/*.test.ts",
     "evaluate:classification": "node --experimental-strip-types scripts/classification-calibration/cli.ts",

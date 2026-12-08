@@ -26,7 +26,7 @@ flowchart TB
 
 ## Invariants
 
-- The selected provider and model remain unchanged.
+- OpenCode: the selected provider and model remain unchanged. On every platform, MANUAL and ADVISOR never change model or effort; AUTO changes are opt-in, request-scoped, and exact-target-qualified ([ADR 0001](decisions/0001-claude-desktop-second-platform.md)).
 - No global model configuration is changed for an individual request.
 - A decision is made only for an exact message ID observed at prompt admission and uniquely correlated to ordinary text-user content in the primary context transcript. The bounded registry stores only one active ID, one previous-active admission guard, and at most one unresolved pending ID per session, across at most 128 sessions; it stores no text, metadata, classification, or routing decision. A second overlapping pending admission, duplicate IDs anywhere in the transcript, malformed/missing identity, unsupported matching content, overflow, untracked state, or invalidation preserves options. Previously resolved history does not accumulate or block ordinary cumulative transcripts. Ambiguous state remains blocked until explicit lifecycle reset.
 - An `uncertain` classifier result is not a reasoning level; future routing preserves the original selected effort.
@@ -43,6 +43,18 @@ The Advisor catalog is explicit in `src/core/openai-advisor-catalog.ts`; policy 
 
 Story 0001 established hook execution and fixed `medium` → `high` option mutation only. Story 0003 replaces that fixed override with adaptive source-level routing; it does not qualify serialization, provider acceptance, or reasoning behavior. See [Story 0001](stories/0001-opencode-native-reasoning-override-poc.md) and [Story 0003](stories/0003-adaptive-reasoning-routing.md) for evidence boundaries.
 
+## Claude Desktop adapter (Story 0013)
+
+[ADR 0001](decisions/0001-claude-desktop-second-platform.md) makes the Claude Desktop Code tab the second first-class platform. `src/adapters/claude-desktop/` is a Claude Code mod built against the Claude Code 2.1.330 mod declarations and bundled into an independent artifact (`npm run build:claude` → `dist/claude-desktop/`) with the single classifier source.
+
+- **Correlation:** `prompt.submit` admits at most one qualified human submission (`composer` and `sdk`; Desktop composer prompts arrive as `sdk`, and app-generated Desktop deliveries may share that origin — owner decision D2), keeping only a SHA-256 digest. Because Desktop can resolve `prompt.submit` when the prompt is queued, an entered admission stays valid for up to 60 seconds until consumed by the next main-loop turn (Story 0013 Section 5 amendment). A main-loop `turn.start` is eligible only if its text digest matches that single, unambiguous, unexpired admission. Subagents, delivered or queued prompts, meta prompts, commands, attachments, `ultrathink`, changed text, and continuations are ineligible or abstain.
+- **Decision:** classified once per eligible turn with `src/core/classification.ts`, then mapped by `src/core/anthropic-effort-policy.ts` (exact `claude-opus-5-5`, effort only, never `max`).
+- **Application:** in AUTO, `turn.step` rewrites `effort` alone on each eligible main-loop step of that `turnId`; a model change, unknown or `max` native effort, leaving AUTO, or lost state preserves the request. MANUAL and ADVISOR forward every event unchanged.
+- **State:** mode and one prompt-free turn summary in session `$.state`; turn records and the admission slot are bounded and process-local, cleared on completion, abandonment, and `session.end`.
+- **Interface:** one `AbovePrompt` band and the display-only `/reasoning-router` command. Neither triggers inference.
+
+`npm run qualify:claude` provides reproducible evidence without paid inference. It runs engine-level mod tests (`claude plugin test`) and headless `claude -p` sessions, the SDK path Desktop uses, against a local fake Messages API, asserting the serialized `output_config.effort` and `model` of every request. Its loopback endpoint and dummy key prevent paid inference but are not enforced network isolation. Headless SDK qualification is not Desktop runtime qualification: Desktop's own event order is inferred from that shared path and from a live observation, and band rendering needs an owner-led check. Provider behavior and cache or efficiency effects are unevaluated.
+
 ## Cross-platform evolution
 
-Keep policy independent of platform SDK types where practical. Do not build a generic adapter framework until a second platform is implemented. Claude Code remains a possible future target only.
+Keep policy independent of platform SDK types. There are two concrete adapters and no generic adapter framework; share only pure core functions. Revisit only through a new ADR.

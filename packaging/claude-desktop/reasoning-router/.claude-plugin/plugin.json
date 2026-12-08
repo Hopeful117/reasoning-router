@@ -1,0 +1,11 @@
+{
+  "name": "reasoning-router",
+  "version": "0.1.3",
+  "description": "Reasoning Router for the Claude Desktop Code tab: MANUAL (default), post-submission ADVISOR, and opt-in effort-only AUTO for claude-opus-5-5.",
+  "author": {
+    "name": "Hopeful117"
+  },
+  "license": "MIT",
+  "types": "./types/index.d.ts",
+  "keywords": ["reasoning", "effort", "routing"]
+}

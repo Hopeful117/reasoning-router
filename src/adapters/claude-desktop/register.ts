@@ -1,0 +1,189 @@
+import { modeFromStoredMode, type ReasoningMode } from "../../core/mode-policy.ts"
+import { renderBand, type ElementFactory } from "./band.ts"
+import {
+  COMMAND_ARGUMENT_HINT,
+  COMMAND_DESCRIPTION,
+  COMMAND_NAME,
+  PROBE_ARMED_TEXT,
+  PROBE_DROP_REASON,
+  USAGE_TEXT,
+  modeChangedText,
+  parseCommand,
+  statusText,
+  type ProbeResult,
+} from "./mode-commands.ts"
+import type { ModApi, On } from "./mod-types.ts"
+import { TurnCorrelator, type TurnSummary } from "./turn-correlation.ts"
+
+// The mod environment's global JSX factory.
+declare const h: ElementFactory
+
+const MODE = { plugin: "reasoning-router", key: "mode" } as const
+const LATEST = { plugin: "reasoning-router", key: "latest" } as const
+const PROBE = { plugin: "reasoning-router", key: "probe" } as const
+const PROBE_ARMED = { plugin: "reasoning-router", key: "isProbeArmed" } as const
+
+async function readMode($: ModApi): Promise<ReasoningMode> {
+  return modeFromStoredMode((await $.state.get(MODE)).value)
+}
+
+async function readLatest($: ModApi): Promise<TurnSummary | null> {
+  const { value } = await $.state.get(LATEST)
+  return typeof value === "object" && value !== null ? (value as TurnSummary) : null
+}
+
+async function readProbe($: ModApi): Promise<ProbeResult | null> {
+  const { value } = await $.state.get(PROBE)
+  return typeof value === "object" && value !== null ? (value as ProbeResult) : null
+}
+
+async function readProbeArmed($: ModApi): Promise<boolean> {
+  return (await $.state.get(PROBE_ARMED)).value === true
+}
+
+async function readNow($: ModApi): Promise<number> {
+  try {
+    return await $.clock.now()
+  } catch {
+    return Number.NaN // An unknown time expires any admission, so the turn is preserved.
+  }
+}
+
+async function setMode($: ModApi, mode: ReasoningMode): Promise<void> {
+  await $.state.set(MODE, mode)
+}
+
+/**
+ * Story 0013 Claude Desktop adapter. MANUAL (default) never mutates a request; ADVISOR only
+ * displays; AUTO rewrites `effort` alone on eligible main-loop steps for the exact target.
+ * Hook failures before `next` are skipped by the engine, so the original request continues.
+ */
+export const register = (on: On) => {
+  const correlator = new TurnCorrelator()
+
+  on("session.start", async ($, e, next) => {
+    try {
+      await $.command.register({
+        name: COMMAND_NAME,
+        description: COMMAND_DESCRIPTION,
+        argumentHint: COMMAND_ARGUMENT_HINT,
+      })
+    } catch {
+      // A refused registration leaves the band buttons as the mode control.
+    }
+    return next(e)
+  })
+
+  on("session.end", async ($, e, next) => {
+    correlator.reset()
+    try {
+      await Promise.all([
+        $.state.set(MODE, "manual"),
+        $.state.set(LATEST, null),
+        $.state.set(PROBE, null),
+        $.state.set(PROBE_ARMED, false),
+      ])
+    } catch {
+      // State is session-scoped; a failed reset still leaves the new session at its default.
+    }
+    return next(e)
+  })
+
+  on("command.run", { command: COMMAND_NAME }, async ($, e) => {
+    const action = parseCommand(e.args)
+    if (action.kind === "set-mode") {
+      await setMode($, action.mode)
+      return { text: modeChangedText(action.mode), isTextDisplayOnly: true }
+    }
+    if (action.kind === "probe") {
+      await $.state.set(PROBE_ARMED, true)
+      return { text: PROBE_ARMED_TEXT, isTextDisplayOnly: true }
+    }
+    if (action.kind === "status") {
+      const text = statusText(await readMode($), await readLatest($), await readProbe($))
+      return { text, isTextDisplayOnly: true }
+    }
+    return { text: USAGE_TEXT, isTextDisplayOnly: true }
+  })
+
+  on("prompt.submit", async ($, e, next) => {
+    if (e.command === undefined && (await readProbeArmed($))) {
+      const probe: ProbeResult = {
+        originKind: typeof e.origin?.kind === "string" ? e.origin.kind : "unknown",
+        isMeta: e.isMeta !== undefined,
+        hasAttachments: Array.isArray(e.attachments) && e.attachments.length > 0,
+      }
+      await $.state.set(PROBE_ARMED, false)
+      await $.state.set(PROBE, probe)
+      return { drop: PROBE_DROP_REASON }
+    }
+    const settle = await correlator.admit({
+      text: e.text,
+      originKind: e.origin?.kind,
+      isMeta: e.isMeta,
+      command: e.command,
+      turnId: e.turnId,
+      hasAttachments: Array.isArray(e.attachments) && e.attachments.length > 0,
+      mode: await readMode($),
+      now: await readNow($),
+    })
+    let result: unknown
+    try {
+      result = await next(e)
+    } catch (error) {
+      settle("failed")
+      throw error
+    }
+    const dropped = typeof result === "object" && result !== null && typeof (result as { drop?: unknown }).drop === "string"
+    settle(dropped ? "dropped" : "entered")
+    return result
+  })
+
+  on("turn.start", async ($, e, next) => {
+    if (e.agentId !== undefined) return next(e)
+    const summary = await correlator.startTurn({
+      turnId: e.turnId,
+      agentId: e.agentId,
+      text: e.text,
+      mode: await readMode($),
+      now: await readNow($),
+    })
+    if (summary !== undefined) await $.state.set(LATEST, summary)
+    return next(e)
+  })
+
+  on("turn.step", async function* ($, e, next) {
+    if (e.agentId !== undefined) return yield* next(e)
+    const decision = correlator.step({
+      turnId: e.turnId,
+      agentId: e.agentId,
+      model: e.model,
+      effort: e.effort,
+      mode: await readMode($),
+    })
+    const result = decision.kind === "override" ? yield* next({ ...e, effort: decision.effort }) : yield* next(e)
+    try {
+      correlator.observe({ turnId: e.turnId, agentId: e.agentId, usage: (result as { usage?: unknown } | undefined)?.usage })
+    } catch {
+      // Observation never affects the response.
+    }
+    return result
+  })
+
+  on("turn.complete", async ($, e, next) => {
+    const summary = correlator.complete({ turnId: e.turnId, agentId: e.agentId, reason: e.reason })
+    if (summary !== undefined) await $.state.set(LATEST, summary)
+    return next(e)
+  })
+
+  on("ui.render", { component: "AbovePrompt" }, async ($, e, next) => {
+    if (e.props?.hasSurvey === true) return next(e)
+    const view = {
+      mode: await readMode($),
+      summary: await readLatest($),
+      probe: await readProbe($),
+      isProbeArmed: await readProbeArmed($),
+    }
+    return renderBand(h, $.ui.resolve(e), view, (mode) => setMode($, mode))
+  })
+}

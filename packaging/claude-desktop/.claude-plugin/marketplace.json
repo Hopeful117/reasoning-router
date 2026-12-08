@@ -1,0 +1,14 @@
+{
+  "name": "reasoning-router-local",
+  "description": "Local marketplace for the Reasoning Router Claude Desktop mod, built from this repository.",
+  "owner": {
+    "name": "Hopeful117"
+  },
+  "plugins": [
+    {
+      "name": "reasoning-router",
+      "source": "./reasoning-router",
+      "description": "Reasoning Router for the Claude Desktop Code tab: MANUAL, post-submission ADVISOR, and opt-in effort-only AUTO."
+    }
+  ]
+}
