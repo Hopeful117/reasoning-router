@@ -1,6 +1,6 @@
 # Engineering Story 0014 — Anthropic Model & Effort Routing
 
-**Status:** GATE 1 APPROVED 2026-12-08 (recommended options D1–D9). GATE 2 AUTHORIZED 2026-12-08; implementation complete and qualified on the headless SDK path (Section 18). Awaiting owner review and acceptance. Not installed.
+**Status:** GATE 1 APPROVED 2026-12-08 (recommended options D1–D9). GATE 2 AUTHORIZED 2026-12-08; implementation complete and qualified on the headless SDK path (Section 18). MERGED into `main` with owner authorization on 2026-12-08 ([PR #15](https://github.com/Hopeful117/reasoning-router/pull/15)). Not installed.
 **Primary platform:** Claude Desktop, Code tab (Claude Code mods)
 **Reference runtime:** Claude Desktop 6.28899.6, embedded Claude Code 2.1.330, Agent SDK 0.3.330. No runtime upgrade.
 **Reference revision:** `origin/main` `94d6b0dd7d710be15df883049bbfebb8dfd475c8`
@@ -359,7 +359,8 @@ If the owner treats the `userConfig` allowlist as a significant architectural ch
   - D7 (a): the three 5.5 catalog IDs only as native sources;
   - D8 (a): effort-only fallback on native Opus 5.5 only;
   - D9: version 0.2.0, with installation under a separate operational authorization.
-- **Gate 2 (implementation):** authorized by the owner on 2026-12-08. Implementation complete; validation in Section 18. **Awaiting owner review and acceptance.** Nothing is committed or installed.
+- **Gate 2 (implementation):** authorized by the owner on 2026-12-08. Implementation complete; validation in Section 18.
+- **Delivery:** committed and merged into `main` with owner authorization on 2026-12-08 ([PR #15](https://github.com/Hopeful117/reasoning-router/pull/15), merge commit `236da14`; CI `validate` passed).
 - **Section 18 deviations 1 and 2:** accepted by the owner on 2026-12-08. An answering-model mismatch latches the target. The residual risk is accepted: at most one request with the native model and the profile effort, before the latch.
 - **Installation of 0.2.0:** not authorized (D9). The installed standalone 0.1.3 is unchanged.
 
@@ -431,8 +432,7 @@ Retained scenarios were updated for the new text. The unsupported-model scenario
 - The session counters are observations, not proof of savings.
 
 **Remaining owner-led steps:**
-- review and accept;
-- authorize commit, PR, and merge separately;
+- ~~commit, PR, and merge~~: done 2026-12-08 (PR #15);
 - installation of 0.2.0 under its own authorization (standalone versioned directory).
 
 After installation, the targets stay off until the owner enables them in the plugin's configuration.
