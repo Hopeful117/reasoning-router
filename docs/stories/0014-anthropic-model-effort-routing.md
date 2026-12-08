@@ -480,7 +480,7 @@ After installation, the targets stay off until the owner enables them in the plu
 The owner declared 0.2.0 the project's first published package.
 
 - **Artifact:** the plugin built from `main` at `e14f8fd` and qualified on that build (Section 19). Later commits change documentation only.
-- **Distribution:** built from this repository and installed through a local directory marketplace (README, "Installing the Claude Desktop plugin"). Not published to npm or to a public plugin marketplace. No Git tag or GitHub release has been created; that needs separate owner authorization.
+- **Distribution:** built from this repository and installed through a local directory marketplace (README, "Installing the Claude Desktop plugin"). Not published to npm or to a public plugin marketplace. With owner authorization, the annotated tag `claude-desktop-v0.2.0` was created on `e14f8fd` and a [GitHub release](https://github.com/Hopeful117/reasoning-router/releases/tag/claude-desktop-v0.2.0) was published on 2026-12-08, without attached assets.
 - **Evidence boundary:** unchanged from Sections 18 and 19. The release is not a claim of provider-applied effort, quality, cache or cost effects, or support beyond Claude Code 2.1.330.
 - **Known issue:** the bundled `marketplace.json` entry still describes AUTO as effort-only; `plugin.json` is correct. Fix in the next plugin version.
 
