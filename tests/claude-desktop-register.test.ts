@@ -14,7 +14,7 @@ Object.assign(globalThis, { h: (type: unknown, props: Record<string, unknown> | 
   children,
 }) })
 
-function harness() {
+function harness(options?: unknown) {
   const hooks = new Map<string, (...args: unknown[]) => unknown>()
   const on = ((event: string, matcherOrHook: unknown, maybeHook?: unknown) => {
     hooks.set(event, (maybeHook ?? matcherOrHook) as (...args: unknown[]) => unknown)
@@ -34,7 +34,7 @@ function harness() {
     ui: { resolve: () => ({ Box: "Box", Text: "Text", Button: "Button" }) },
     clock: { now: async () => clock.now },
   }
-  register(on)
+  register(on, options)
   const call = (event: string, e: unknown, next: (e: unknown) => unknown = async (x) => x) => {
     const hook = hooks.get(event)
     assert.ok(hook, event)
@@ -191,7 +191,7 @@ test("each overridden step records API-reported model and cache usage for status
   assert.equal(latest.cacheReadTokens, 300)
   assert.equal(latest.cacheCreationTokens, 15)
   const status = (await h.call("command.run", { command: "reasoning-router", args: "status" })) as { text: string }
-  assert.match(status.text, /2 step\(s\) seen, 2 with effort override requested, answering model claude-opus-5-5, cache read 300 \/ written 15 tokens over 2 step\(s\), correlated in-flight, ended answer/)
+  assert.match(status.text, /2 step\(s\) seen, 2 with override requested, answering model claude-opus-5-5, cache read 300 \/ written 15 tokens over 2 step\(s\), correlated in-flight, ended answer/)
   assert.match(status.text, /not evidence of provider-side effort/)
 })
 
@@ -214,7 +214,44 @@ test("ADVISOR displays a recommendation but forwards step events unchanged", asy
   await h.submit(COMPLEX)
   const event = stepEvent()
   assert.equal(await h.step(event), event)
-  assert.match(describeSummary(h.state.get("latest") as never), /after submission .* recommended effort high \(not applied\)/)
+  assert.match(describeSummary(h.state.get("latest") as never), /after submission .* recommends Sonnet 5\.5 \/ high \(not applied\)$/)
+  await h.call("turn.complete", { turnId: "t1", reason: "answer" })
+  assert.match(describeSummary(h.state.get("latest") as never), /after submission .* recommends Sonnet 5\.5 \/ high \(not applied\) · AUTO would: effort only/)
+})
+
+const HAIKU = "claude-haiku-5-5"
+const ENABLED = { enableHaiku55: true, enableSonnet55: true, enableOpus55: true, modelSwitchContextLimit: 100_000 }
+const warmUsage = { usage: { model: "claude-opus-5-5", input_tokens: 10, output_tokens: 5, cache_read_input_tokens: 20_000, cache_creation_input_tokens: 0 } }
+
+test("AUTO with an enabled target rewrites model and effort together and keeps the pinned profile for the turn (D6)", async () => {
+  const h = harness(ENABLED)
+  await h.step(stepEvent({ turnId: "t0" }), warmUsage) // an earlier main-loop step makes the context known
+  await h.call("command.run", { command: "reasoning-router", args: "auto" })
+  await h.submitQueued("hi")
+  const routed = { ...stepEvent(), model: HAIKU, effort: "low" }
+  assert.deepEqual(await h.step(stepEvent(), { usage: { ...warmUsage.usage, model: HAIKU } }), routed)
+  await h.call("command.run", { command: "reasoning-router", args: "manual" })
+  assert.deepEqual(await h.step(stepEvent({ index: 1 })), { ...routed, index: 1 }, "a mode change applies from the next turn")
+  const subagent = stepEvent({ agentId: "a1" })
+  assert.equal(await h.step(subagent), subagent)
+  await h.call("turn.complete", { turnId: "t1", reason: "answer" })
+  const latest = h.state.get("latest") as Record<string, unknown>
+  assert.equal(latest.decision, "PROFILE")
+  assert.equal(latest.requestedModel, HAIKU)
+  const status = (await h.call("command.run", { command: "reasoning-router", args: "status" })) as { text: string }
+  assert.match(status.text, /Haiku 5\.5 \/ low requested \(native Opus 5\.5 \/ medium\)/)
+  assert.match(status.text, /targets Haiku 5\.5 on, Sonnet 5\.5 on, Opus 5\.5 on/)
+  assert.match(status.text, /1 model-switch turn\(s\)/)
+})
+
+test("malformed userConfig values leave every target off", async () => {
+  for (const options of [undefined, null, "x", { enableHaiku55: "true", modelSwitchContextLimit: -5 }, { enableHaiku55: 1, modelSwitchContextLimit: 1.5 }]) {
+    const h = harness(options)
+    await h.step(stepEvent({ turnId: "t0" }), warmUsage)
+    await h.call("command.run", { command: "reasoning-router", args: "auto" })
+    await h.submitQueued("hi")
+    assert.deepEqual(await h.step(stepEvent()), { ...stepEvent(), effort: "low" }, JSON.stringify(options))
+  }
 })
 
 test("an unqualified origin preserves even in AUTO", async () => {
@@ -270,12 +307,29 @@ test("wording separates requested from effective effort and never includes promp
     eligibility: "ELIGIBLE" as const,
     level: "COMPLEX" as const,
     confidence: "HIGH" as const,
+    recommendedModel: "claude-sonnet-5-5" as const,
+    recommendedEffort: "high" as const,
     targetEffort: "high" as const,
+    decision: "EFFORT_ONLY" as const,
+    nativeModel: "claude-opus-5-5",
+    nativeEffort: "medium",
+    requestedEffort: "high" as const,
     stepsSeen: 2,
     stepsOverridden: 2,
     lastStep: "OVERRIDE_REQUESTED" as const,
   }
-  assert.equal(describeSummary(summary), "COMPLEX · HIGH confidence · effort high · override requested (provider effect unverified)")
+  assert.equal(
+    describeSummary(summary),
+    "COMPLEX · HIGH confidence · recommends Sonnet 5.5 / high · effort only: Opus 5.5 / high · override requested (provider effect unverified)",
+  )
+  assert.equal(
+    describeSummary({ ...summary, decision: "PROFILE", requestedModel: "claude-sonnet-5-5" }),
+    "COMPLEX · HIGH confidence · recommends Sonnet 5.5 / high · Sonnet 5.5 / high requested (native Opus 5.5 / medium) · override requested (provider effect unverified)",
+  )
+  assert.equal(
+    describeSummary({ ...summary, decision: "PRESERVE", decisionReason: "EXPLICIT_MAX", stepsOverridden: 0 }),
+    "COMPLEX · HIGH confidence · recommends Sonnet 5.5 / high · preserved: native max",
+  )
   assert.match(statusText("auto", summary, null), /not evidence of provider-side effort/)
   assert.equal(describeSummary({ ...summary, eligibility: "UNQUALIFIED_ORIGIN" }), "preserved: ineligible origin")
   assert.equal(describeSummary({ ...summary, abstention: "UNCERTAIN" }), "preserved: uncertain classification")

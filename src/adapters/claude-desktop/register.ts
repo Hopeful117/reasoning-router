@@ -13,6 +13,7 @@ import {
   type ProbeResult,
 } from "./mode-commands.ts"
 import type { ModApi, On } from "./mod-types.ts"
+import { routingConfigFromOptions } from "./routing-config.ts"
 import { TurnCorrelator, type TurnSummary } from "./turn-correlation.ts"
 
 // The mod environment's global JSX factory.
@@ -54,12 +55,14 @@ async function setMode($: ModApi, mode: ReasoningMode): Promise<void> {
 }
 
 /**
- * Story 0013 Claude Desktop adapter. MANUAL (default) never mutates a request; ADVISOR only
- * displays; AUTO rewrites `effort` alone on eligible main-loop steps for the exact target.
- * Hook failures before `next` are skipped by the engine, so the original request continues.
+ * Story 0013/0014 Claude Desktop adapter. MANUAL (default) never mutates a request; ADVISOR only
+ * displays; AUTO rewrites `model` and `effort` (or `effort` alone) on eligible main-loop steps,
+ * pinned per turn, for owner-enabled exact targets. Hook failures before `next` are skipped by
+ * the engine, so the original request continues.
  */
-export const register = (on: On) => {
-  const correlator = new TurnCorrelator()
+export const register = (on: On, options?: unknown) => {
+  const config = routingConfigFromOptions(options)
+  const correlator = new TurnCorrelator(config)
 
   on("session.start", async ($, e, next) => {
     try {
@@ -100,7 +103,7 @@ export const register = (on: On) => {
       return { text: PROBE_ARMED_TEXT, isTextDisplayOnly: true }
     }
     if (action.kind === "status") {
-      const text = statusText(await readMode($), await readLatest($), await readProbe($))
+      const text = statusText(await readMode($), await readLatest($), await readProbe($), config)
       return { text, isTextDisplayOnly: true }
     }
     return { text: USAGE_TEXT, isTextDisplayOnly: true }
@@ -154,16 +157,16 @@ export const register = (on: On) => {
 
   on("turn.step", async function* ($, e, next) {
     if (e.agentId !== undefined) return yield* next(e)
-    const decision = correlator.step({
-      turnId: e.turnId,
-      agentId: e.agentId,
-      model: e.model,
-      effort: e.effort,
-      mode: await readMode($),
-    })
-    const result = decision.kind === "override" ? yield* next({ ...e, effort: decision.effort }) : yield* next(e)
+    // The decision is pinned per turn (Story 0014 D6), so the mode is not re-read here.
+    const decision = correlator.step({ turnId: e.turnId, agentId: e.agentId, model: e.model, effort: e.effort })
+    const request =
+      decision.kind === "override"
+        ? { ...e, ...(decision.model === undefined ? {} : { model: decision.model }), effort: decision.effort }
+        : e
+    const result = yield* next(request)
     try {
-      correlator.observe({ turnId: e.turnId, agentId: e.agentId, usage: (result as { usage?: unknown } | undefined)?.usage })
+      const response = result as { usage?: unknown; serverToolUses?: unknown } | undefined
+      correlator.observe({ turnId: e.turnId, agentId: e.agentId, usage: response?.usage, serverToolUses: response?.serverToolUses })
     } catch {
       // Observation never affects the response.
     }

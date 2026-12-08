@@ -54,7 +54,7 @@ test("a queued admission correlates a later matching turn without retaining text
   assert.equal(JSON.stringify(summary).includes("payment"), false)
   assert.deepEqual(
     Object.keys(summary ?? {}).sort(),
-    ["confidence", "correlation", "eligibility", "level", "modeAtStart", "stepsOverridden", "stepsSeen", "targetEffort"].sort(),
+    ["confidence", "correlation", "eligibility", "level", "modeAtStart", "recommendedEffort", "recommendedModel", "stepsOverridden", "stepsSeen", "targetEffort"].sort(),
   )
   assert.deepEqual(correlator.size, { records: 1, slotOpen: false }, "the admission is consumed")
 })
@@ -197,7 +197,7 @@ test("cleanup: completion deletes records, new turns evict abandoned ones, reset
   await submitQueuedThenStart(correlator, COMPLEX, { turnId: "old" })
   await submitQueuedThenStart(correlator, TRIVIAL, { turnId: "new" })
   assert.equal(correlator.size.records, 1)
-  assert.deepEqual(correlator.step({ turnId: "old", agentId: undefined, model: "claude-opus-5-5", effort: "medium", mode: "auto" }), { kind: "pass" })
+  assert.deepEqual(correlator.step({ turnId: "old", agentId: undefined, model: "claude-opus-5-5", effort: "medium" }), { kind: "pass" })
 
   const settle = await correlator.admit(admission(COMPLEX))
   settle("entered")

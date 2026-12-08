@@ -13,6 +13,8 @@ function engine(on: any) {
   const clock = { now: 1_000 }
   const sent: Sent[] = []
   const submit: { inner?: (e: any) => unknown } = {}
+  // The model the engine reports as answering; by default the one each request named.
+  const answer: { as?: string } = {}
   on('clock.now', () => ({ value: clock.now }))
   on('command.register', () => ({ value: { command: 'reasoning-router' } }))
   on('session.start', (_: unknown, e: any) => ({ cwd: e.cwd }))
@@ -22,9 +24,10 @@ function engine(on: any) {
   on('turn.complete', () => ({ text: '' }))
   on('turn.step', async function* (_: unknown, e: any) {
     sent.push({ model: e.model, effort: e.effort, ...(e.agentId === undefined ? {} : { agentId: e.agentId }) })
-    return { turnId: e.turnId, index: e.index, answer: '', toolUses: [], stopReason: 'end_turn', usage: null }
+    const usage = { model: answer.as ?? e.model, input_tokens: 10, output_tokens: 5, cache_read_input_tokens: 1_000, cache_creation_input_tokens: 0 }
+    return { turnId: e.turnId, index: e.index, answer: '', toolUses: [], stopReason: 'end_turn', usage }
   })
-  return { clock, sent, submit }
+  return { clock, sent, submit, answer }
 }
 
 async function command($: any, args: string) {
@@ -112,7 +115,82 @@ test('ADVISOR recommends after submission and never changes effort', async ($, o
   await $.turn.start({ text: COMPLEX, turnId: 't1' })
   await step($, 't1')
   expect(e.sent).toEqual([{ model: TARGET, effort: 'medium' }])
-  expect((await command($, 'status')).text).toContain('recommended effort high (not applied)')
+  expect((await command($, 'status')).text).toContain('recommends Sonnet 5.5 / high (not applied)')
+})
+
+// Story 0014: model and effort routing for owner-enabled targets (userConfig).
+const HAIKU = 'claude-haiku-5-5'
+const ENABLED = { options: { enableHaiku55: true, enableSonnet55: true, enableOpus55: true, modelSwitchContextLimit: 100000 } }
+
+/** One main-loop step outside any tracked turn, so the context estimate is known. */
+async function warm($: any) {
+  await step($, 'warm-up')
+}
+
+async function routedTurn($: any, e: any, text: string, turnId: string) {
+  await $.prompt.submit({ text, wait: false, origin: { kind: 'sdk' } })
+  e.clock.now += 50
+  await $.turn.start({ text, turnId })
+}
+
+test('AUTO with Haiku enabled: model and effort together on every main-loop step, subagents untouched', ENABLED, async ($, on) => {
+  const e = engine(on)
+  await start($)
+  await warm($)
+  await command($, 'auto')
+  await routedTurn($, e, 'hi', 't1')
+  await step($, 't1')
+  await step($, 't1', { index: 1 })
+  await step($, 't1', { agentId: 'sub-1' })
+  expect(e.sent.slice(1)).toEqual([
+    { model: HAIKU, effort: 'low' },
+    { model: HAIKU, effort: 'low' },
+    { model: TARGET, effort: 'medium', agentId: 'sub-1' },
+  ])
+})
+
+test('AUTO without enabled targets stays effort-only on native Opus 5.5 (0.1.3 behavior)', async ($, on) => {
+  const e = engine(on)
+  await start($)
+  await warm($)
+  await command($, 'auto')
+  await routedTurn($, e, 'hi', 't1')
+  await step($, 't1')
+  expect(e.sent.slice(1)).toEqual([{ model: TARGET, effort: 'low' }])
+})
+
+test('a different answering model stops routing; a mode change mid-turn keeps the pinned profile', ENABLED, async ($, on) => {
+  const e = engine(on)
+  await start($)
+  await warm($)
+  await command($, 'auto')
+  await routedTurn($, e, 'hi', 't1')
+  await step($, 't1')
+  await command($, 'manual')
+  await step($, 't1', { index: 1 })
+  e.answer.as = 'claude-sonnet-5-5'
+  await step($, 't1', { index: 2 })
+  await step($, 't1', { index: 3 })
+  expect(e.sent.slice(1).map((s) => s.model)).toEqual([HAIKU, HAIKU, HAIKU, TARGET])
+  await $.turn.complete({ turnId: 't1', reason: 'answer', answer: '', durationMs: 1, isAborted: false })
+  const status = (await command($, 'status')).text
+  expect(status).toContain('stopped: answering model differed')
+  expect(status).toContain('unavailable targets Haiku 5.5')
+})
+
+test('a routed turn that ends in error latches the target; the next turn is effort-only', ENABLED, async ($, on) => {
+  const e = engine(on)
+  await start($)
+  await warm($)
+  await command($, 'auto')
+  await routedTurn($, e, 'hi', 't1')
+  await step($, 't1')
+  await $.turn.complete({ turnId: 't1', reason: 'error', answer: '', durationMs: 1, isAborted: false })
+  await routedTurn($, e, 'hi', 't2')
+  await step($, 't2')
+  expect(e.sent.slice(1)).toEqual([{ model: HAIKU, effort: 'low' }, { model: TARGET, effort: 'low' }])
+  await $.turn.complete({ turnId: 't2', reason: 'answer', answer: '', durationMs: 1, isAborted: false })
+  expect((await command($, 'status')).text).toContain('unavailable targets Haiku 5.5')
 })
 
 test('commands are display-only answers', async ($, on) => {

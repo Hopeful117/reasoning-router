@@ -17,7 +17,7 @@ This file governs AI-assisted work in Reasoning Router. Keep process proportiona
 - Fail open: classification, capability, or routing errors preserve the original request.
 - Do not rewrite user prompts or change permissions, tool execution, preflight gates, or governance.
 - Document significant architectural choices as ADRs under `docs/decisions/`. ADRs should state context, options, consequences, and status. Seek human approval for significant decisions; agents do not make product or architecture decisions on the owner's behalf.
-- Model selection is architecturally permitted as an opt-in, request-scoped AUTO parameter, but requires separate implementation authorization (Story 0014). Claude Desktop AUTO is effort-only.
+- Model selection is an opt-in, request-scoped AUTO parameter. On Claude Desktop, Story 0014 routes model and effort only to exact Claude 5.5 targets the owner enabled in the plugin's `userConfig` (all off by default), behind a model-switch context guard, with effort-only fallback on native Opus 5.5. Never route to Fable or `max` automatically; never bypass engine or organization model restrictions.
 
 ## Boundaries
 
