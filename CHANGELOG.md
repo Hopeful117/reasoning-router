@@ -4,7 +4,7 @@ Notable changes to Reasoning Router will be documented here. The Claude Desktop 
 
 ## Unreleased
 
-- Nothing yet.
+- Claude Desktop plugin 0.2.1 (not yet released): the bundled marketplace entry now describes AUTO as model and effort routing for owner-enabled Claude 5.5 targets, matching `plugin.json`. Metadata only; no behavior change.
 
 ## Claude Desktop plugin 0.2.0 — 2026-12-08 (first package release)
 
