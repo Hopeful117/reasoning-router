@@ -17,6 +17,7 @@ This file governs AI-assisted work in Reasoning Router. Keep process proportiona
 - Fail open: classification, capability, or routing errors preserve the original request.
 - Do not rewrite user prompts or change permissions, tool execution, preflight gates, or governance.
 - Document significant architectural choices as ADRs under `docs/decisions/`. ADRs should state context, options, consequences, and status. Seek human approval for significant decisions; agents do not make product or architecture decisions on the owner's behalf.
+- Task understanding is shared and provider-independent ([ADR 0002](docs/decisions/0002-shared-task-intelligence-architecture.md)). Task modules must not import provider-policy or adapter modules; context is supplied by adapters from supported native contracts only, with explicit availability, and is never persisted. Deterministic classification is the universal baseline; keep `classify()` level-equivalent to the assessment projection until an approved Story changes behavior.
 - Model selection is an opt-in, request-scoped AUTO parameter. On Claude Desktop, Story 0014 routes model and effort only to exact Claude 5.5 targets the owner enabled in the plugin's `userConfig` (all off by default), behind a model-switch context guard, with effort-only fallback on native Opus 5.5. Never route to Fable or `max` automatically; never bypass engine or organization model restrictions.
 
 ## Boundaries
