@@ -1,6 +1,6 @@
-import type { ClassificationResult, ReasoningLevel } from "./classification.ts"
-import type { ReasoningMode } from "./mode-policy.ts"
-import { LEVEL_TO_EFFORT, type ReasoningEffort, type RoutingDecision } from "./routing-policy.ts"
+import type { ClassificationResult, ReasoningLevel } from "../../core/classification.ts"
+import type { ReasoningMode } from "../../core/mode-policy.ts"
+import { LEVEL_TO_EFFORT, type ReasoningEffort, type RoutingDecision } from "../../core/routing-policy.ts"
 
 export type ProjectionStatus = "idle" | "awaiting" | "evaluated"
 export type ProjectionReasonCategory =
