@@ -4,7 +4,11 @@ Notable changes to Reasoning Router will be documented here. The Claude Desktop 
 
 ## Unreleased
 
-- Nothing yet.
+- [Story 0018](docs/stories/0018-generic-language-handling.md): generic, conservative language handling in the shared classifier, on both platforms.
+  - Requests without a French or English frame now abstain (`UNSUPPORTED_LANGUAGE`) instead of being guessed through cognates or English loanwords. In AUTO and ADVISOR, those requests preserve the native model and effort.
+  - The two Spanish keyword lists are removed. Follow-ups never inherit from a request without a supported-language frame.
+  - French, English, mixed, and code requests are unchanged on the V1.2 and Story 0012 corpora. Short cognate-only requests can still be classified.
+  - Not yet released in the Claude Desktop plugin.
 
 ## Claude Desktop plugin 0.3.0 — 2026-12-09
 
