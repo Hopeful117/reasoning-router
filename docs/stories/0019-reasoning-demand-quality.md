@@ -1,6 +1,6 @@
 # Engineering Story 0019 — Shared Reasoning Demand & Task Assessment Quality
 
-**Status:** GATE 1 APPROVED 2026-12-09 (decisions D1–D10 as recommended; Section 12). ACCEPTED by the owner 2026-12-09 after Gate 2 implementation and validation (Section 13). Not yet delivered.
+**Status:** GATE 1 APPROVED 2026-12-09 (decisions D1–D10 as recommended; Section 12). ACCEPTED by the owner 2026-12-09 after Gate 2 implementation and validation (Section 13). MERGED to `main` 2026-12-09 via PR #36 (merge commit `4a08c6a`). Not released (D9).
 **Initiative:** Task Intelligence & Routing Quality
 **Platforms:** Claude Desktop and OpenCode (shared core only; no adapter change)
 **Reference revision:** `origin/main` `5cfff41`. Reference classifier: Story 0018, released in Claude Desktop plugin 0.3.1. Reference contract: Story 0016 `assessTask()`, schema version 1.
@@ -454,3 +454,9 @@ This is static and deterministic evidence plus a fake-API headless qualification
 ### Owner acceptance
 
 The owner accepted Story 0019 on 2026-12-09, on the validation evidence above, including the documented deviation and limitations (L1–L6 left for the D8 correction Story). Acceptance does not authorize delivery (commit, push, pull request, merge). Under D9, no plugin release is planned for this Story.
+
+### Delivery
+
+With owner authorization, the work was committed on `story/0019-reasoning-demand-quality` as `1ba750a`. PR #36 passed its `validate` CI check, and the owner approved the merge. It was merged into `main` on 2026-12-09 with merge commit `4a08c6a`.
+
+No package, installation, or release is part of this delivery (D9). The installed Claude Desktop plugin 0.3.1 is unchanged, and nothing user-visible changes until a provider Story consumes reasoning demand. Branch deletion was not authorized, so `story/0019-reasoning-demand-quality` was retained.
