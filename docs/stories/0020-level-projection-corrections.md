@@ -1,6 +1,6 @@
 # Engineering Story 0020 — Level Projection Corrections
 
-**Status:** GATE 1 APPROVED 2026-12-09 (decisions D1–D10 as recommended; Section 11). GATE 2 AUTHORIZED 2026-12-09: implemented and validated (Section 12). ACCEPTED by the owner 2026-12-09 (Section 13). Not committed, not merged, not released.
+**Status:** GATE 1 APPROVED 2026-12-09 (decisions D1–D10 as recommended; Section 11). GATE 2 AUTHORIZED 2026-12-09: implemented and validated (Section 12). ACCEPTED by the owner 2026-12-09 (Section 13). MERGED to `main` 2026-12-09 via PR #38 (merge commit `b52eaf9`). Not released (D9).
 **Initiative:** Task Intelligence & Routing Quality
 **Platforms:** Claude Desktop and OpenCode (shared core only; no adapter change)
 **Reference revision:** `origin/main` `ad5109b`. Reference classifier: Story 0019 on `main` (Claude Desktop plugin 0.3.1 has the Story 0018 classifier). Reference contract: Story 0016 `assessTask()`, schema version 1.
@@ -297,3 +297,9 @@ On the 712 distinct string inputs of the existing test files, data-loss and secu
 ## 13. Owner acceptance — 2026-12-09
 
 The owner accepted Story 0020 on 2026-12-09 on the evidence in Section 12. Acceptance does not authorize delivery (commit, push, pull request, merge), branch deletion, or the plugin release; each needs separate owner authorization.
+
+### Delivery
+
+With owner authorization, the work was committed on `story/0020-level-projection-corrections` as `27ef008`. PR #38 passed its `validate` CI check, and the owner approved the merge. It was merged into `main` on 2026-12-09 with merge commit `b52eaf9`.
+
+No package, installation, or release is part of this delivery (D9). The installed Claude Desktop plugin 0.3.1 does not include these corrections until a separately authorized release (proposed 0.3.2). Branch deletion was not authorized, so `story/0020-level-projection-corrections` was retained.

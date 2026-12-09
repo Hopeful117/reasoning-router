@@ -4,7 +4,7 @@ Notable changes to Reasoning Router will be documented here. The Claude Desktop 
 
 ## Unreleased
 
-- [Story 0020](docs/stories/0020-level-projection-corrections.md), accepted by the owner (not yet merged): level projection corrections in the shared classifier, on both platforms.
+- [Story 0020](docs/stories/0020-level-projection-corrections.md), merged to `main` (PR #38): level projection corrections in the shared classifier, on both platforms.
   - Mechanical-only code edits are STANDARD at any breadth, with no incidental risk, in French and English. A comparison is COMPLEX only with criteria, constraints, or components.
   - Migrate verbs and proof frames are recognized operations, and French rollback wording is a constraint. Approvals and continuations project at least the level of the task they continue.
   - No status or level change on the V1.2 or Story 0012 corpora. Adapters, plugin options, and provider policies are unchanged. A plugin release (proposed 0.3.2) is authorized separately.
