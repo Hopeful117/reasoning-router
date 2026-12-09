@@ -4,7 +4,8 @@ import { TurnCorrelator, type RoutingConfig } from "../src/adapters/claude-deskt
 import type { ReasoningMode } from "../src/core/mode-policy.ts"
 
 const TRIVIAL = "hi"
-const COMPLEX = "Refactor the payment module across services, add migrations and tests, and handle rollback safely."
+// Story 0021: a COMPLEX task whose high reasoning demand keeps a `high` target effort.
+const COMPLEX = "Implement offline sync for the payment module; decide how to resolve conflicting edits between devices."
 const OPUS = "claude-opus-5-5"
 const HAIKU = "claude-haiku-5-5"
 const ALL: RoutingConfig = { enabledTargets: new Set([HAIKU, "claude-sonnet-5-5", OPUS]), contextLimit: 100_000 }

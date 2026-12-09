@@ -9,7 +9,8 @@ import {
 } from "../src/adapters/claude-desktop/turn-correlation.ts"
 import type { ReasoningMode } from "../src/core/mode-policy.ts"
 
-const COMPLEX = "Refactor the payment module across services, add migrations and tests, and handle rollback safely."
+// Story 0021: a COMPLEX task whose high reasoning demand keeps a `high` target effort.
+const COMPLEX = "Implement offline sync for the payment module; decide how to resolve conflicting edits between devices."
 const TRIVIAL = "hi"
 const T0 = 1_000_000
 
@@ -54,7 +55,7 @@ test("a queued admission correlates a later matching turn without retaining text
   assert.equal(JSON.stringify(summary).includes("payment"), false)
   assert.deepEqual(
     Object.keys(summary ?? {}).sort(),
-    ["confidence", "conversation", "correlation", "eligibility", "level", "modeAtStart", "recommendedEffort", "recommendedModel", "stepsOverridden", "stepsSeen", "targetEffort"].sort(),
+    ["confidence", "conversation", "correlation", "eligibility", "level", "modeAtStart", "reasoningDemand", "recommendedEffort", "recommendedModel", "stepsOverridden", "stepsSeen", "targetEffort"].sort(),
   )
   assert.deepEqual(correlator.size, { records: 1, slotOpen: false }, "the admission is consumed")
 })

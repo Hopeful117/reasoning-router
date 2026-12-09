@@ -1,4 +1,4 @@
-import { assessWithProjection } from "../../core/task-assessment.ts"
+import { assessTask } from "../../core/task-assessment.ts"
 import type { ConversationLayers } from "./session-context.ts"
 import { isAnthropicEffort, type AnthropicTargetEffort } from "../../core/anthropic-effort-policy.ts"
 import {
@@ -13,6 +13,7 @@ import {
 } from "../../core/anthropic-profile-policy.ts"
 import type { ReasoningMode } from "../../core/mode-policy.ts"
 import type { ReasoningLevel } from "../../core/classification.ts"
+import type { ReasoningDemand } from "../../core/task-assessment.ts"
 
 /**
  * Story 0013 Section 5.1 / D2 (owner decision 2026-12-08, option a): `composer` and `sdk` are
@@ -57,10 +58,12 @@ export type TurnSummary = {
   abstention?: AbstentionReason
   level?: ReasoningLevel
   confidence?: "MEDIUM" | "HIGH"
-  /** Story 0014 recommended profile. */
+  /** Story 0021 D7: the assessment's reasoning demand behind the recommendation (an enum, never text). */
+  reasoningDemand?: ReasoningDemand
+  /** Story 0021 recommended profile. */
   recommendedModel?: AnthropicModelID
   recommendedEffort?: AnthropicTargetEffort
-  /** Story 0013 effort for native Opus 5.5: the effort-only fallback target. */
+  /** Opus 5.5 effort for the same demand: the effort-only fallback target (Story 0021 D5). */
   targetEffort?: AnthropicTargetEffort
   /** Decided at the turn's first main-loop step; for ADVISOR, what AUTO would have done. */
   decision?: TurnDecisionKind
@@ -283,8 +286,8 @@ export class TurnCorrelator {
       }
     }
     record.conversation = layers.conversation?.availability ?? "unavailable"
-    const { classification } = assessWithProjection({ request: { text: input.text }, ...layers })
-    const recommendation = recommendAnthropicProfile(classification)
+    const assessment = assessTask({ request: { text: input.text }, ...layers })
+    const recommendation = recommendAnthropicProfile(assessment)
     if (recommendation.kind === "abstain") {
       record.abstention = recommendation.reason
       return summarize(record)
@@ -292,6 +295,7 @@ export class TurnCorrelator {
     record.recommendation = recommendation
     record.level = recommendation.level
     record.confidence = recommendation.confidence
+    record.reasoningDemand = recommendation.reasoningDemand
     record.recommendedModel = recommendation.profile.model
     record.recommendedEffort = recommendation.profile.effort
     record.targetEffort = recommendation.fallbackEffort

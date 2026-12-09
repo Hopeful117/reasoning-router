@@ -171,6 +171,7 @@ const UNSUPPORTED_MODEL = "claude-opus-5"
 const ALL_TARGETS = { enableHaiku55: true, enableSonnet55: true, enableOpus55: true, modelSwitchContextLimit: 100000 }
 const README_PROMPT = "Open README.md and summarize it in detail."
 const COMPLEX_PROMPT = "Refactor the payment module across services, add migrations and tests, and handle rollback safely."
+const RENAME_PROMPT = "Rename getUser to fetchUser across all 40 files in the repository."
 const ADVANCED_PROMPT = "Review the configuration migration flow for privilege escalation and unintended disclosure; identify trust boundaries and tests."
 // A MANUAL main-loop turn first, so the context estimate is known before AUTO decides (D3).
 const routedSteps = (prompt) => [{ send: "hi" }, { send: "/reasoning-router auto" }, { send: prompt }, { send: "/reasoning-router status" }]
@@ -333,13 +334,27 @@ const SCENARIOS = [
     },
   },
   {
-    name: "0014 AUTO routes a COMPLEX prompt to Sonnet 5.5 / high",
+    // Story 0021: broad work with moderate reasoning demand keeps Sonnet 5.5 but no longer gets `high`.
+    name: "0021 AUTO routes a broad, moderate-demand COMPLEX prompt to Sonnet 5.5 / medium",
     options: ALL_TARGETS,
     steps: routedSteps(COMPLEX_PROMPT),
     check: (out, ok) => {
       const requests = messageRequests(out[2].requests)
-      ok(requests.length >= 1 && requests.every((r) => modelOf(r) === SONNET && effortOf(r) === "high"), `serialized ${profiles(requests)} all ${SONNET}/high`)
-      ok(/Sonnet 5\.5 \/ high requested/.test(out[3].text), "status shows the Sonnet profile")
+      ok(requests.length >= 1 && requests.every((r) => modelOf(r) === SONNET && effortOf(r) === "medium"), `serialized ${profiles(requests)} all ${SONNET}/medium`)
+      ok(/COMPLEX · HIGH confidence · demand moderate/.test(out[3].text), "status shows the level and the reasoning demand")
+      ok(/Sonnet 5\.5 \/ medium requested/.test(out[3].text), "status shows the Sonnet profile")
+    },
+  },
+  {
+    // Story 0021 D3: breadth selects the model (Sonnet floor), never the effort.
+    name: "0021 AUTO routes a mechanical rename across many files to Sonnet 5.5 / low",
+    options: ALL_TARGETS,
+    steps: routedSteps(RENAME_PROMPT),
+    check: (out, ok) => {
+      const requests = messageRequests(out[2].requests)
+      ok(requests.length >= 1 && requests.every((r) => modelOf(r) === SONNET && effortOf(r) === "low"), `serialized ${profiles(requests)} all ${SONNET}/low`)
+      ok(/demand low/.test(out[3].text), "status shows low reasoning demand")
+      ok(/Sonnet 5\.5 \/ low requested/.test(out[3].text), "status shows the Sonnet / low profile")
     },
   },
   {

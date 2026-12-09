@@ -171,7 +171,8 @@ export function describeSummary(summary: TurnSummary): string {
   if (summary.eligibility !== "ELIGIBLE") return `preserved: ${INELIGIBLE_TEXT[summary.eligibility]}`
   if (summary.abstention !== undefined) return `preserved: ${ABSTENTION_TEXT[summary.abstention]}`
   if (summary.level === undefined || summary.recommendedModel === undefined) return "preserved: not evaluated"
-  const head = `${summary.level} · ${summary.confidence ?? "?"} confidence`
+  const demand = summary.reasoningDemand === undefined ? "" : ` · demand ${summary.reasoningDemand.replace("_", " ")}`
+  const head = `${summary.level} · ${summary.confidence ?? "?"} confidence${demand}`
   const recommended = `${modelLabel(summary.recommendedModel)} / ${summary.recommendedEffort}`
   const decided = decisionText(summary)
   if (summary.modeAtStart === "advisor") {

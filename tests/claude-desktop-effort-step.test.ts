@@ -3,7 +3,8 @@ import test from "node:test"
 import { TurnCorrelator } from "../src/adapters/claude-desktop/turn-correlation.ts"
 import type { ReasoningMode } from "../src/core/mode-policy.ts"
 
-const COMPLEX = "Refactor the payment module across services, add migrations and tests, and handle rollback safely."
+// Story 0021: a COMPLEX task whose high reasoning demand keeps a `high` target effort.
+const COMPLEX = "Implement offline sync for the payment module; decide how to resolve conflicting edits between devices."
 const TRIVIAL = "hi"
 const MODEL = "claude-opus-5-5"
 

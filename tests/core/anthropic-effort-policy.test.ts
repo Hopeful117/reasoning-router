@@ -1,67 +1,12 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import {
-  ANTHROPIC_AUTO_TARGET,
-  ANTHROPIC_LEVEL_TO_EFFORT,
-  decideAnthropicEffort,
-  recommendAnthropicEffort,
-} from "../../src/core/anthropic-effort-policy.ts"
-import { REASONING_LEVELS, type ClassificationResult } from "../../src/core/classification.ts"
+import { ANTHROPIC_AUTO_TARGET, decideAnthropicEffort } from "../../src/core/anthropic-effort-policy.ts"
 
-const classified = (level: (typeof REASONING_LEVELS)[number], confidence: "MEDIUM" | "HIGH" = "HIGH") =>
-  ({
-    status: "classified",
-    level,
-    confidence,
-    signals: [],
-    context: { status: "none", messagesConsulted: 0, incomplete: false },
-    uncertaintyReasons: [],
-  }) as ClassificationResult
-
-test("the exact target is claude-opus-5-5 and the mapping is the owner-approved table", () => {
+// Story 0021 D6: the level-to-effort table and its recommendation were retired; the target effort now
+// comes from the dimension-based profile policy (tests/core/anthropic-dimension-policy.test.ts).
+test("the effort-only target is exactly claude-opus-5-5", () => {
   assert.equal(ANTHROPIC_AUTO_TARGET.modelID, "claude-opus-5-5")
-  assert.deepEqual(ANTHROPIC_LEVEL_TO_EFFORT, {
-    TRIVIAL: "low",
-    SIMPLE: "low",
-    STANDARD: "medium",
-    COMPLEX: "high",
-    ADVANCED: "high",
-    EXPERT: "xhigh",
-  })
-  assert.deepEqual(Object.keys(ANTHROPIC_LEVEL_TO_EFFORT), [...REASONING_LEVELS])
-})
-
-test("every level maps to a supported non-max effort; EXPERT needs HIGH confidence for xhigh", () => {
-  for (const level of REASONING_LEVELS) {
-    for (const confidence of ["MEDIUM", "HIGH"] as const) {
-      const result = recommendAnthropicEffort(classified(level, confidence))
-      assert.equal(result.kind, "recommend")
-      if (result.kind !== "recommend") continue
-      assert.notEqual(result.effort, "max")
-      assert.ok(ANTHROPIC_AUTO_TARGET.supportedEfforts.includes(result.effort))
-      assert.equal("model" in result, false)
-    }
-  }
-  const expertHigh = recommendAnthropicEffort(classified("EXPERT", "HIGH"))
-  const expertMedium = recommendAnthropicEffort(classified("EXPERT", "MEDIUM"))
-  assert.equal(expertHigh.kind === "recommend" && expertHigh.effort, "xhigh")
-  assert.equal(expertMedium.kind === "recommend" && expertMedium.effort, "high")
-})
-
-test("uncertain and invalid classifications abstain", () => {
-  assert.deepEqual(
-    recommendAnthropicEffort({
-      status: "uncertain",
-      confidence: "LOW",
-      signals: [],
-      context: { status: "none", messagesConsulted: 0, incomplete: false },
-      uncertaintyReasons: ["INSUFFICIENT_EVIDENCE"],
-    }),
-    { kind: "abstain", reason: "UNCERTAIN" },
-  )
-  for (const invalid of [undefined, null, "x", {}, { status: "classified", level: "HUGE", confidence: "HIGH" }, { status: "classified", level: "SIMPLE", confidence: "LOW" }]) {
-    assert.deepEqual(recommendAnthropicEffort(invalid), { kind: "abstain", reason: "INVALID_CLASSIFICATION" })
-  }
+  assert.ok(!(ANTHROPIC_AUTO_TARGET.supportedEfforts as readonly string[]).includes("auto"))
 })
 
 test("decisions override only the exact model with a known non-max differing native effort", () => {
