@@ -1,3 +1,5 @@
+import { lacksSupportedLanguage } from "./language-gate.ts"
+
 export const REASONING_LEVELS = [
   "TRIVIAL",
   "SIMPLE",
@@ -656,6 +658,12 @@ export function classify(input: ClassificationInput): ClassificationResult {
   return classifyWithTrace(input, {})
 }
 
+/** The nearest prior user message's evidence; Story 0018: a message without a supported-language frame is no referent. */
+function priorUserEvidence(consulted: readonly ContextMessage[]): Evidence | undefined {
+  const priorUser = [...consulted].reverse().find((m) => m.role === "user")
+  return priorUser && !lacksSupportedLanguage(priorUser.text) ? evidence(priorUser.text, "user") : undefined
+}
+
 function classifyWithTrace(input: ClassificationInput, trace: { evidence?: Evidence }): ClassificationResult {
   const emptyContext: ContextDependency = { status: "none", messagesConsulted: 0, incomplete: false }
   if (!input || typeof input !== "object" || typeof (input as ClassificationInput).requestText !== "string") {
@@ -708,6 +716,10 @@ function classifyWithTrace(input: ClassificationInput, trace: { evidence?: Evide
     }
   }
   if (incomplete) add(signals, "CONTEXT_WINDOW_INCOMPLETE")
+  // Story 0018: a request without a supported-language frame abstains before any interpretation.
+  if (lacksSupportedLanguage(request)) {
+    return uncertain(["UNSUPPORTED_LANGUAGE"], signals, { status: "none", messagesConsulted: consulted.length, incomplete })
+  }
   const current = evidence(request, "current")
   trace.evidence = current
   current.signals.forEach((s) => signals.add(s))
@@ -734,13 +746,6 @@ function classifyWithTrace(input: ClassificationInput, trace: { evidence?: Evide
       incomplete,
     })
   }
-  if (/\b(el problema|concurrencia|por favor|resolver el problema)\b/u.test(current.text)) {
-    return uncertain(["UNSUPPORTED_LANGUAGE"], signals, {
-      status: "none",
-      messagesConsulted: consulted.length,
-      incomplete,
-    })
-  }
   const hasReference = current.intent === "continue"
     || (current.intent === "unknown"
       && (/\b(it|that|those|same|previous|above|cela|ca|ceci|precedent|precedente)\b/u.test(current.text)
@@ -748,8 +753,7 @@ function classifyWithTrace(input: ClassificationInput, trace: { evidence?: Evide
   let resolved = false
   if (hasReference) {
     add(signals, "CONTEXT_REFERENCE")
-    const priorUser = [...consulted].reverse().find((m) => m.role === "user")
-    const priorEvidence = priorUser ? evidence(priorUser.text, "user") : undefined
+    const priorEvidence = priorUserEvidence(consulted)
     if (priorEvidence && priorEvidence.intent !== "unknown" && !incomplete) {
       resolved = true
       add(signals, "CONTEXT_RESOLVED")
@@ -787,8 +791,7 @@ function classifyWithTrace(input: ClassificationInput, trace: { evidence?: Evide
 
   // References to negated or quoted operations must not treat those terms as intent.
   if (current.intent === "unknown") {
-    const unsupported = /\b(el problema|concurrencia|por favor|hacer|resolver|problema)\b/u.test(current.text)
-    return uncertain([unsupported ? "UNSUPPORTED_LANGUAGE" : "INSUFFICIENT_EVIDENCE"], signals, {
+    return uncertain(["INSUFFICIENT_EVIDENCE"], signals, {
       status: hasReference ? (resolved ? "resolved" : "unresolved") : "none",
       messagesConsulted: consulted.length, incomplete,
     })
@@ -800,8 +803,7 @@ function classifyWithTrace(input: ClassificationInput, trace: { evidence?: Evide
   let floorResolved = false
   if (!hasReference && !decision.reason && !["ack", "greeting", "continue", "unknown"].includes(current.intent)
     && !incomplete && (TRAILING_REFERENCE.test(current.text) || ANAPHOR.test(current.text))) {
-    const priorUser = [...consulted].reverse().find((m) => m.role === "user")
-    const priorEvidence = priorUser ? evidence(priorUser.text, "user") : undefined
+    const priorEvidence = priorUserEvidence(consulted)
     const floors = priorEvidence && priorEvidence.intent !== "unknown"
       ? [...priorEvidence.signals].filter((s) => INHERITABLE_SIGNAL(s) && !current.signals.has(s))
       : []
