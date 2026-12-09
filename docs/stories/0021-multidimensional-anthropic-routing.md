@@ -1,6 +1,6 @@
 # Engineering Story 0021 — Multidimensional Anthropic Routing
 
-**Status:** GATE 1 APPROVED 2026-12-09 (decisions D1–D9 as recommended; Section 11). GATE 2 AUTHORIZED 2026-12-09: implemented and validated (Section 12). ACCEPTED by the owner 2026-12-09, including the AC1 clarification (Section 13). Not committed, not merged, not released.
+**Status:** GATE 1 APPROVED 2026-12-09 (decisions D1–D9 as recommended; Section 11). GATE 2 AUTHORIZED 2026-12-09: implemented and validated (Section 12). ACCEPTED by the owner 2026-12-09, including the AC1 clarification (Section 13). MERGED to `main` 2026-12-09 via PR #42 (merge commit `7eaf0f0`). Not released (D8).
 **Initiative:** Task Intelligence & Routing Quality (owner-approved roadmap, 2026-12-09, step 2)
 **Platforms:** Claude Desktop (Anthropic provider policy and its Desktop adapter wiring). OpenCode unchanged.
 **Reference revision:** `origin/main` `ea250db`. Reference classifier and assessment: Stories 0019 and 0020, released in Claude Desktop plugin 0.3.2. Reference policy: Stories 0013 and 0014.
@@ -388,3 +388,9 @@ Breadth and risk therefore change effort only by changing the model, and only wh
 The owner accepted Story 0021 on 2026-12-09 on the evidence in Section 12. This includes the AC1 clarification: effort is a function of reasoning demand and the selected model only, so breadth and risk change effort only through the model choice, and only when the selection leaves Haiku 5.5.
 
 Acceptance does not authorize delivery (commit, push, pull request, merge), branch deletion, or the plugin release; each needs separate owner authorization.
+
+### Delivery
+
+With owner authorization, the work was committed on `story/0021-multidimensional-anthropic-routing` as `2008bcb`. PR #42 passed its `validate` CI check, and the owner approved the merge. It was merged into `main` on 2026-12-09 with merge commit `7eaf0f0`.
+
+No package, installation, or release is part of this delivery (D8). The installed Claude Desktop plugin 0.3.2 does not include this routing until a separately authorized release (proposed 0.4.0). Branch deletion was not authorized, so `story/0021-multidimensional-anthropic-routing` was retained.
