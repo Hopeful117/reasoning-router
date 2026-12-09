@@ -1,6 +1,6 @@
 # Engineering Story 0021 — Multidimensional Anthropic Routing
 
-**Status:** GATE 1 APPROVED 2026-12-09 (decisions D1–D9 as recommended; Section 11). GATE 2 AUTHORIZED 2026-12-09: implemented and validated (Section 12). ACCEPTED by the owner 2026-12-09, including the AC1 clarification (Section 13). MERGED to `main` 2026-12-09 via PR #42 (merge commit `7eaf0f0`). Not released (D8).
+**Status:** GATE 1 APPROVED 2026-12-09 (decisions D1–D9 as recommended; Section 11). GATE 2 AUTHORIZED 2026-12-09: implemented and validated (Section 12). ACCEPTED by the owner 2026-12-09, including the AC1 clarification (Section 13). MERGED to `main` 2026-12-09 via PR #42 (merge commit `7eaf0f0`). RELEASED in Claude Desktop plugin 0.4.0 on 2026-12-09.
 **Initiative:** Task Intelligence & Routing Quality (owner-approved roadmap, 2026-12-09, step 2)
 **Platforms:** Claude Desktop (Anthropic provider policy and its Desktop adapter wiring). OpenCode unchanged.
 **Reference revision:** `origin/main` `ea250db`. Reference classifier and assessment: Stories 0019 and 0020, released in Claude Desktop plugin 0.3.2. Reference policy: Stories 0013 and 0014.
@@ -394,3 +394,14 @@ Acceptance does not authorize delivery (commit, push, pull request, merge), bran
 With owner authorization, the work was committed on `story/0021-multidimensional-anthropic-routing` as `2008bcb`. PR #42 passed its `validate` CI check, and the owner approved the merge. It was merged into `main` on 2026-12-09 with merge commit `7eaf0f0`.
 
 No package, installation, or release is part of this delivery (D8). The installed Claude Desktop plugin 0.3.2 does not include this routing until a separately authorized release (proposed 0.4.0). Branch deletion was not authorized, so `story/0021-multidimensional-anthropic-routing` was retained.
+
+### Release
+
+On 2026-12-09 the owner authorized Claude Desktop plugin 0.4.0 (D8).
+
+- **Version bump.** PR #44 was merged as `e8742c9`.
+- **Build and qualification.** The artifact was built from a clean clone of `main` at `e8742c9` (`npm ci && npm run build:claude`). On that exact build, `npm run qualify:claude` passed on Claude Code 2.1.330 and 2.1.335, including both Story 0021 scenarios. Hash of `hooks/register.js`: `ae120275de09cc83011b5a612132622bdc298c81aa2696c15e87f11d25e78a8a`.
+- **Installation.** It was installed locally as a new read-only version folder, with 0.3.2 kept for rollback. The owner checked it in Desktop.
+- **Publication.** Tag `claude-desktop-v0.4.0` (on `e8742c9`) and a GitHub release, marked Latest.
+
+The evidence boundary is unchanged from Section 12. With owner authorization, the merged Story 0021 delivery branches were deleted before the release.
