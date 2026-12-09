@@ -1,6 +1,6 @@
 # Engineering Story 0020 — Level Projection Corrections
 
-**Status:** GATE 1 APPROVED 2026-12-09 (decisions D1–D10 as recommended; Section 11). GATE 2 AUTHORIZED 2026-12-09: implemented and validated (Section 12). ACCEPTED by the owner 2026-12-09 (Section 13). MERGED to `main` 2026-12-09 via PR #38 (merge commit `b52eaf9`). Not released (D9).
+**Status:** GATE 1 APPROVED 2026-12-09 (decisions D1–D10 as recommended; Section 11). GATE 2 AUTHORIZED 2026-12-09: implemented and validated (Section 12). ACCEPTED by the owner 2026-12-09 (Section 13). MERGED to `main` 2026-12-09 via PR #38 (merge commit `b52eaf9`). RELEASED in Claude Desktop plugin 0.3.2 on 2026-12-09.
 **Initiative:** Task Intelligence & Routing Quality
 **Platforms:** Claude Desktop and OpenCode (shared core only; no adapter change)
 **Reference revision:** `origin/main` `ad5109b`. Reference classifier: Story 0019 on `main` (Claude Desktop plugin 0.3.1 has the Story 0018 classifier). Reference contract: Story 0016 `assessTask()`, schema version 1.
@@ -303,3 +303,15 @@ The owner accepted Story 0020 on 2026-12-09 on the evidence in Section 12. Accep
 With owner authorization, the work was committed on `story/0020-level-projection-corrections` as `27ef008`. PR #38 passed its `validate` CI check, and the owner approved the merge. It was merged into `main` on 2026-12-09 with merge commit `b52eaf9`.
 
 No package, installation, or release is part of this delivery (D9). The installed Claude Desktop plugin 0.3.1 does not include these corrections until a separately authorized release (proposed 0.3.2). Branch deletion was not authorized, so `story/0020-level-projection-corrections` was retained.
+
+### Release
+
+On 2026-12-09 the owner authorized Claude Desktop plugin 0.3.2 (D9).
+
+- **Version bump.** PR #40 was merged as `bbd108f`.
+- **Build and qualification.** The artifact was built from a clean clone of `main` at `bbd108f` (`npm ci && npm run build:claude`). On that exact build, `npm run qualify:claude` passed on Claude Code 2.1.330 and 2.1.335. Hash of `hooks/register.js`: `7b6e9d6b235d15565b25fb2fc76d899248bd02911b47eca0a31fccf69bfb4fb0`.
+- **Installation.** It was installed locally as a new read-only version folder, with 0.3.1 kept for rollback. The owner checked it in Desktop.
+- **Publication.** Tag `claude-desktop-v0.3.2` (on `bbd108f`) and a GitHub release, marked Latest.
+- **Contents.** The build also contains Story 0019 (PR #36), which is assessment-only and changes no level, model, or effort.
+
+The evidence boundary is unchanged from Section 12. With owner authorization, the merged Story 0020 delivery branches were deleted before the release.

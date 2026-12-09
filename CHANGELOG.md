@@ -4,13 +4,20 @@ Notable changes to Reasoning Router will be documented here. The Claude Desktop 
 
 ## Unreleased
 
-- Claude Desktop plugin **0.3.2** in preparation. The owner authorized it on 2026-12-09; it is not yet tagged or installed. It bundles [Story 0020](docs/stories/0020-level-projection-corrections.md) (PR #38): level projection corrections in the shared classifier, on both platforms.
+- Nothing yet.
+
+## Claude Desktop plugin 0.3.2 — 2026-12-09
+
+Git tag `claude-desktop-v0.3.2` (on `bbd108f`) and [GitHub release](https://github.com/Hopeful117/reasoning-router/releases/tag/claude-desktop-v0.3.2). Built from a clean clone of `main` at `bbd108f` and qualified with `npm run qualify:claude` on that build on Claude Code 2.1.330 and 2.1.335. Installed locally and checked by the owner in Desktop.
+
+- Bundles [Story 0020](docs/stories/0020-level-projection-corrections.md) (PR #38; version bump PR #40): level projection corrections in the shared classifier, on both platforms.
   - Mechanical-only code edits are STANDARD at any breadth, with no incidental risk, in French and English. A comparison is COMPLEX only with criteria, constraints, or components.
   - Migrate verbs and proof frames are recognized operations, and French rollback wording is a constraint. Approvals and continuations project at least the level of the task they continue.
-  - No status or level change on the V1.2 or Story 0012 corpora. Adapters, plugin options, routing guards, and provider policies are unchanged.
-- [Story 0019](docs/stories/0019-reasoning-demand-quality.md), merged to `main` (PR #36): shared reasoning-demand semantics in the task assessment.
+  - No status or level change on the V1.2 or Story 0012 corpora. Plugin options, routing guards, and provider mappings are unchanged.
+- Also contains [Story 0019](docs/stories/0019-reasoning-demand-quality.md) (PR #36): shared reasoning-demand semantics in the task assessment.
   - Reasoning demand now means deliberation, distinct from breadth and consequences. Mechanical edits are `low`, open decisions and interacting constraints `high`, and proofs `very_high`; approvals carry the prior request's demand. Additive `reasoningDemandDrivers` diagnostics.
-  - Assessment-only: `classify()`, levels, decisions, adapters, and provider policies are unchanged, and no policy consumes the field yet. No plugin release is planned for it.
+  - Assessment-only: no policy consumes the field, so it changes no level, model, or effort.
+- Only `hooks/register.js` and the `plugin.json` version differ from 0.3.1.
 
 ## Claude Desktop plugin 0.3.1 — 2026-12-09
 

@@ -1,6 +1,6 @@
 # Engineering Story 0019 — Shared Reasoning Demand & Task Assessment Quality
 
-**Status:** GATE 1 APPROVED 2026-12-09 (decisions D1–D10 as recommended; Section 12). ACCEPTED by the owner 2026-12-09 after Gate 2 implementation and validation (Section 13). MERGED to `main` 2026-12-09 via PR #36 (merge commit `4a08c6a`). Not released (D9).
+**Status:** GATE 1 APPROVED 2026-12-09 (decisions D1–D10 as recommended; Section 12). ACCEPTED by the owner 2026-12-09 after Gate 2 implementation and validation (Section 13). MERGED to `main` 2026-12-09 via PR #36 (merge commit `4a08c6a`). No dedicated release (D9); the code ships in Claude Desktop plugin 0.3.2 (2026-12-09), where nothing consumes it, so no level, model, or effort changes.
 **Initiative:** Task Intelligence & Routing Quality
 **Platforms:** Claude Desktop and OpenCode (shared core only; no adapter change)
 **Reference revision:** `origin/main` `5cfff41`. Reference classifier: Story 0018, released in Claude Desktop plugin 0.3.1. Reference contract: Story 0016 `assessTask()`, schema version 1.
