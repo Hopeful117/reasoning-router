@@ -4,7 +4,9 @@ Notable changes to Reasoning Router will be documented here. The Claude Desktop 
 
 ## Unreleased
 
-- Nothing yet.
+- [Story 0019](docs/stories/0019-reasoning-demand-quality.md), merged to `main` (PR #36): shared reasoning-demand semantics in the task assessment.
+  - Reasoning demand now means deliberation, distinct from breadth and consequences. Mechanical edits are `low`, open decisions and interacting constraints `high`, and proofs `very_high`; approvals carry the prior request's demand. Additive `reasoningDemandDrivers` diagnostics.
+  - Assessment-only: `classify()`, levels, decisions, adapters, and provider policies are unchanged, and no policy consumes the field yet. No plugin release is planned for it.
 
 ## Claude Desktop plugin 0.3.1 — 2026-12-09
 
