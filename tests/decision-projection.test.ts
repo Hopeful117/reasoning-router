@@ -1,6 +1,27 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import { projectEvaluation } from "../src/adapters/opencode/decision-projection.ts"
+import type { TaskAssessment } from "../src/core/task-assessment.ts"
+
+/** Story 0022: the projection reports the policy's target effort from these dimensions. */
+function assessed(level: "COMPLEX" | "STANDARD", reasoningDemand: "high" | "moderate", confidence: "HIGH" | "MEDIUM", risks: TaskAssessment["risks"] = []): TaskAssessment {
+  return {
+    schemaVersion: 1,
+    status: "assessed",
+    taskType: "explain",
+    reasoningDemand,
+    reasoningDemandDrivers: [],
+    scope: "single",
+    risks,
+    contextDependency: "none",
+    confidence,
+    uncertaintyReasons: [],
+    confidenceLimiters: [],
+    level,
+    inputs: { conversation: "unavailable", turn: "initial", attachments: "none" },
+    signals: [],
+  }
+}
 
 test("projects only finite, coarse fields from a routing evaluation", () => {
   const projection = projectEvaluation({
@@ -13,6 +34,7 @@ test("projects only finite, coarse fields from a routing evaluation", () => {
       context: { status: "resolved", messagesConsulted: 4, incomplete: false },
       uncertaintyReasons: [],
     },
+    assessment: assessed("COMPLEX", "high", "HIGH"),
     decision: {
       kind: "override",
       effort: "high",
@@ -72,8 +94,25 @@ test("keeps the mapped recommendation visible when policy preserves an already m
       context: { status: "none", messagesConsulted: 0, incomplete: false },
       uncertaintyReasons: [],
     },
+    assessment: assessed("STANDARD", "moderate", "MEDIUM"),
     decision: { kind: "preserve", reason: "NOOP_ALREADY_MATCHING" },
   }, "preserved")
   assert.equal(projection.mappedEffort, "medium")
   assert.equal(projection.outcome, "preserve")
+})
+
+test("Story 0022: mappedEffort follows the dimensional policy, not the level", () => {
+  const risky = projectEvaluation({
+    eligibility: "ELIGIBLE_INITIAL_USER_REQUEST",
+    assessment: assessed("COMPLEX", "high", "HIGH", ["security"]),
+    decision: { kind: "override", effort: "xhigh", reason: "OVERRIDE_MAPPED_LEVEL" },
+  }, "applied")
+  assert.equal(risky.mappedEffort, "xhigh")
+  const broad = projectEvaluation({
+    eligibility: "ELIGIBLE_INITIAL_USER_REQUEST",
+    assessment: assessed("COMPLEX", "moderate", "HIGH"),
+    decision: { kind: "override", effort: "medium", reason: "OVERRIDE_MAPPED_LEVEL" },
+  }, "applied")
+  assert.equal(broad.mappedEffort, "medium")
+  assert.equal(JSON.stringify(broad).includes("reasoningDemand"), false)
 })

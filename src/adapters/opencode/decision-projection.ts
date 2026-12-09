@@ -1,6 +1,7 @@
 import type { ClassificationResult, ReasoningLevel } from "../../core/classification.ts"
 import type { ReasoningMode } from "../../core/mode-policy.ts"
-import { LEVEL_TO_EFFORT, type ReasoningEffort, type RoutingDecision } from "../../core/routing-policy.ts"
+import { recommendOpenAIEffort, type ReasoningEffort, type RoutingDecision } from "../../core/routing-policy.ts"
+import type { TaskAssessment } from "../../core/task-assessment.ts"
 
 export type ProjectionStatus = "idle" | "awaiting" | "evaluated"
 export type ProjectionReasonCategory =
@@ -31,6 +32,7 @@ export type DecisionSnapshot = {
 export type RouteEvaluation = {
   eligibility: string
   classification?: ClassificationResult
+  assessment?: TaskAssessment
   decision: RoutingDecision
 }
 
@@ -62,6 +64,13 @@ export function reasonCategory(
   return "NONE"
 }
 
+/** Story 0022 D7: the policy's target effort, whatever the outcome; absent when the policy abstains. */
+function mappedEffort(assessment: TaskAssessment | undefined): { mappedEffort?: ReasoningEffort } {
+  if (assessment === undefined) return {}
+  const recommendation = recommendOpenAIEffort(assessment)
+  return recommendation.kind === "recommend" ? { mappedEffort: recommendation.effort } : {}
+}
+
 export function projectEvaluation(
   result: RouteEvaluation,
   optionEffect: "applied" | "preserved",
@@ -75,9 +84,7 @@ export function projectEvaluation(
       : classification?.status === "uncertain"
         ? { confidence: classification.confidence }
         : {}),
-    ...(classification?.status === "classified"
-      ? { mappedEffort: LEVEL_TO_EFFORT[classification.level] }
-      : {}),
+    ...mappedEffort(result.assessment),
     outcome: decision.kind,
     optionEffect,
     reasonCategory: reasonCategory(result.eligibility, classification, decision),

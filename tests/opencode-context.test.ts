@@ -10,7 +10,7 @@ import {
   TARGET_PROVIDER_ID,
 } from "../src/adapters/opencode/reasoning-override.ts"
 import { classify } from "../src/core/classification.ts"
-import { CAPABILITY_ROUTE, LEVEL_TO_EFFORT } from "../src/core/routing-policy.ts"
+import { CAPABILITY_ROUTE } from "../src/core/routing-policy.ts"
 
 const text = (value: string) => [{ type: "text", text: value }]
 const user = (id: string, value: string) => ({ id, role: "user", content: text(value) })
@@ -88,7 +88,9 @@ test("routing uses the supplied conversation and reports only its availability l
     context: { messages: [{ role: "user", text: TASK }, { role: "assistant", text: "Shall I start?" }], incomplete: false },
   })
   assert.deepEqual(result.classification, expected)
-  assert.equal(followUp.options.reasoningEffort, expected.status === "classified" ? LEVEL_TO_EFFORT[expected.level] : undefined)
+  // Story 0022: the security task's engaged risk floors AUTO effort at xhigh.
+  assert.deepEqual(result.assessment?.risks, ["security"])
+  assert.equal(followUp.options.reasoningEffort, "xhigh")
   assert.ok(!JSON.stringify(result).includes("authorization boundaries"))
 
   // Without context the approval abstains and the request is preserved unchanged.

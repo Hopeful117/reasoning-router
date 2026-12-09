@@ -10,8 +10,9 @@ import { classify, type ReasoningLevel } from "../src/core/classification.ts"
 import {
   CAPABILITY_ROUTE,
   decideRouting,
-  LEVEL_TO_EFFORT,
+  type ReasoningEffort,
 } from "../src/core/routing-policy.ts"
+import { assessTask } from "../src/core/task-assessment.ts"
 
 const levelRequests: Record<ReasoningLevel, string> = {
   TRIVIAL: "Hello",
@@ -20,6 +21,16 @@ const levelRequests: Record<ReasoningLevel, string> = {
   COMPLEX: "Debug this parser failure and explain why it occurs.",
   ADVANCED: "Audit authentication security and authorization boundaries.",
   EXPERT: "Formally prove the invariant across distributed services under retries.",
+}
+
+/** Story 0022 frozen expectations: each fixture's assessed demand and risk give the same effort as Story 0003. */
+const expectedEffort: Record<ReasoningLevel, ReasoningEffort> = {
+  TRIVIAL: "none",
+  SIMPLE: "low",
+  STANDARD: "medium",
+  COMPLEX: "high",
+  ADVANCED: "xhigh",
+  EXPERT: "max",
 }
 
 function request(
@@ -121,10 +132,10 @@ test("route and classify all six levels using the exact source-supported route",
     assert.equal(result.classification?.level, level)
     assert.deepEqual(result.decision, {
       kind: "override",
-      effort: LEVEL_TO_EFFORT[level],
+      effort: expectedEffort[level],
       reason: "OVERRIDE_MAPPED_LEVEL",
     })
-    assert.equal(current.options.reasoningEffort, LEVEL_TO_EFFORT[level])
+    assert.equal(current.options.reasoningEffort, expectedEffort[level])
     assert.equal(current.options.temperature, optionsBefore.temperature)
     assert.deepEqual(current.model, modelBefore)
   }
@@ -228,14 +239,14 @@ test("unsupported route, effort, malformed, oversized, and ambiguous requests pr
 })
 
 test("policy preserves when capability or mapping is unavailable", () => {
-  const classified = classify({ requestText: levelRequests.COMPLEX })
-  assert.equal(classified.status, "classified")
+  const assessed = assessTask({ request: { text: levelRequests.COMPLEX } })
+  assert.equal(assessed.status, "assessed")
   const common = {
     eligible: true,
     validInput: true,
     providerID: TARGET_PROVIDER_ID,
     modelID: TARGET_MODEL_ID,
-    classification: classified,
+    assessment: assessed,
     currentEffort: "medium",
   }
   assert.deepEqual(decideRouting({ ...common, capabilitiesAvailable: false }), {
@@ -406,7 +417,7 @@ test("primary context hook honors MANUAL default, AUTO routing, and MANUAL disab
     { id: "msg_approval", role: "user", content: [{ type: "text", text: "go ahead" }] },
   ])
   contextCallback(approval)
-  assert.equal(approval.options.reasoningEffort, LEVEL_TO_EFFORT.ADVANCED)
+  assert.equal(approval.options.reasoningEffort, expectedEffort.ADVANCED)
 
   const uncertainFollowup = request("Do that.", { temperature: 0.1 }, [
     { id: "msg_second", role: "user", content: [{ type: "text", text: "Do that." }] },
