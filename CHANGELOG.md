@@ -4,7 +4,7 @@ Notable changes to Reasoning Router will be documented here. The Claude Desktop 
 
 ## Unreleased
 
-- [Story 0017](docs/stories/0017-context-aware-assessment.md), accepted and not released: context-aware deterministic assessment on both platforms.
+- [Story 0017](docs/stories/0017-context-aware-assessment.md), merged to `main` (PR #28) and not yet released: context-aware deterministic assessment on both platforms.
   - Approvals and step references are assessed from the nearest prior user task when context is available, and preserved otherwise. An approval is never TRIVIAL.
   - OpenCode reads the transcript before the correlated message. Claude Desktop reads a bounded `$.session.messages()` window once per eligible AUTO or ADVISOR turn. MANUAL never reads.
   - Context is in memory for one assessment only; only its availability label is shown.

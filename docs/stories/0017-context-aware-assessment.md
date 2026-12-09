@@ -1,6 +1,6 @@
 # Engineering Story 0017 — Context-Aware Deterministic Assessment
 
-**Status:** GATE 1 APPROVED 2026-12-08 (decisions D1–D12 as recommended; Section 11). ACCEPTED by the owner 2026-12-09 after Gate 2 implementation and validation (Section 12). Not committed, merged, or released.
+**Status:** GATE 1 APPROVED 2026-12-08 (decisions D1–D12 as recommended; Section 11). ACCEPTED by the owner 2026-12-09 after Gate 2 implementation and validation (Section 12). MERGED to `main` 2026-12-09 via PR #28 (merge commit `7f65f24`). Not released.
 **Initiative:** Task Intelligence & Routing Quality
 **Platforms:** Claude Desktop and OpenCode (shared core and both adapters)
 **Reference revision:** `origin/main` `98aa3f3`. Reference classifier: Story 0015, released in Claude Desktop plugin 0.2.2. Reference contract: Story 0016 `assessTask()`, schema version 1.
@@ -365,3 +365,9 @@ Provider policies, packaging, `package.json`, the lock file, and `data/` are unc
 ### Owner acceptance
 
 The owner accepted Story 0017 on 2026-12-09 on the basis of the validation evidence above. Acceptance does not authorize commit, push, pull request, merge, packaging, or release. Each requires separate authorization; a Claude Desktop plugin release (proposed 0.3.0) is authorized separately under D11.
+
+### Delivery
+
+With owner authorization, the work was committed on `story/0017-adapter-assessment` as `0baf3e5`. PR #28 passed its `validate` CI check, and the owner approved the merge. It was merged into `main` on 2026-12-09 with merge commit `7f65f24`.
+
+No package, installation, or release is part of this delivery. The installed Claude Desktop plugin 0.2.2 is unchanged. Story 0017's behavior reaches Desktop users only through a separately authorized plugin release (proposed 0.3.0, D11). Branch deletion was not authorized, so `story/0017-adapter-assessment` was retained.
