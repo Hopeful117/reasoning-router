@@ -87,7 +87,8 @@ test("uses inclusive acceptable-range boundaries for under and overclassificatio
       status: "classified", level: "COMPLEX",
       acceptableLevels: ["COMPLEX", "ADVANCED"], rationale: "Fixture range.",
     }),
-    record("rr7-012", "Please compare two ways to organize this module.", {
+    // Story 0020 D8: explicit criteria keep this an over-classification after the L2 correction.
+    record("rr7-012", "Please compare two ways to organize this module, considering cost and compatibility.", {
       status: "classified", level: "SIMPLE",
       acceptableLevels: ["SIMPLE", "STANDARD"], rationale: "Fixture range.",
     }),

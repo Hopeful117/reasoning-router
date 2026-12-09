@@ -82,7 +82,15 @@ type Evidence = {
   limiters: Set<ConfidenceLimiter>
   /** Story 0019 D2: deliberation features; they feed reasoning demand only, never the level. */
   features: Set<DeliberationFeature>
+  /** Story 0020 L1/L3: a bounded mechanical code or text edit with no other operation or constraint. */
+  mechanicalOnly: boolean
 }
+
+/** Story 0020 D1/D3: closed French–English mechanical edit operations and their routine companions. */
+const MECHANICAL_OP = /\b(?:renam\w*|renomm\w*|fix (?:the |a |all )?typos?|corrige\w* (?:la |les )?fautes? de frappe|reformat\w*|sort (?:the )?imports|trier les imports|move (?:the )?files?|deplac\w* (?:le |les )?fichiers?|bump (?:the )?version)\b/gu
+const MECHANICAL_COMPANION = /\b(?:update|mettre a jour|met a jour|mets a jour)\s+(?:(?:its|their|the|all|every|ses|leurs|les|toutes les)\s+)?(?:references?|usages?|callsites?|call sites|imports?|appels?)\b|\b(?:run|execute|executer|lance|lancer|relance\w*)\s+(?:(?:the|its|les|ses)\s+)?(?:\w+\s+)?tests?\b/gu
+/** A code identifier in the original text: backticked, camelCase, or snake_case. */
+const CODE_IDENTIFIER = /`[^`\n]+`|\b[a-z]+[A-Z][A-Za-z0-9]*\b|\b[a-z0-9]+_[a-z0-9_]+\b/u
 
 /** Story 0019 D2: closed French–English deliberation features (fixed at Gate 1; Gate 2 may only remove forms). */
 export type DeliberationFeature = "mechanical" | "unresolved_decision" | "rigor"
@@ -199,7 +207,7 @@ function hasInteractingConstraints(text: string): boolean {
   const constraints = [
     /\b(?:backward compatibility|compatibility)\b/u,
     /\b(?:public response|existing behavior|existing behaviour)\b/u,
-    /\b(?:rollback|roll back|recovery plan)\b/u,
+    /\b(?:rollback|roll back|recovery plan|retour arriere|plan de reprise)\b/u,
     /\b(?:no downtime|without downtime|availability|service continuity|sans interruption|disponibilite|continuite du service)\b/u,
     /\b(?:authorization|tenant isolation|data integrity|consistency)\b/u,
     /\b(?:performance|latency|resource limit|cost)\b/u,
@@ -306,7 +314,7 @@ const GENERIC_TRANSFORM_RE = new RegExp(String.raw`\b${GENERIC_TRANSFORM}\b`, "u
 const CODE_OBJECT = /\b(?:middleware|services?|microservices?|modules?|endpoints?|functions?|class(?:es)?|components?|apis?|handlers?|controllers?|monolith|codebase|code|schemas?|databases?|database tables?|columns?|pipelines?|methods?|variables?|helpers?|interfaces?|logic|libraries|library|packages?|authentication|auth|fonctions?|methodes?|classes?|composants?|logique|base de donnees|colonnes?)\b/u
 const TEXT_OBJECT = /\b(?:paragraphs?|sentences?|text|wording|titles?|phrases?|emails?|messages?|paragraphes?|textes?|courriels?|lettres?|notes?|guides?|manuals?|manuels?|wikis?)\b/u
 
-const IMPLEMENT_CORE = String.raw`(?:implement|add|create|build|write|prepare|ajoute|ajouter|implemente|cree|ecris|produire|produis|creer|preparer|lancer|executer|relancer|pousser|ouvrir|effectuer|refactor\w*|refactoris\w*|restructur\w*|${DESTRUCTIVE_VERBS})`
+const IMPLEMENT_CORE = String.raw`(?:implement|add|create|build|write|prepare|migrate|migrates|migrated|migrating|ajoute|ajouter|implemente|cree|ecris|produire|produis|creer|preparer|migrer|migre|migrez|lancer|executer|relancer|pousser|ouvrir|effectuer|refactor\w*|refactoris\w*|restructur\w*|${DESTRUCTIVE_VERBS})`
 const IMPLEMENT_CORE_RE = new RegExp(String.raw`\b${IMPLEMENT_CORE}\b`, "u")
 const IMPLEMENT_EDIT = String.raw`(?:change|update|modify|modifier|mettre a jour)`
 const IMPLEMENT_EDIT_RE = new RegExp(String.raw`\b${IMPLEMENT_EDIT}\b`, "u")
@@ -332,7 +340,7 @@ const rules: Array<[Intent, RegExp, SignalCode]> = [
   ["continue", /\b(continue|do the same|same fix|next step|carry on|poursuis|fais pareil|meme chose|etape suivante|corrige egalement|je valide.*contin\w*|ok.*continue|approved.*continue|you have my approval.*continue)\b/u, "INTENT_CONTINUE"],
   ["transform", new RegExp(String.raw`\b(?:${TEXT_TRANSFORM}|${GENERIC_TRANSFORM})\b`, "u"), "INTENT_TRANSFORM"],
   ["audit", new RegExp(String.raw`${REQUEST_FRAME}${AUDIT_VERB}\b|${AUDIT_NOUN_FRAME}|${AUDIT_PASSIVE_FRAME}`, "u"), "INTENT_AUDIT"],
-  ["verify", /\b(prove|formally verify|verify|validate|establish .*invariant|prouve|verifie|verifier|verifiez|verifions|demontrer|demontre|demontrez|confirm|confirms|confirmed|confirmer|confirme|confirmez|vérifier|vérifie)\b/u, "INTENT_VERIFY"],
+  ["verify", /\b(prove|formally verify|verify|validate|establish .*invariant|(?:provide|give|write|produce|construct|fournis|fournir|donne|donner|redige|rediger|ecris)\s+(?:(?:a|an|the|une|la)\s+)?(?:(?:formal|rigorous|formelle|rigoureuse)\s+)?(?:proof|preuve)(?!\s+(?:of|de)\s+concept)|prouve|verifie|verifier|verifiez|verifions|demontrer|demontre|demontrez|confirm|confirms|confirmed|confirmer|confirme|confirmez|vérifier|vérifie)\b/u, "INTENT_VERIFY"],
   ["design", new RegExp(String.raw`${REQUEST_FRAME}(?:design|architect|concois|concevoir)\b|\bredesign\b|\bpropose\b.{0,60}\barchitecture\b`, "u"), "INTENT_DESIGN"],
   ["compare", /\b(compare|comparer|versus|trade-?offs?|compromis)\b/u, "INTENT_COMPARE"],
   ["implement", new RegExp(String.raw`\b(?:${IMPLEMENT_CORE}|${IMPLEMENT_EDIT})\b|\b${REPAIR}`, "u"), "INTENT_IMPLEMENT"],
@@ -474,6 +482,17 @@ function evidence(text: string, role: ContextMessage["role"] | "current"): Evide
     intent = "transform"
     limiters.add("document_edit")
   }
+  const residual = operationLookup.replace(MECHANICAL_OP, " ").replace(MECHANICAL_COMPANION, " ")
+  const mechanicalOnly = (intent === "implement" || intent === "transform")
+    && new RegExp(MECHANICAL_OP.source, "u").test(operationLookup)
+    && !IMPLEMENT_CORE_RE.test(residual) && !IMPLEMENT_EDIT_RE.test(residual) && !REPAIR_RE.test(residual)
+    && !signals.has("CONSTRAINT_INTERACTION")
+    && found.every(([i]) => i === "implement" || i === "transform")
+  // Story 0020 L1: a mechanical edit of code is implementation in both languages, whatever its breadth.
+  if (intent === "transform" && mechanicalOnly && (codeObject || CODE_IDENTIFIER.test(text))) {
+    intent = "implement"
+    limiters.add("restructuring")
+  }
   if (intent === "transform" && GENERIC_TRANSFORM_RE.test(operationLookup)
     && (codeObject || ((substantiveScope || RISK_TERMS.test(operationLookup)) && !textObject))) {
     intent = "implement"
@@ -489,13 +508,15 @@ function evidence(text: string, role: ContextMessage["role"] | "current"): Evide
   for (const [, , code] of found) add(signals, code)
   if (intentSignal[intent]) add(signals, intentSignal[intent]!)
   if (approvalToContinue) add(signals, "INTENT_ACKNOWLEDGEMENT")
-  if (intent === "compare" || /\b(cost|trade-?off|compromis|compare .*for)\b/u.test(intentLookup)) add(signals, "TRADEOFF_REQUIRED")
+  // Story 0020 L2: a comparison weighs trade-offs only when criteria or trade-off wording are explicit.
+  if (/\b(cost|trade-?off|compromis|compare .*for|compar\w* .*pour|considering|en tenant compte|pros and cons|avantages et inconvenients|which (?:is|one is) (?:better|best)|lequel est (?:le )?meilleur|when to use|quand utiliser)\b/u.test(intentLookup)) add(signals, "TRADEOFF_REQUIRED")
   if (!signals.has("SCOPE_MULTISTEP") && !signals.has("SCOPE_MULTICOMPONENT")) add(signals, "SCOPE_SINGLE")
 
-  add(signals, ...engagedRiskSignals(intent, intentLookup))
+  // Story 0020 L3: in a mechanical-only edit, risk terms name the edited object; destructive verbs are never mechanical.
+  if (!mechanicalOnly) add(signals, ...engagedRiskSignals(intent, intentLookup))
   const artifact = [...signals].some((s) => s.startsWith("ARTIFACT_"))
   const features = new Set(DELIBERATION_FEATURES.filter(([, re]) => re.test(operationLookup)).map(([feature]) => feature))
-  return { intent, signals, text: intentLookup, artifact, ambiguousOperation, limiters, features }
+  return { intent, signals, text: intentLookup, artifact, ambiguousOperation, limiters, features, mechanicalOnly }
 }
 
 function engagedRiskSignals(intent: Intent, text: string): SignalCode[] {
@@ -595,6 +616,8 @@ function levelFor(e: Evidence): { level?: ReasoningLevel; reason?: UncertaintyRe
     && !s.has("SCOPE_MULTICOMPONENT") && !s.has("CONSTRAINT_INTERACTION")) {
     return { level: "STANDARD", confidence: "HIGH" }
   }
+  // Story 0020 L1/D1: bounded coding work, whatever its breadth.
+  if (e.intent === "implement" && e.mechanicalOnly) return { level: "STANDARD", confidence: "HIGH" }
   if (e.intent === "explain" || e.intent === "implement") {
     let level: ReasoningLevel = "STANDARD"
     if (s.has("SCOPE_MULTISTEP") || s.has("SCOPE_MULTICOMPONENT") || s.has("CONSTRAINT_INTERACTION")) level = "COMPLEX"
@@ -849,6 +872,13 @@ function classifyWithTrace(input: ClassificationInput, trace: Trace): Classifica
     status: hasReference || artifactContextResolved || priorStepContextResolved || floorResolved ? "resolved" : "none",
     messagesConsulted: consulted.length,
     incomplete,
+  }
+  // Story 0020 L5/D5: an approval or continuation projects at least the level of the request it continues.
+  if (resolved && trace.referentText !== undefined && decision.level) {
+    const referent = classifyWithTrace({ requestText: trace.referentText }, {})
+    if (referent.status === "classified" && REASONING_LEVELS.indexOf(referent.level) > REASONING_LEVELS.indexOf(decision.level)) {
+      decision = { level: referent.level, confidence: referent.confidence }
+    }
   }
   if (decision.reason) return uncertain([decision.reason], signals, context)
   return {

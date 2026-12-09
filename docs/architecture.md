@@ -71,6 +71,12 @@ Released as the project's first package, Claude Desktop plugin 0.2.0 (2026-12-08
 - **Context:** request, conversation, turn, and attachment layers, plus reserved active-task and execution layers. Each states whether it is `provided`, `partial`, or `unavailable`. Adapters supply only what supported native contracts provide reliably. Context is bounded, processed in memory for one assessment, and never persisted, logged, displayed, or transmitted. With partial context the engine lowers confidence or abstains.
 - **Baseline:** deterministic and local, with no paid inference, GPU, backend, database, or dependency. Semantic enhancement is deferred and LLM inference is excluded from the baseline. Language handling is generic and conservative.
 - **Language gate (Story 0018):** `src/core/language-gate.ts` checks that a request's prose (code, paths, and identifiers removed) has a supported-language frame, defined from French and English only: script, alphabet, and closed-class frame words. Without one, the request abstains with `UNSUPPORTED_LANGUAGE` before interpretation, and a prior user message without one is never an inheritance referent. No word of any other language is listed.
+- **Level projection corrections (Story 0020):** bounded shared-core corrections to the six-level projection, on both platforms.
+  - A mechanical-only code edit is implement / STANDARD at any breadth and engages no incidental risk. Examples: a rename, a typo fix, reformatting, sorting imports, a version bump, with reference updates or test runs as companions. Any other verb, destructive verb, operation, or interacting constraint excludes this path.
+  - A comparison is COMPLEX only with explicit trade-off or criteria wording, constraints, or multiple components.
+  - Migrate verbs are implementation operations. Providing a (formal) proof is verification; a proof of concept is not.
+  - `retour arrière` and `plan de reprise` are rollback constraints.
+  - A resolved approval or continuation projects at least the level its referent has as a standalone request.
 - **Implemented contract (Story 0016):**
   - `src/core/task-assessment.ts` exports `assessTask()`. It shares one analysis with `classify()`, so its level, confidence, and uncertainty equal `classify()` by construction, and a test over all test and corpus inputs checks it.
   - Turn and attachment layers are reported but not yet interpreted. Reasoning demand is an uncalibrated hypothesis that no policy consumes.
