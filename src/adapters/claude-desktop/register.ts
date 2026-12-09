@@ -14,6 +14,7 @@ import {
 } from "./mode-commands.ts"
 import type { ModApi, On } from "./mod-types.ts"
 import { routingConfigFromOptions } from "./routing-config.ts"
+import { conversationFromSession, SESSION_MESSAGES_READ, TranscriptHistory } from "./session-context.ts"
 import { TurnCorrelator, type TurnSummary } from "./turn-correlation.ts"
 
 // The mod environment's global JSX factory.
@@ -63,8 +64,10 @@ async function setMode($: ModApi, mode: ReasoningMode): Promise<void> {
 export const register = (on: On, options?: unknown) => {
   const config = routingConfigFromOptions(options)
   const correlator = new TurnCorrelator(config)
+  const history = new TranscriptHistory()
 
   on("session.start", async ($, e, next) => {
+    history.sessionStarted()
     try {
       await $.command.register({
         name: COMMAND_NAME,
@@ -142,14 +145,29 @@ export const register = (on: On, options?: unknown) => {
     return result
   })
 
+  // Story 0017 V3: a main-conversation compaction makes later windows partial. Observation only.
+  on("session.compact", async ($, e, next) => {
+    if (e.agentId === undefined) history.compactionObserved()
+    return next(e)
+  })
+
   on("turn.start", async ($, e, next) => {
     if (e.agentId !== undefined) return next(e)
+    const turnsBefore = history.turnStarted()
+    const text = e.text
     const summary = await correlator.startTurn({
       turnId: e.turnId,
       agentId: e.agentId,
-      text: e.text,
+      text,
       mode: await readMode($),
       now: await readNow($),
+      // Story 0017 Section 4.4: one bounded read, only for an eligible correlated turn in AUTO or ADVISOR.
+      // `$` nouns are only ever called at the call site; a missing API throws and the correlator fails open.
+      readConversation: async () => {
+        if (typeof text !== "string") return { conversation: { availability: "unavailable" } }
+        const rows = await $.session!.messages({ last: SESSION_MESSAGES_READ })
+        return conversationFromSession(rows, text, history.state(rows, turnsBefore))
+      },
     })
     if (summary !== undefined) await $.state.set(LATEST, summary)
     return next(e)

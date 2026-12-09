@@ -1,4 +1,5 @@
-import { classify } from "../../core/classification.ts"
+import { assessWithProjection } from "../../core/task-assessment.ts"
+import type { ConversationLayers } from "./session-context.ts"
 import { isAnthropicEffort, type AnthropicTargetEffort } from "../../core/anthropic-effort-policy.ts"
 import {
   DEFAULT_MODEL_SWITCH_CONTEXT_LIMIT,
@@ -79,6 +80,8 @@ export type TurnSummary = {
   stepsWithUsage?: number
   cacheReadTokens?: number
   cacheCreationTokens?: number
+  /** Story 0017 D8: availability of the conversation layer used; never its content. */
+  conversation?: "provided" | "partial" | "unavailable"
   /** How the admission was matched: while `prompt.submit` was pending, or after it queued. */
   correlation?: "in-flight" | "queued"
   session?: SessionCounters
@@ -210,7 +213,15 @@ export class TurnCorrelator {
   }
 
   /** Classifies once per eligible main-loop turn. Returns undefined when not tracked. */
-  async startTurn(input: { turnId: unknown; agentId: unknown; text: unknown; mode: ReasoningMode; now: number }): Promise<TurnSummary | undefined> {
+  async startTurn(input: {
+    turnId: unknown
+    agentId: unknown
+    text: unknown
+    mode: ReasoningMode
+    now: number
+    /** Story 0017: read only for an eligible, correlated, text-only turn, right before assessment. */
+    readConversation?: () => Promise<ConversationLayers>
+  }): Promise<TurnSummary | undefined> {
     if (input.agentId !== undefined || typeof input.turnId !== "string") return undefined
     // Only one main-loop turn runs at a time: an older incomplete record is abandoned.
     this.records.clear()
@@ -262,7 +273,18 @@ export class TurnCorrelator {
       record.abstention = "EXPLICIT_EFFORT_REQUEST"
       return summarize(record)
     }
-    const recommendation = recommendAnthropicProfile(classify({ requestText: input.text }))
+    let layers: ConversationLayers = { conversation: { availability: "unavailable" } }
+    if (input.readConversation !== undefined) {
+      try {
+        layers = await input.readConversation()
+      } catch {
+        // Fail open: a failed read leaves the request layer alone.
+        layers = { conversation: { availability: "unavailable" } }
+      }
+    }
+    record.conversation = layers.conversation?.availability ?? "unavailable"
+    const { classification } = assessWithProjection({ request: { text: input.text }, ...layers })
+    const recommendation = recommendAnthropicProfile(classification)
     if (recommendation.kind === "abstain") {
       record.abstention = recommendation.reason
       return summarize(record)

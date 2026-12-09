@@ -84,11 +84,12 @@ const stepEvent = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 })
 
-test("registers exactly the Story 0013 hooks and the local command", async () => {
+test("registers exactly the Story 0013 hooks, the Story 0017 compaction observer, and the local command", async () => {
   const h = harness()
   assert.deepEqual([...h.hooks.keys()].sort(), [
     "command.run",
     "prompt.submit",
+    "session.compact",
     "session.end",
     "session.start",
     "turn.complete",

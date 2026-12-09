@@ -74,7 +74,13 @@ Released as the project's first package, Claude Desktop plugin 0.2.0 (2026-12-08
   - `src/core/task-assessment.ts` exports `assessTask()`. It shares one analysis with `classify()`, so its level, confidence, and uncertainty equal `classify()` by construction, and a test over all test and corpus inputs checks it.
   - Turn and attachment layers are reported but not yet interpreted. Reasoning demand is an uncalibrated hypothesis that no policy consumes.
   - `tests/architecture-boundaries.test.ts` enforces the import boundary. `decision-projection.ts` now lives in the OpenCode adapter.
-  - Adapters still call `classify()`.
+  - Adapters call `assessWithProjection()` (Story 0017), which returns the assessment and the `ClassificationResult` projection that provider policies consume.
+- **Context-aware assessment (Story 0017):**
+  - Approvals and anaphoric references resolve to the nearest prior user task in a complete window, and abstain without it. An explicit operation plus a reference takes that task's risk and scope as floors, never lower.
+  - Tool content is flagged, never read. Older history outside the 4-message window is not incompleteness.
+  - OpenCode supplies the messages before the correlated current message.
+  - Claude Desktop reads `$.session.messages({ last: 6 })` once per eligible AUTO or ADVISOR turn. A conversation is partial after an observed compaction or a resume. MANUAL never reads.
+  - Only the availability label appears in diagnostics.
 - **Evaluation:** shared and layered. Task understanding, provider model selection, provider effort selection, and platform execution correctness are measured separately. Historical corpora are regression guardrails only.
 
 ## Cross-platform evolution

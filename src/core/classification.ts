@@ -256,6 +256,20 @@ const DISCOURSE_PREFIX = new RegExp(
 )
 const REQUEST_MARKER = /\b(?:please|can you|could you|would you|peux-tu|pouvez-vous|pourrais-tu|pourriez-vous|merci de|stp|s'il te plait|s'il vous plait)\b/u
 
+/**
+ * Story 0017 D2: whole-request approvals of a proposed next step. They form a continuation of the
+ * prior task: never an acknowledgement, and never resolvable without conversation context.
+ */
+const APPROVAL_ONLY = /^(?:(?:yes|yeah|yep|sure|oui|ouais)[\s,.!;:]*)?(?:(?:please|s'il te plait|s'il vous plait|stp)[\s,.!;:]*)?(?:go ahead|go for it|go on|proceed|do it|let's do it|lets do it|let's go|make it so|yes|yeah|yep|sure|oui|ouais|vas-y|vas y|allez-y|allez y|fais-le|fais le|faites-le|faites le|lance|lance-toi|lancez|procede|procedez|on y va|c'est parti|go)(?:[\s,.!;:]+(?:please|now|then|maintenant|stp|s'il te plait|s'il vous plait))?[\s,.!;:]*$/u
+/** Story 0017: anaphoric references to steps or items of the prior task. */
+const ANAPHOR = /\b(?:the (?:first|second|third|next|last|final|remaining|other|following|previous) (?:steps?|ones?|items?|parts?|points?|tasks?|phases?)|the rest|la suite|le reste|(?:la |l')(?:premiere|deuxieme|seconde|troisieme|prochaine|derniere) (?:etapes?|partie|tache|phase)|les (?:etapes|taches) (?:suivantes|restantes))\b/u
+/** Story 0017 D3: a request-final pronoun object, or a French imperative clitic, pointing at the prior task. */
+const TRAILING_REFERENCE = /(?:\b(?:it|that|them|those|this)(?:\s+(?:too|as well|again|now|also))?\s*[.!?]*$|-(?:le|la|les)\b)/u
+/** Signals a resolved prior user task contributes to a follow-up (inheritance) or a reference (floors). */
+const INHERITABLE_SIGNAL = (s: SignalCode) => s.startsWith("RISK_") || s === "SCOPE_MULTISTEP"
+  || s === "SCOPE_MULTICOMPONENT" || s === "CONSTRAINT_INTERACTION" || s === "DEPENDENCY_CHAIN"
+  || s === "TRADEOFF_REQUIRED"
+
 function stripDiscourse(text: string): string {
   let current = text
   for (let i = 0; i < 5; i++) {
@@ -380,6 +394,7 @@ function evidence(text: string, role: ContextMessage["role"] | "current"): Evide
   if (REPAIR_RE.test(operationLookup) && !debugFound) limiters.add("repair_demotion")
   let intent: Intent = found[0]?.[0] ?? "unknown"
   const approvalToContinue = /\b(je valide.*contin\w*|ok.*continue|approved.*continue|you have my approval.*continue)\b/u.test(lookup)
+    || (found.length === 0 && APPROVAL_ONLY.test(body))
   if (approvalToContinue) intent = "continue"
   let ambiguousOperation = false
   if (found.length > 1) {
@@ -660,14 +675,19 @@ function classifyWithTrace(input: ClassificationInput, trace: { evidence?: Evide
       || typeof contextInput.incomplete !== "boolean") {
       return uncertain(["INVALID_INPUT"], signals, { status: "none", messagesConsulted: 0, incomplete: true })
     }
-    incomplete = contextInput.incomplete || contextInput.messages.length > MAX_CONTEXT_MESSAGES
-    if (incomplete) add(signals, "CONTEXT_WINDOW_INCOMPLETE")
+    // Story 0017 D4: history older than the window is not incompleteness; a declared-partial window is.
+    incomplete = contextInput.incomplete
     const tail = contextInput.messages.slice(-MAX_CONTEXT_MESSAGES)
     let total = 0
     for (const message of tail) {
       if (!message || typeof message !== "object" || !["user", "assistant", "tool"].includes(message.role)
         || typeof message.text !== "string") {
         incomplete = true
+        continue
+      }
+      // Story 0017 D5: tool activity is flagged, never read.
+      if (message.role === "tool") {
+        consulted.push({ role: "tool", text: "" })
         continue
       }
       if (message.text.length > MAX_MESSAGE_UNITS || bytes(message.text) > MAX_MESSAGE_BYTES) {
@@ -681,6 +701,10 @@ function classifyWithTrace(input: ClassificationInput, trace: { evidence?: Evide
       }
       total += size
       consulted.push(message)
+    }
+    // The referent (nearest prior user message) lies outside a window that dropped older history.
+    if (contextInput.messages.length > MAX_CONTEXT_MESSAGES && !consulted.some((m) => m.role === "user")) {
+      incomplete = true
     }
   }
   if (incomplete) add(signals, "CONTEXT_WINDOW_INCOMPLETE")
@@ -718,7 +742,9 @@ function classifyWithTrace(input: ClassificationInput, trace: { evidence?: Evide
     })
   }
   const hasReference = current.intent === "continue"
-    || (current.intent === "unknown" && /\b(it|that|those|same|previous|above|cela|ca|ceci|precedent|precedente)\b/u.test(current.text))
+    || (current.intent === "unknown"
+      && (/\b(it|that|those|same|previous|above|cela|ca|ceci|precedent|precedente)\b/u.test(current.text)
+        || ANAPHOR.test(current.text)))
   let resolved = false
   if (hasReference) {
     add(signals, "CONTEXT_REFERENCE")
@@ -740,8 +766,7 @@ function classifyWithTrace(input: ClassificationInput, trace: { evidence?: Evide
         current.signals.add(inherited)
       }
       for (const s of priorEvidence.signals) {
-        if (s.startsWith("RISK_") || s === "SCOPE_MULTISTEP" || s === "SCOPE_MULTICOMPONENT"
-          || s === "CONSTRAINT_INTERACTION" || s === "DEPENDENCY_CHAIN" || s === "TRADEOFF_REQUIRED") {
+        if (INHERITABLE_SIGNAL(s)) {
           signals.add(s)
           current.signals.add(s)
         }
@@ -768,9 +793,31 @@ function classifyWithTrace(input: ClassificationInput, trace: { evidence?: Evide
       messagesConsulted: consulted.length, incomplete,
     })
   }
-  const decision = levelFor(current)
+  let decision = levelFor(current)
+  // Story 0017 D3: an explicit operation that points at the prior task keeps its own operation and
+  // takes the resolved referent's risk and scope as floors. It never lowers the request-only result,
+  // and an unresolvable referent changes nothing.
+  let floorResolved = false
+  if (!hasReference && !decision.reason && !["ack", "greeting", "continue", "unknown"].includes(current.intent)
+    && !incomplete && (TRAILING_REFERENCE.test(current.text) || ANAPHOR.test(current.text))) {
+    const priorUser = [...consulted].reverse().find((m) => m.role === "user")
+    const priorEvidence = priorUser ? evidence(priorUser.text, "user") : undefined
+    const floors = priorEvidence && priorEvidence.intent !== "unknown"
+      ? [...priorEvidence.signals].filter((s) => INHERITABLE_SIGNAL(s) && !current.signals.has(s))
+      : []
+    if (floors.length > 0) {
+      const floored: Evidence = { ...current, signals: new Set([...current.signals, ...floors]) }
+      const raised = levelFor(floored)
+      if (raised.level && REASONING_LEVELS.indexOf(raised.level) >= REASONING_LEVELS.indexOf(decision.level!)) {
+        decision = raised
+        floors.forEach((s) => { signals.add(s); current.signals.add(s) })
+        add(signals, "CONTEXT_REFERENCE", "CONTEXT_RESOLVED")
+        floorResolved = true
+      }
+    }
+  }
   const context: ContextDependency = {
-    status: hasReference || artifactContextResolved || priorStepContextResolved ? "resolved" : "none",
+    status: hasReference || artifactContextResolved || priorStepContextResolved || floorResolved ? "resolved" : "none",
     messagesConsulted: consulted.length,
     incomplete,
   }

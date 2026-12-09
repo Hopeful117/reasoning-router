@@ -1,5 +1,6 @@
 import { Plugin } from "@opencode/plugin"
-import { classify, type ClassificationInput, type ClassificationResult } from "../../core/classification.ts"
+import type { ClassificationInput, ClassificationResult, ContextMessage } from "../../core/classification.ts"
+import { assessWithProjection, type TaskAssessmentInput } from "../../core/task-assessment.ts"
 import {
   CAPABILITY_ROUTE,
   decideRouting,
@@ -26,7 +27,56 @@ export type EligibilityReason =
 export type RouteResult = {
   eligibility: EligibilityReason
   classification?: ClassificationResult
+  /** Story 0017 D8: availability label of the conversation layer used; never its content. */
+  conversation?: "provided" | "partial" | "unavailable"
   decision: RoutingDecision
+}
+
+/** Story 0017 layers an adapter supplies alongside the current request. */
+export type ConversationLayers = Pick<TaskAssessmentInput, "conversation" | "turn">
+
+const MAX_PRIOR_MESSAGES = 4
+const COMPACTION_METADATA = /compact|summar/iu
+
+/** Maps one transcript message; `undefined` means its shape cannot be characterized. */
+function mapPriorMessage(message: unknown): ContextMessage[] | undefined {
+  if (!isRecord(message) || !Array.isArray(message.content)) return undefined
+  if (isRecord(message.metadata) && Object.keys(message.metadata).some((key) => COMPACTION_METADATA.test(key))) {
+    return undefined
+  }
+  if (message.role === "tool") return [{ role: "tool", text: "" }]
+  if (message.role !== "user" && message.role !== "assistant") return undefined
+  const texts: string[] = []
+  let tool = false
+  for (const part of message.content as unknown[]) {
+    if (!isRecord(part)) return undefined
+    if (part.type === "text" && typeof part.text === "string") texts.push(part.text)
+    else if (part.type === "tool-call" || part.type === "tool-result") tool = true
+    // Assistant reasoning is never read.
+    else if (part.type === "reasoning" && message.role === "assistant") continue
+    else return undefined
+  }
+  const mapped: ContextMessage[] = []
+  if (texts.length > 0) mapped.push({ role: message.role, text: texts.join("") })
+  if (tool) mapped.push({ role: "tool", text: "" })
+  return mapped
+}
+
+/**
+ * Story 0017 Section 4.3: the bounded conversation before the correlated current message. Tool
+ * activity is flagged, never read. A history the adapter cannot characterize is `unavailable`.
+ */
+export function priorConversation(messages: readonly unknown[], currentIndex: number): ConversationLayers {
+  const prior = messages.slice(0, Math.max(0, currentIndex))
+  const turn = { kind: prior.length === 0 ? "initial" as const : "continuation" as const }
+  const mapped: ContextMessage[] = []
+  for (const message of prior) {
+    const entries = mapPriorMessage(message)
+    if (entries === undefined) return { conversation: { availability: "unavailable" }, turn }
+    mapped.push(...entries)
+  }
+  // One entry beyond the window tells the analysis that older history exists (Story 0017 D4).
+  return { conversation: { availability: "provided", value: mapped.slice(-(MAX_PRIOR_MESSAGES + 1)) }, turn }
 }
 
 const MAX_CURRENT_REQUEST_BYTES = 16 * 1024
@@ -108,6 +158,7 @@ function extractInitialUserRequest(messages: unknown): {
 export function routeRequest(
   request: unknown,
   hostVersion: unknown,
+  layers: ConversationLayers = {},
 ): RouteResult {
   try {
     if (!isRecord(request) || !isRecord(request.model) || !isRecord(request.options)) {
@@ -147,7 +198,8 @@ export function routeRequest(
         decision: { kind: "preserve", reason: "PRESERVE_CAPABILITY_UNAVAILABLE" },
       }
     }
-    const classification = classify(extracted.input)
+    const { classification } = assessWithProjection({ request: { text: extracted.input.requestText }, ...layers })
+    const conversation = layers.conversation?.availability ?? "unavailable"
     const decision = decideRouting({
       eligible: true,
       validInput: true,
@@ -158,7 +210,7 @@ export function routeRequest(
       capabilitiesAvailable: hostVersion === CAPABILITY_ROUTE.hostVersion,
     })
     if (decision.kind === "override") request.options.reasoningEffort = decision.effort
-    return { eligibility: extracted.eligibility, classification, decision }
+    return { eligibility: extracted.eligibility, classification, conversation, decision }
   } catch {
     return {
       eligibility: "INELIGIBLE_INVALID_REQUEST",
@@ -241,6 +293,7 @@ export default Plugin.define({
           }))
           const resolution = modeControl.modes.identities.resolve(request.sessionID, transcript)
           let message: unknown
+          let layers: ConversationLayers = {}
 
           if (resolution.kind === "matched") {
             const matches = request.messages.filter((candidate: unknown) =>
@@ -251,12 +304,16 @@ export default Plugin.define({
               return
             }
             message = matches[0]
+            layers = priorConversation(
+              request.messages,
+              request.messages.findIndex((candidate: unknown) => isRecord(candidate) && candidate.id === resolution.messageID),
+            )
           } else {
             return
           }
 
           if (currentText(message) === undefined) return
-          const result = routeRequest(requestWithCurrentMessage(request, message), ctx.app.version)
+          const result = routeRequest(requestWithCurrentMessage(request, message), ctx.app.version, layers)
           const optionEffect = result.decision.kind === "override" &&
               request.options.reasoningEffort === result.decision.effort
             ? "applied"

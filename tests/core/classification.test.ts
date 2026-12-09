@@ -395,12 +395,22 @@ test("requires usable evidence for artifact-dependent reviews but not conceptual
   const inContext = level({
     requestText: "Audit the proposed Git change for authorization.",
     context: {
-      messages: [{ role: "tool", text: "diff --git a/auth.ts b/auth.ts\n- allowTenant(id)\n+ authorizeTenant(user, id)" }],
+      messages: [{ role: "user", text: "diff --git a/auth.ts b/auth.ts\n- allowTenant(id)\n+ authorizeTenant(user, id)" }],
       incomplete: false,
     },
   })
   assert.equal(inContext.level, "ADVANCED")
   assert.equal(inContext.context.status, "resolved")
+
+  // Story 0017 D5: tool content is flagged, never read, so a tool-only artifact does not resolve.
+  const toolOnlyArtifact = uncertain({
+    requestText: "Audit the proposed Git change for authorization.",
+    context: {
+      messages: [{ role: "tool", text: "diff --git a/auth.ts b/auth.ts\n- allowTenant(id)\n+ authorizeTenant(user, id)" }],
+      incomplete: false,
+    },
+  })
+  assert.ok(toolOnlyArtifact.uncertaintyReasons.includes("CONTEXT_REQUIRED"))
 
   const truncatedArtifact = uncertain({
     requestText: "Audit the proposed Git change for authorization.",
@@ -416,17 +426,17 @@ test("requires usable evidence for artifact-dependent reviews but not conceptual
   })
   assert.ok(missingStory.uncertaintyReasons.includes("CONTEXT_REQUIRED"))
 
+  const storyText = "Scope: add tenant authorization checks. Acceptance criteria: requests from another tenant are rejected and covered by a regression test."
   const reviewedStory = level({
     requestText: "Review this proposed Story and identify missing approval gates.",
-    context: {
-      messages: [{
-        role: "tool",
-        text: "Scope: add tenant authorization checks. Acceptance criteria: requests from another tenant are rejected and covered by a regression test.",
-      }],
-      incomplete: false,
-    },
+    context: { messages: [{ role: "user", text: storyText }], incomplete: false },
   })
   assert.equal(reviewedStory.context.status, "resolved")
+  // Story 0017 D5: the same Story text in tool output is not read.
+  assert.ok(uncertain({
+    requestText: "Review this proposed Story and identify missing approval gates.",
+    context: { messages: [{ role: "tool", text: storyText }], incomplete: false },
+  }).uncertaintyReasons.includes("CONTEXT_REQUIRED"))
 
   const missingApprovedStep = uncertain({
     requestText: "J'approuve la prochaine étape limitée pour payment retries; résume ce qui changerait avant toute modification.",

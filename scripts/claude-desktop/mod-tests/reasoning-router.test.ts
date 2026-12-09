@@ -202,3 +202,52 @@ test('commands are display-only answers', async ($, on) => {
   const usage = await command($, 'AUTO')
   expect(usage.text).toContain('Usage')
 })
+
+// Story 0017: the engine's transcript stands beneath `$.session.messages()`.
+test('AUTO: an approval follow-up is assessed from the prior task in the transcript', async ($, on) => {
+  const e = engine(on)
+  const transcript: Array<{ role: string; text: string; toolUses: unknown[] }> = []
+  const reads: unknown[] = []
+  on('session.messages', (_: unknown, args: unknown) => {
+    reads.push(args)
+    return { value: transcript.slice(-6) }
+  })
+  await start($)
+  await command($, 'auto')
+  transcript.push({ role: 'user', text: COMPLEX, toolUses: [] })
+  await $.prompt.submit({ text: COMPLEX, wait: false, origin: { kind: 'sdk' } })
+  await $.turn.start({ text: COMPLEX, turnId: 't1' })
+  await step($, 't1')
+  transcript.push({ role: 'assistant', text: 'Shall I start?', toolUses: [] }, { role: 'user', text: 'go ahead', toolUses: [] })
+  await $.prompt.submit({ text: 'go ahead', wait: false, origin: { kind: 'sdk' } })
+  await $.turn.start({ text: 'go ahead', turnId: 't2' })
+  await step($, 't2')
+  expect(e.sent).toEqual([{ model: TARGET, effort: 'high' }, { model: TARGET, effort: 'high' }])
+  expect(reads.length).toBe(2)
+  const status = await command($, 'status')
+  expect(status.text).toContain('conversation context: provided')
+})
+
+test('MANUAL never reads the transcript; a compaction makes the follow-up preserve', async ($, on) => {
+  const e = engine(on)
+  let reads = 0
+  on('session.messages', () => {
+    reads += 1
+    return { value: [{ role: 'user', text: COMPLEX, toolUses: [] }, { role: 'user', text: 'go ahead', toolUses: [] }] }
+  })
+  const summaryRow = { role: 'user', text: 'Summary of the earlier conversation.', toolUses: [] }
+  on('session.compact', () => ({ messages: [summaryRow] }))
+  await start($)
+  await $.prompt.submit({ text: COMPLEX, wait: false, origin: { kind: 'sdk' } })
+  await $.turn.start({ text: COMPLEX, turnId: 't1' })
+  await step($, 't1')
+  expect(reads).toBe(0)
+  await command($, 'auto')
+  await $.session.compact({ trigger: 'manual', messages: [{ role: 'user', text: COMPLEX, toolUses: [] }] })
+  await $.prompt.submit({ text: 'go ahead', wait: false, origin: { kind: 'sdk' } })
+  await $.turn.start({ text: 'go ahead', turnId: 't2' })
+  await step($, 't2')
+  expect(e.sent).toEqual([{ model: TARGET, effort: 'medium' }, { model: TARGET, effort: 'medium' }])
+  const status = await command($, 'status')
+  expect(status.text).toContain('conversation context: partial')
+})
