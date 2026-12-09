@@ -4,11 +4,18 @@ Notable changes to Reasoning Router will be documented here. The Claude Desktop 
 
 ## Unreleased
 
-- Claude Desktop plugin **0.3.1** in preparation. The owner authorized it on 2026-12-09; it is not yet tagged or installed. It bundles [Story 0018](docs/stories/0018-generic-language-handling.md) (PR #32): generic, conservative language handling in the shared classifier, on both platforms.
+- Nothing yet.
+
+## Claude Desktop plugin 0.3.1 — 2026-12-09
+
+Git tag `claude-desktop-v0.3.1` (on `50c7b19`) and [GitHub release](https://github.com/Hopeful117/reasoning-router/releases/tag/claude-desktop-v0.3.1). Built from a clean clone of `main` at `50c7b19` and qualified with `npm run qualify:claude` on that build on Claude Code 2.1.330 and 2.1.335. Installed locally and checked by the owner in Desktop.
+
+- Bundles [Story 0018](docs/stories/0018-generic-language-handling.md) (PR #32; version bump PR #34): generic, conservative language handling in the shared classifier, on both platforms.
   - Requests without a French or English frame now abstain (`UNSUPPORTED_LANGUAGE`) instead of being guessed through cognates or English loanwords. In AUTO and ADVISOR, those requests preserve the native model and effort.
   - The two Spanish keyword lists are removed. Follow-ups never inherit from a request without a supported-language frame.
   - French, English, mixed, and code requests are unchanged on the V1.2 and Story 0012 corpora. Short cognate-only requests can still be classified.
   - Plugin options, routing guards, and provider mappings are unchanged.
+- Only `hooks/register.js` and the `plugin.json` version differ from 0.3.0.
 
 ## Claude Desktop plugin 0.3.0 — 2026-12-09
 
