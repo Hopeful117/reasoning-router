@@ -1,5 +1,5 @@
 import { Command, ComposerPill, Plugin } from "@opencode/plugin/gui"
-import { classify } from "../../core/classification.ts"
+import { assessTask } from "../../core/task-assessment.ts"
 import { recommendAdvisorProfile } from "../../core/advisor-policy.ts"
 import { DecisionRouterRpc } from "./decision-rpc.cjs"
 import { SnapshotCoordinator } from "./decision-view.cjs"
@@ -17,12 +17,11 @@ const REASON_COPY = {
 }
 
 const ADVISOR_REASON_COPY = {
-  LOWEST_DECLARED_EFFORT: "Lowest documented effort for a clear, minimal request.",
-  ROUTINE_BASE_MODEL: "Keep routine work on the existing base model.",
-  BASELINE_EFFORT: "Use the existing model's baseline effort.",
-  FIRST_MODEL_ESCALATION: "First model escalation in the approved policy.",
-  HIGHER_CLASSIFIED_COMPLEXITY: "Higher effort for higher classified complexity.",
-  HIGH_EFFORT_CAPPED: "High effort selected; policy does not escalate beyond high.",
+  BASE_MODEL: "Keep this work on the base model, with effort matched to its reasoning demand.",
+  DELIBERATION_ESCALATION: "A stronger model for higher reasoning demand.",
+  CONSEQUENCE_ESCALATION: "A stronger model because the work carries consequence risk.",
+  TOP_TIER_EXPERT: "Top-tier model for expert-level work; effort capped at high.",
+  HIGH_EFFORT_CAPPED: "Very high reasoning demand; policy does not escalate effort beyond high.",
 }
 
 function isOwnedCommand(command) {
@@ -35,7 +34,7 @@ function unavailableView(view) {
 
 function advisorForDraft(text) {
   try {
-    return recommendAdvisorProfile(classify({ requestText: text }))
+    return recommendAdvisorProfile(assessTask({ request: { text } }))
   } catch {
     return { kind: "abstain", reason: "INVALID_CLASSIFICATION" }
   }

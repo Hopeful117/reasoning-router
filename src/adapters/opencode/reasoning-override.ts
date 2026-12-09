@@ -1,6 +1,6 @@
 import { Plugin } from "@opencode/plugin"
 import type { ClassificationInput, ClassificationResult, ContextMessage } from "../../core/classification.ts"
-import { assessWithProjection, type TaskAssessmentInput } from "../../core/task-assessment.ts"
+import { assessWithProjection, type TaskAssessment, type TaskAssessmentInput } from "../../core/task-assessment.ts"
 import {
   CAPABILITY_ROUTE,
   decideRouting,
@@ -27,6 +27,8 @@ export type EligibilityReason =
 export type RouteResult = {
   eligibility: EligibilityReason
   classification?: ClassificationResult
+  /** Story 0022: the assessment the policy consumed; transient, never persisted. */
+  assessment?: TaskAssessment
   /** Story 0017 D8: availability label of the conversation layer used; never its content. */
   conversation?: "provided" | "partial" | "unavailable"
   decision: RoutingDecision
@@ -198,19 +200,19 @@ export function routeRequest(
         decision: { kind: "preserve", reason: "PRESERVE_CAPABILITY_UNAVAILABLE" },
       }
     }
-    const { classification } = assessWithProjection({ request: { text: extracted.input.requestText }, ...layers })
+    const { assessment, classification } = assessWithProjection({ request: { text: extracted.input.requestText }, ...layers })
     const conversation = layers.conversation?.availability ?? "unavailable"
     const decision = decideRouting({
       eligible: true,
       validInput: true,
       providerID: request.model.providerID,
       modelID: request.model.id,
-      classification,
+      assessment,
       currentEffort: request.options.reasoningEffort,
       capabilitiesAvailable: hostVersion === CAPABILITY_ROUTE.hostVersion,
     })
     if (decision.kind === "override") request.options.reasoningEffort = decision.effort
-    return { eligibility: extracted.eligibility, classification, conversation, decision }
+    return { eligibility: extracted.eligibility, classification, assessment, conversation, decision }
   } catch {
     return {
       eligibility: "INELIGIBLE_INVALID_REQUEST",
