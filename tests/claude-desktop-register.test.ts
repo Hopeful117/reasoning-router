@@ -5,7 +5,8 @@ import { bandDetail } from "../src/adapters/claude-desktop/band.ts"
 import { describeSummary, parseCommand, statusText } from "../src/adapters/claude-desktop/mode-commands.ts"
 import type { ModApi, On } from "../src/adapters/claude-desktop/mod-types.ts"
 
-const COMPLEX = "Refactor the payment module across services, add migrations and tests, and handle rollback safely."
+// Story 0021: a COMPLEX task whose high reasoning demand keeps a `high` target effort.
+const COMPLEX = "Implement offline sync for the payment module; decide how to resolve conflicting edits between devices."
 
 type Element = { type: unknown; props: Record<string, unknown> | null; children: unknown[] }
 Object.assign(globalThis, { h: (type: unknown, props: Record<string, unknown> | null, ...children: unknown[]): Element => ({
@@ -330,6 +331,11 @@ test("wording separates requested from effective effort and never includes promp
   assert.equal(
     describeSummary({ ...summary, decision: "PRESERVE", decisionReason: "EXPLICIT_MAX", stepsOverridden: 0 }),
     "COMPLEX · HIGH confidence · recommends Sonnet 5.5 / high · preserved: native max",
+  )
+  // Story 0021 D7: the reasoning demand appears as an enum next to the level, never as text from the prompt.
+  assert.equal(
+    describeSummary({ ...summary, reasoningDemand: "very_high" }),
+    "COMPLEX · HIGH confidence · demand very high · recommends Sonnet 5.5 / high · effort only: Opus 5.5 / high · override requested (provider effect unverified)",
   )
   assert.match(statusText("auto", summary, null), /not evidence of provider-side effort/)
   assert.equal(describeSummary({ ...summary, eligibility: "UNQUALIFIED_ORIGIN" }), "preserved: ineligible origin")

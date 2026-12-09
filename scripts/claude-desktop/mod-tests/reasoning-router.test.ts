@@ -4,7 +4,8 @@
 import { expect, test } from 'claude-code/testing'
 
 const PRESENTATION = { layout: 'main', columns: 80 }
-const COMPLEX = 'Refactor the payment module across services, add migrations and tests, and handle rollback safely.'
+// Story 0021: a COMPLEX task whose high reasoning demand keeps a `high` target effort.
+const COMPLEX = 'Implement offline sync for the payment module; decide how to resolve conflicting edits between devices.'
 const TARGET = 'claude-opus-5-5'
 
 type Sent = { model: unknown; effort: unknown; agentId?: unknown }

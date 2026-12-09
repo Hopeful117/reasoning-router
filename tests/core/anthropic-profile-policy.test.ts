@@ -1,7 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import {
-  ANTHROPIC_LEVEL_TO_PROFILE,
   ANTHROPIC_MODEL_CATALOG,
   DEFAULT_MODEL_SWITCH_CONTEXT_LIMIT,
   decideAnthropicProfile,
@@ -9,23 +8,25 @@ import {
   recommendAnthropicProfile,
   type ProfileDecisionInput,
 } from "../../src/core/anthropic-profile-policy.ts"
-import { REASONING_LEVELS, type ClassificationResult } from "../../src/core/classification.ts"
-
-const classified = (level: (typeof REASONING_LEVELS)[number], confidence: "MEDIUM" | "HIGH" = "HIGH") =>
-  ({
-    status: "classified",
-    level,
-    confidence,
-    signals: [],
-    context: { status: "none", messagesConsulted: 0, incomplete: false },
-    uncertaintyReasons: [],
-  }) as ClassificationResult
 
 const ALL = new Set(Object.keys(ANTHROPIC_MODEL_CATALOG))
 const NONE = new Set<string>()
 
-function recommendation(level: (typeof REASONING_LEVELS)[number], confidence: "MEDIUM" | "HIGH" = "HIGH") {
-  const result = recommendAnthropicProfile(classified(level, confidence))
+/**
+ * Story 0021: representative assessments whose recommended profiles equal the Story 0014 profiles the
+ * guard tests below were written against (TRIVIAL Haiku/low, SIMPLE Haiku/medium, COMPLEX Sonnet/high,
+ * ADVANCED Opus/high, EXPERT Opus/xhigh).
+ */
+const ASSESSMENTS = {
+  TRIVIAL: { reasoningDemand: "minimal", taskType: "greeting", scope: "single", risks: [], confidence: "HIGH" },
+  SIMPLE: { reasoningDemand: "low", taskType: "transform", scope: "single", risks: [], confidence: "HIGH" },
+  COMPLEX: { reasoningDemand: "high", taskType: "implement", scope: "multistep", risks: [], confidence: "HIGH" },
+  ADVANCED: { reasoningDemand: "high", taskType: "audit", scope: "single", risks: ["security"], confidence: "HIGH" },
+  EXPERT: { reasoningDemand: "very_high", taskType: "verify", scope: "multicomponent", risks: ["concurrency"], confidence: "HIGH" },
+} as const
+
+function recommendation(level: keyof typeof ASSESSMENTS) {
+  const result = recommendAnthropicProfile({ status: "assessed", level, ...ASSESSMENTS[level] })
   assert.equal(result.kind, "recommend")
   if (result.kind !== "recommend") throw new Error("unreachable")
   return result
@@ -51,31 +52,12 @@ test("the catalog holds exactly the three Claude 5.5 IDs; aliases, variants, and
   assert.equal(DEFAULT_MODEL_SWITCH_CONTEXT_LIMIT, 100_000)
 })
 
-test("the mapping is the Gate 1 table and never selects max", () => {
-  assert.deepEqual(ANTHROPIC_LEVEL_TO_PROFILE, {
-    TRIVIAL: { model: "claude-haiku-5-5", effort: "low" },
-    SIMPLE: { model: "claude-haiku-5-5", effort: "medium" },
-    STANDARD: { model: "claude-sonnet-5-5", effort: "medium" },
-    COMPLEX: { model: "claude-sonnet-5-5", effort: "high" },
-    ADVANCED: { model: "claude-opus-5-5", effort: "high" },
-    EXPERT: { model: "claude-opus-5-5", effort: "xhigh" },
-  })
-  for (const level of REASONING_LEVELS) {
-    for (const confidence of ["MEDIUM", "HIGH"] as const) {
-      const result = recommendation(level, confidence)
-      assert.notEqual(result.profile.effort, "max")
-      assert.ok(isCatalogModel(result.profile.model))
-    }
-  }
-  assert.deepEqual(recommendation("EXPERT", "MEDIUM").profile, { model: "claude-opus-5-5", effort: "high" })
-  assert.deepEqual(recommendation("EXPERT", "HIGH").profile, { model: "claude-opus-5-5", effort: "xhigh" })
-})
-
-test("uncertain and malformed classifications abstain", () => {
-  assert.deepEqual(recommendAnthropicProfile({ status: "uncertain" }), { kind: "abstain", reason: "UNCERTAIN" })
-  for (const value of [null, undefined, "x", { status: "classified", level: "NOPE", confidence: "HIGH" }]) {
-    assert.equal(recommendAnthropicProfile(value).kind, "abstain")
-  }
+test("the representative assessments keep the profiles the guard tests rely on", () => {
+  assert.deepEqual(recommendation("TRIVIAL").profile, { model: "claude-haiku-5-5", effort: "low" })
+  assert.deepEqual(recommendation("SIMPLE").profile, { model: "claude-haiku-5-5", effort: "medium" })
+  assert.deepEqual(recommendation("COMPLEX").profile, { model: "claude-sonnet-5-5", effort: "high" })
+  assert.deepEqual(recommendation("ADVANCED").profile, { model: "claude-opus-5-5", effort: "high" })
+  assert.deepEqual(recommendation("EXPERT").profile, { model: "claude-opus-5-5", effort: "xhigh" })
 })
 
 test("an enabled, available target under the context limit gets the full profile", () => {

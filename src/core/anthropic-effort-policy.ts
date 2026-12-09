@@ -1,9 +1,7 @@
-import type { ClassificationResult, ReasoningLevel } from "./classification.ts"
-
 /**
- * Story 0013 owner-approved Anthropic effort policy (ADR 0001). Effort only, for one exact
- * model. Anthropic effort labels are not equivalent to OpenAI labels; this mapping is an
- * uncalibrated policy hypothesis, not a measured optimum.
+ * Story 0013 Anthropic effort vocabulary and the effort-only decision for one exact model (ADR 0001).
+ * Anthropic effort labels are not equivalent to OpenAI labels. Since Story 0021 the target effort
+ * comes from the dimension-based profile policy, not from a level table.
  */
 export const ANTHROPIC_EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const
 export type AnthropicEffort = (typeof ANTHROPIC_EFFORTS)[number]
@@ -20,45 +18,7 @@ export const ANTHROPIC_AUTO_TARGET = {
   },
 } as const
 
-/** AUTO never selects `max`; EXPERT escalates to `xhigh` only with HIGH confidence. */
-export const ANTHROPIC_LEVEL_TO_EFFORT = {
-  TRIVIAL: "low",
-  SIMPLE: "low",
-  STANDARD: "medium",
-  COMPLEX: "high",
-  ADVANCED: "high",
-  EXPERT: "xhigh",
-} as const satisfies Record<ReasoningLevel, Exclude<AnthropicEffort, "max">>
-
 export type AnthropicTargetEffort = Exclude<AnthropicEffort, "max">
-
-export type AnthropicRecommendation =
-  | { kind: "recommend"; level: ReasoningLevel; confidence: "MEDIUM" | "HIGH"; effort: AnthropicTargetEffort }
-  | { kind: "abstain"; reason: "UNCERTAIN" | "INVALID_CLASSIFICATION" }
-
-const levels = new Set<string>(Object.keys(ANTHROPIC_LEVEL_TO_EFFORT))
-
-/** Pure mapping from a classification to a target effort; never selects a model. */
-export function recommendAnthropicEffort(classification: ClassificationResult | unknown): AnthropicRecommendation {
-  if (typeof classification !== "object" || classification === null) {
-    return { kind: "abstain", reason: "INVALID_CLASSIFICATION" }
-  }
-  const result = classification as Partial<Record<string, unknown>>
-  if (result.status === "uncertain") return { kind: "abstain", reason: "UNCERTAIN" }
-  if (
-    result.status !== "classified" ||
-    typeof result.level !== "string" ||
-    !levels.has(result.level) ||
-    (result.confidence !== "MEDIUM" && result.confidence !== "HIGH")
-  ) {
-    return { kind: "abstain", reason: "INVALID_CLASSIFICATION" }
-  }
-  const level = result.level as ReasoningLevel
-  const confidence = result.confidence
-  const effort: AnthropicTargetEffort =
-    level === "EXPERT" && confidence !== "HIGH" ? "high" : ANTHROPIC_LEVEL_TO_EFFORT[level]
-  return { kind: "recommend", level, confidence, effort }
-}
 
 export type AnthropicEffortDecision =
   | { kind: "override"; effort: AnthropicTargetEffort }
