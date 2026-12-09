@@ -243,6 +243,31 @@ const SCENARIOS = [
     },
   },
   {
+    // Story 0017: a follow-up approval is assessed from the prior task read via $.session.messages().
+    name: "0017 AUTO assesses an approval follow-up from the prior task in the transcript",
+    steps: [{ send: "/reasoning-router auto" }, { send: ADVANCED_PROMPT }, { send: "go ahead" }, { send: "/reasoning-router status" }],
+    check: (out, ok) => {
+      const task = messageRequests(out[1].requests)
+      const followUp = messageRequests(out[2].requests)
+      const taskEffort = task.length > 0 ? effortOf(task[0]) : undefined
+      ok(taskEffort !== undefined && taskEffort !== "medium", `task routed to ${taskEffort}, not native medium`)
+      ok(followUp.length >= 1 && followUp.every((r) => effortOf(r) === taskEffort), `follow-up efforts ${followUp.map(effortOf)} equal the task's ${taskEffort}`)
+      ok(/Latest turn conversation context: provided\./.test(out[3].text), "status shows the conversation context was provided")
+      ok(!out[3].text.includes("privilege escalation"), "status shows no context text")
+    },
+  },
+  {
+    // Negative control: the same follow-up after an observed compaction must not inherit.
+    name: "0017 AUTO preserves an approval follow-up after /compact",
+    steps: [{ send: "/reasoning-router auto" }, { send: ADVANCED_PROMPT }, { send: "/compact" }, { send: "go ahead" }, { send: "/reasoning-router status" }],
+    check: (out, ok) => {
+      const followUp = messageRequests(out[3].requests)
+      ok(followUp.length >= 1 && followUp.every((r) => effortOf(r) === "medium"), `follow-up efforts ${followUp.map(effortOf)} native`)
+      ok(/preserved: uncertain classification/.test(out[4].text), "status shows uncertain preservation")
+      ok(/Latest turn conversation context: partial\./.test(out[4].text), "status shows partial context after compaction")
+    },
+  },
+  {
     name: "AUTO preserves explicit ultrathink",
     steps: [{ send: "/reasoning-router auto" }, { send: "ultrathink: Open README.md and summarize it in detail." }, { send: "/reasoning-router status" }],
     check: (out, ok) => {

@@ -397,6 +397,17 @@ test("primary context hook honors MANUAL default, AUTO routing, and MANUAL disab
   contextCallback(nextTurn)
   assert.equal(nextTurn.options.reasoningEffort, "low")
 
+  // Story 0017: an approval follow-up is assessed from the nearest prior user task in the transcript.
+  promptCallback({ sessionID: "ses_test", messageID: "msg_approval", prompt: { text: "ignored" } })
+  const approval = request("go ahead", { reasoningEffort: "none" }, [
+    { id: "msg_first", role: "user", content: [{ type: "text", text: levelRequests.SIMPLE }] },
+    { id: "msg_second", role: "user", content: [{ type: "text", text: levelRequests.ADVANCED }] },
+    { id: "msg_reply", role: "assistant", content: [{ type: "reasoning", text: "never read" }, { type: "text", text: "Shall I start?" }] },
+    { id: "msg_approval", role: "user", content: [{ type: "text", text: "go ahead" }] },
+  ])
+  contextCallback(approval)
+  assert.equal(approval.options.reasoningEffort, LEVEL_TO_EFFORT.ADVANCED)
+
   const uncertainFollowup = request("Do that.", { temperature: 0.1 }, [
     { id: "msg_second", role: "user", content: [{ type: "text", text: "Do that." }] },
   ])

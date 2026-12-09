@@ -10,6 +10,7 @@
 import {
   analyzeClassification,
   type ClassificationInput,
+  type ClassificationResult,
   type ConfidenceLimiter,
   type ContextMessage,
   type ReasoningLevel,
@@ -148,9 +149,28 @@ function reasoningDemand(taskType: TaskType, level: ReasoningLevel): ReasoningDe
 
 /** Shared task assessment (Story 0016). Never throws; invalid input yields `uncertain` with `INVALID_INPUT`. */
 export function assessTask(raw: TaskAssessmentInput | unknown): TaskAssessment {
+  return assessWithProjection(raw).assessment
+}
+
+/**
+ * Story 0017 D6: adapter entry point. Returns the assessment and the `ClassificationResult`
+ * projection that provider policies consume, both from one analysis of the same layered input.
+ * Never throws; invalid input yields an `uncertain` assessment and an `INVALID_INPUT` projection.
+ */
+export function assessWithProjection(raw: TaskAssessmentInput | unknown): {
+  assessment: TaskAssessment
+  classification: ClassificationResult
+} {
   const mapped = mapInput(raw)
   if (!mapped) {
-    return {
+    const classification: ClassificationResult = {
+      status: "uncertain",
+      confidence: "LOW",
+      signals: [],
+      context: { status: "none", messagesConsulted: 0, incomplete: false },
+      uncertaintyReasons: ["INVALID_INPUT"],
+    }
+    return { classification, assessment: {
       schemaVersion: 1,
       status: "uncertain",
       taskType: "unknown",
@@ -162,7 +182,7 @@ export function assessTask(raw: TaskAssessmentInput | unknown): TaskAssessment {
       confidenceLimiters: [],
       inputs: { conversation: "unavailable", turn: "unknown", attachments: "unknown" },
       signals: [],
-    }
+    } }
   }
   const { result, operation, limiters } = analyzeClassification(mapped.input)
   const signals = result.signals
@@ -189,14 +209,20 @@ export function assessTask(raw: TaskAssessmentInput | unknown): TaskAssessment {
     signals,
   }
   if (result.status === "uncertain") {
-    return { ...base, status: "uncertain", confidence: result.confidence, uncertaintyReasons: result.uncertaintyReasons }
+    return {
+      classification: result,
+      assessment: { ...base, status: "uncertain", confidence: result.confidence, uncertaintyReasons: result.uncertaintyReasons },
+    }
   }
   return {
-    ...base,
-    status: "assessed",
-    reasoningDemand: reasoningDemand(operation, result.level),
-    confidence: result.confidence,
-    uncertaintyReasons: [],
-    level: result.level,
+    classification: result,
+    assessment: {
+      ...base,
+      status: "assessed",
+      reasoningDemand: reasoningDemand(operation, result.level),
+      confidence: result.confidence,
+      uncertaintyReasons: [],
+      level: result.level,
+    },
   }
 }

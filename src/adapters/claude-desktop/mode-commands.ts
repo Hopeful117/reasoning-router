@@ -62,6 +62,8 @@ export function statusText(mode: ReasoningMode, summary: TurnSummary | null, pro
   if (summary !== null) {
     lines.push(`Latest turn: ${describeSummary(summary)}.`)
     lines.push(`Latest turn observation: ${describeObservation(summary)}.`)
+    // Story 0017 D8: availability only; context content is never shown.
+    if (summary.conversation !== undefined) lines.push(`Latest turn conversation context: ${summary.conversation}.`)
     if (summary.session !== undefined) lines.push(`Session: ${describeSession(summary.session)}.`)
   }
   if (probe !== null) lines.push(`Last probe: ${describeProbe(probe)}.`)

@@ -22,6 +22,10 @@ export type ModApi = {
   clock: {
     now(): Promise<number>
   }
+  /** Story 0017: declared on 2.1.330; read once per eligible AUTO or ADVISOR turn. */
+  session?: {
+    messages(args: { last: number }): Promise<unknown>
+  }
 }
 
 export type PromptSubmitEvent = {
@@ -35,6 +39,7 @@ export type PromptSubmitEvent = {
 export type CommandRunEvent = { command?: unknown; args?: unknown }
 export type TurnStartEvent = { text?: unknown; turnId?: unknown; agentId?: unknown }
 export type TurnStepEvent = { turnId?: unknown; model?: unknown; effort?: unknown; agentId?: unknown }
+export type SessionCompactEvent = { agentId?: unknown; trigger?: unknown }
 export type TurnCompleteEvent = { turnId?: unknown; agentId?: unknown; reason?: unknown }
 export type AbovePromptEvent = { props?: { hasSurvey?: unknown } }
 
@@ -45,6 +50,7 @@ type StreamHook<E> = ($: ModApi, e: E, next: (e: E) => AsyncGenerator<unknown, u
 export type On = {
   (event: "session.start", hook: Hook<unknown>): unknown
   (event: "session.end", hook: Hook<unknown>): unknown
+  (event: "session.compact", hook: Hook<SessionCompactEvent>): unknown
   (event: "command.run", matcher: { command: string }, hook: Hook<CommandRunEvent>): unknown
   (event: "prompt.submit", hook: Hook<PromptSubmitEvent>): unknown
   (event: "turn.start", hook: Hook<TurnStartEvent>): unknown

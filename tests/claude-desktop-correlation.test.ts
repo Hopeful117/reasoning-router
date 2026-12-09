@@ -54,7 +54,7 @@ test("a queued admission correlates a later matching turn without retaining text
   assert.equal(JSON.stringify(summary).includes("payment"), false)
   assert.deepEqual(
     Object.keys(summary ?? {}).sort(),
-    ["confidence", "correlation", "eligibility", "level", "modeAtStart", "recommendedEffort", "recommendedModel", "stepsOverridden", "stepsSeen", "targetEffort"].sort(),
+    ["confidence", "conversation", "correlation", "eligibility", "level", "modeAtStart", "recommendedEffort", "recommendedModel", "stepsOverridden", "stepsSeen", "targetEffort"].sort(),
   )
   assert.deepEqual(correlator.size, { records: 1, slotOpen: false }, "the admission is consumed")
 })
