@@ -4,10 +4,17 @@ Notable changes to Reasoning Router will be documented here. The Claude Desktop 
 
 ## Unreleased
 
-- Claude Desktop plugin **0.4.0** in preparation. The owner authorized it on 2026-12-09; it is not yet tagged or installed. It bundles [Story 0021](docs/stories/0021-multidimensional-anthropic-routing.md) (PR #42): multidimensional Anthropic routing in the Claude Desktop policy.
+- Nothing yet.
+
+## Claude Desktop plugin 0.4.0 — 2026-12-09
+
+Git tag `claude-desktop-v0.4.0` (on `e8742c9`) and [GitHub release](https://github.com/Hopeful117/reasoning-router/releases/tag/claude-desktop-v0.4.0). Built from a clean clone of `main` at `e8742c9` and qualified with `npm run qualify:claude` on that build on Claude Code 2.1.330 and 2.1.335. Installed locally and checked by the owner in Desktop.
+
+- Bundles [Story 0021](docs/stories/0021-multidimensional-anthropic-routing.md) (PR #42; version bump PR #44): multidimensional Anthropic routing in the Claude Desktop policy.
   - Effort now follows reasoning demand on the selected model's own scale; breadth and risk select the model (a Sonnet 5.5 floor for implement, debug, and multi-component work; Opus 5.5 for any engaged risk) and no longer raise effort. Rigor tasks move from Sonnet 5.5 to Opus 5.5.
   - The effort-only fallback on native Opus 5.5 follows the same rule. `xhigh` exposure, guards, the allowlist, the catalog, and modes are unchanged; the band and status show the reasoning demand.
   - On the V1.2 calibration and Story 0012 corpora, 12 of 115 classified records change profile (no model lowered, no abstention change). OpenCode is unchanged. Plugin options are unchanged.
+- Only `hooks/register.js` and the `plugin.json` version differ from 0.3.2.
 
 ## Claude Desktop plugin 0.3.2 — 2026-12-09
 
