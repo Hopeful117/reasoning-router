@@ -1,6 +1,6 @@
 # Engineering Story 0017 — Context-Aware Deterministic Assessment
 
-**Status:** GATE 1 APPROVED 2026-12-08 (decisions D1–D12 as recommended; Section 11). ACCEPTED by the owner 2026-12-09 after Gate 2 implementation and validation (Section 12). MERGED to `main` 2026-12-09 via PR #28 (merge commit `7f65f24`). Not released.
+**Status:** GATE 1 APPROVED 2026-12-08 (decisions D1–D12 as recommended; Section 11). ACCEPTED by the owner 2026-12-09 after Gate 2 implementation and validation (Section 12). MERGED to `main` 2026-12-09 via PR #28 (merge commit `7f65f24`). RELEASED in Claude Desktop plugin 0.3.0 on 2026-12-09.
 **Initiative:** Task Intelligence & Routing Quality
 **Platforms:** Claude Desktop and OpenCode (shared core and both adapters)
 **Reference revision:** `origin/main` `98aa3f3`. Reference classifier: Story 0015, released in Claude Desktop plugin 0.2.2. Reference contract: Story 0016 `assessTask()`, schema version 1.
@@ -371,3 +371,14 @@ The owner accepted Story 0017 on 2026-12-09 on the basis of the validation evide
 With owner authorization, the work was committed on `story/0017-adapter-assessment` as `0baf3e5`. PR #28 passed its `validate` CI check, and the owner approved the merge. It was merged into `main` on 2026-12-09 with merge commit `7f65f24`.
 
 No package, installation, or release is part of this delivery. The installed Claude Desktop plugin 0.2.2 is unchanged. Story 0017's behavior reaches Desktop users only through a separately authorized plugin release (proposed 0.3.0, D11). Branch deletion was not authorized, so `story/0017-adapter-assessment` was retained.
+
+### Release
+
+On 2026-12-09 the owner authorized Claude Desktop plugin 0.3.0 (D11).
+
+- **Version bump.** PR #30 was merged as `e0bb753`.
+- **Build and qualification.** The artifact was built from a clean checkout of `e0bb753` (`npm ci && npm run build`). On that exact build, `npm run qualify:claude` passed on Claude Code 2.1.330 and 2.1.335: validate, 12/12 engine-level mod tests, and all headless scenarios. Hash of `hooks/register.js`: `e289831b85c17639d8252d2aab586cc3ee655a10c495171a09d8cdb07c3d63d2`.
+- **Installation.** It was installed locally as a new read-only version folder, with 0.2.2 kept for rollback. The owner checked it in Desktop.
+- **Publication.** Tag `claude-desktop-v0.3.0` (on `e0bb753`) and a GitHub release, marked Latest.
+
+The evidence boundary is unchanged from Section 12.
