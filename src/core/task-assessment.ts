@@ -9,6 +9,7 @@
  */
 import {
   analyzeClassification,
+  type ClassificationAnalysis,
   type ClassificationInput,
   type ClassificationResult,
   type ConfidenceLimiter,
@@ -40,8 +41,16 @@ export type TaskAssessmentInput = {
 export type TaskType =
   | "greeting" | "acknowledgement" | "fact" | "transform" | "explain" | "implement"
   | "debug" | "design" | "audit" | "compare" | "verify" | "unknown"
-/** Uncalibrated hypothesis (Story 0016 D2): independent of scope and risk; consumed by nothing yet. */
+/**
+ * Story 0019 D1: the deliberation needed to complete the task reliably. It is ordinal and
+ * provider-independent, and distinct from breadth (`scope`) and consequences (`risks`). Consumed by
+ * nothing yet; still an uncalibrated hypothesis.
+ */
 export type ReasoningDemand = "minimal" | "low" | "moderate" | "high" | "very_high"
+/** Story 0019 D6: why reasoning demand has its value (diagnostic only). */
+export type ReasoningDemandDriver =
+  | "operation_family" | "bounded_definition" | "expert_level" | "rigor" | "interacting_constraints"
+  | "unresolved_decision" | "concurrency_reasoning" | "correctness_invariants" | "mechanical" | "inherited"
 export type TaskScope = "single" | "multistep" | "multicomponent"
 export type TaskRisk = "security" | "data_loss" | "correctness" | "concurrency" | "distributed"
 export type ContextDependencyState =
@@ -53,6 +62,8 @@ export type TaskAssessment = {
   status: "assessed" | "uncertain"
   taskType: TaskType
   reasoningDemand?: ReasoningDemand
+  /** Story 0019 D6: present exactly when `reasoningDemand` is. */
+  reasoningDemandDrivers?: readonly ReasoningDemandDriver[]
   scope: TaskScope
   risks: readonly TaskRisk[]
   contextDependency: ContextDependencyState
@@ -128,23 +139,49 @@ function mapInput(raw: unknown): Mapped | undefined {
   return undefined
 }
 
-function reasoningDemand(taskType: TaskType, level: ReasoningLevel): ReasoningDemand {
-  // The expert patterns (rigorous verification, failure reconstruction) are the only EXPERT sources.
-  if (level === "EXPERT") return "very_high"
-  switch (taskType) {
-    case "greeting":
-    case "acknowledgement":
-      return "minimal"
-    case "fact":
-    case "transform":
-      return "low"
-    case "explain":
-      return level === "SIMPLE" ? "low" : "moderate"
-    case "implement":
-      return "moderate"
-    default:
-      return "high"
+type Demand = { reasoningDemand: ReasoningDemand; reasoningDemandDrivers: ReasoningDemandDriver[] }
+
+const BASE_DEMAND: Readonly<Record<TaskType, ReasoningDemand>> = {
+  greeting: "minimal", acknowledgement: "minimal", fact: "low", transform: "low", explain: "moderate",
+  implement: "moderate", compare: "moderate", debug: "high", design: "high", audit: "high", verify: "high",
+  unknown: "high",
+}
+const RIGOR_OPERATIONS: ReadonlySet<TaskType> = new Set(["verify", "audit", "design", "debug", "explain"])
+const DELIBERATION_RAISED: ReadonlySet<TaskType> = new Set(["implement", "explain", "compare"])
+
+/**
+ * Story 0019 Section 6.1: an ordered decision table, not a score. Breadth (scope, dependency chain,
+ * length) and consequence-only risks (security, data loss) never change the result; one deliberation
+ * driver suffices and more do not raise it further.
+ */
+function deriveDemand(taskType: TaskType, level: ReasoningLevel, signals: readonly SignalCode[], features: ClassificationAnalysis["features"]): Demand {
+  if (level === "EXPERT") return { reasoningDemand: "very_high", reasoningDemandDrivers: ["expert_level"] }
+  if (features.includes("rigor") && RIGOR_OPERATIONS.has(taskType)) return { reasoningDemand: "very_high", reasoningDemandDrivers: ["rigor"] }
+  const base: Demand = taskType === "explain" && level === "SIMPLE"
+    ? { reasoningDemand: "low", reasoningDemandDrivers: ["bounded_definition"] }
+    : { reasoningDemand: BASE_DEMAND[taskType], reasoningDemandDrivers: ["operation_family"] }
+  if (!DELIBERATION_RAISED.has(taskType)) return base
+  const drivers: ReasoningDemandDriver[] = []
+  if (signals.includes("CONSTRAINT_INTERACTION")) drivers.push("interacting_constraints")
+  if (features.includes("unresolved_decision")) drivers.push("unresolved_decision")
+  if (signals.includes("RISK_CONCURRENCY") || signals.includes("RISK_DISTRIBUTED_SYSTEM")) drivers.push("concurrency_reasoning")
+  if (signals.includes("RISK_CORRECTNESS_CRITICAL")) drivers.push("correctness_invariants")
+  if (drivers.length > 0) return { reasoningDemand: "high", reasoningDemandDrivers: drivers }
+  if (taskType === "implement" && features.includes("mechanical")) return { reasoningDemand: "low", reasoningDemandDrivers: ["mechanical"] }
+  return base
+}
+
+/**
+ * Story 0019 D4: an approval or continuation carries the demand of the request it resolved to, from
+ * that request's own analysis; otherwise the request's own derivation applies.
+ */
+function demandFor(analysis: ClassificationAnalysis, level: ReasoningLevel): Demand {
+  const referent = analysis.referent
+  if (referent?.result.status === "classified") {
+    const prior = deriveDemand(referent.operation, referent.result.level, referent.result.signals, referent.features)
+    return { reasoningDemand: prior.reasoningDemand, reasoningDemandDrivers: ["inherited", ...prior.reasoningDemandDrivers] }
   }
+  return deriveDemand(analysis.operation, level, analysis.result.signals, analysis.features)
 }
 
 /** Shared task assessment (Story 0016). Never throws; invalid input yields `uncertain` with `INVALID_INPUT`. */
@@ -184,7 +221,8 @@ export function assessWithProjection(raw: TaskAssessmentInput | unknown): {
       signals: [],
     } }
   }
-  const { result, operation, limiters } = analyzeClassification(mapped.input)
+  const analysis = analyzeClassification(mapped.input)
+  const { result, operation, limiters } = analysis
   const signals = result.signals
   const scope: TaskScope = signals.includes("SCOPE_MULTICOMPONENT")
     ? "multicomponent"
@@ -219,7 +257,7 @@ export function assessWithProjection(raw: TaskAssessmentInput | unknown): {
     assessment: {
       ...base,
       status: "assessed",
-      reasoningDemand: reasoningDemand(operation, result.level),
+      ...demandFor(analysis, result.level),
       confidence: result.confidence,
       uncertaintyReasons: [],
       level: result.level,

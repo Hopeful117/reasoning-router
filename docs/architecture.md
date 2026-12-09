@@ -74,6 +74,14 @@ Released as the project's first package, Claude Desktop plugin 0.2.0 (2026-12-08
 - **Implemented contract (Story 0016):**
   - `src/core/task-assessment.ts` exports `assessTask()`. It shares one analysis with `classify()`, so its level, confidence, and uncertainty equal `classify()` by construction, and a test over all test and corpus inputs checks it.
   - Turn and attachment layers are reported but not yet interpreted. Reasoning demand is an uncalibrated hypothesis that no policy consumes.
+- **Reasoning demand (Story 0019):** the deliberation needed to complete a task reliably, ordinal from `minimal` to `very_high`. It is distinct from execution breadth (`scope`), input or context size, duration, consequences of failure (`risks`), and model capability, which provider policies combine. It is derived by an ordered table, not a score:
+  - rigor (a proof or formal-verification request) or the EXPERT level gives `very_high`;
+  - otherwise demand starts from the operation family;
+  - one deliberation driver (interacting constraints, an unresolved decision, concurrency or distributed reasoning, correctness invariants) raises implement, explain, and compare to `high`;
+  - a mechanical edit lowers implement to `low`;
+  - breadth and security or data-loss risk never change it.
+
+  Resolved approvals and continuations carry the prior request's own demand. The assessment lists the drivers in `reasoningDemandDrivers`. `classify()` and the level projection are unaffected.
   - `tests/architecture-boundaries.test.ts` enforces the import boundary. `decision-projection.ts` now lives in the OpenCode adapter.
   - Adapters call `assessWithProjection()` (Story 0017), which returns the assessment and the `ClassificationResult` projection that provider policies consume.
 - **Context-aware assessment (Story 0017):**

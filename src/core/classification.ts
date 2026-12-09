@@ -80,7 +80,17 @@ type Evidence = {
   ambiguousOperation: boolean
   /** Story 0015 C6: why confidence is capped (precedence, a set-aside prefix, or a reclassification). */
   limiters: Set<ConfidenceLimiter>
+  /** Story 0019 D2: deliberation features; they feed reasoning demand only, never the level. */
+  features: Set<DeliberationFeature>
 }
+
+/** Story 0019 D2: closed French–English deliberation features (fixed at Gate 1; Gate 2 may only remove forms). */
+export type DeliberationFeature = "mechanical" | "unresolved_decision" | "rigor"
+const DELIBERATION_FEATURES: ReadonlyArray<[DeliberationFeature, RegExp]> = [
+  ["mechanical", /\b(?:renam\w*|renomm\w*|typos?|coquilles?|fautes? de frappe|reformat\w*|formatting|indent\w*|bump (?:the )?version|sort (?:the )?imports|trier les imports|move (?:the )?files?|deplac\w* (?:le |les )?fichiers?)\b/u],
+  ["unresolved_decision", /\b(?:decide|choose|determine (?:how|which|whether|the best)|how (?:to|should we|do we) (?:resolve|handle|reconcile)|which approach|open questions?|unresolved|decider|choisir|choisis|determiner (?:comment|quel\w*)|comment (?:resoudre|gerer|reconcilier)|quelle approche|questions? ouvertes?)\b/u],
+  ["rigor", /\b(?:prove|proof(?! of concept)|formally verify|formal (?:verification|proof)|linearizab\w*|show that\b.{0,60}\b(?:always|never|holds)|prouve\w*|preuve(?! de concept)|demontr\w*|verifi\w* formellement|verification formelle|linearisab\w*)\b/u],
+]
 
 const add = (set: Set<SignalCode>, ...codes: SignalCode[]) => codes.forEach((c) => set.add(c))
 const bytes = (text: string) => encoder.encode(text).byteLength
@@ -484,7 +494,8 @@ function evidence(text: string, role: ContextMessage["role"] | "current"): Evide
 
   add(signals, ...engagedRiskSignals(intent, intentLookup))
   const artifact = [...signals].some((s) => s.startsWith("ARTIFACT_"))
-  return { intent, signals, text: intentLookup, artifact, ambiguousOperation, limiters }
+  const features = new Set(DELIBERATION_FEATURES.filter(([, re]) => re.test(operationLookup)).map(([feature]) => feature))
+  return { intent, signals, text: intentLookup, artifact, ambiguousOperation, limiters, features }
 }
 
 function engagedRiskSignals(intent: Intent, text: string): SignalCode[] {
@@ -634,6 +645,13 @@ export type ClassificationAnalysis = {
   operation: "greeting" | "acknowledgement" | "fact" | "transform" | "explain" | "implement" | "debug"
     | "design" | "audit" | "compare" | "verify" | "unknown"
   limiters: readonly ConfidenceLimiter[]
+  /** Story 0019 D2: deliberation features of the request (empty when uncertain). */
+  features: readonly DeliberationFeature[]
+  /**
+   * Story 0019 D4: for an approval or continuation resolved to a prior user request, that request's
+   * own request-only analysis. It lives only for this assessment, like the context it comes from.
+   */
+  referent?: ClassificationAnalysis
 }
 
 const OPERATIONS: Readonly<Record<Intent, ClassificationAnalysis["operation"]>> = {
@@ -644,13 +662,17 @@ const OPERATIONS: Readonly<Record<Intent, ClassificationAnalysis["operation"]>> 
 
 /** @internal Story 0016 shared analysis; `classify()` returns exactly its `result`. */
 export function analyzeClassification(input: ClassificationInput): ClassificationAnalysis {
-  const trace: { evidence?: Evidence } = {}
+  const trace: Trace = {}
   const result = classifyWithTrace(input, trace)
   const evidence = trace.evidence
+  const classified = result.status === "classified" && evidence !== undefined
   return {
     result,
     operation: evidence && !evidence.ambiguousOperation ? OPERATIONS[evidence.intent] : "unknown",
-    limiters: result.status === "classified" && evidence ? [...evidence.limiters].sort() : [],
+    limiters: classified ? [...evidence.limiters].sort() : [],
+    features: classified ? [...evidence.features].sort() : [],
+    // Request-only, so the recursion stops at one level.
+    ...(classified && trace.referentText !== undefined ? { referent: analyzeClassification({ requestText: trace.referentText }) } : {}),
   }
 }
 
@@ -664,7 +686,10 @@ function priorUserEvidence(consulted: readonly ContextMessage[]): Evidence | und
   return priorUser && !lacksSupportedLanguage(priorUser.text) ? evidence(priorUser.text, "user") : undefined
 }
 
-function classifyWithTrace(input: ClassificationInput, trace: { evidence?: Evidence }): ClassificationResult {
+/** Internal analysis trace; `referentText` is set only when a reference resolved to a prior user request. */
+type Trace = { evidence?: Evidence; referentText?: string }
+
+function classifyWithTrace(input: ClassificationInput, trace: Trace): ClassificationResult {
   const emptyContext: ContextDependency = { status: "none", messagesConsulted: 0, incomplete: false }
   if (!input || typeof input !== "object" || typeof (input as ClassificationInput).requestText !== "string") {
     return uncertain(["INVALID_INPUT"], new Set(), emptyContext)
@@ -757,6 +782,8 @@ function classifyWithTrace(input: ClassificationInput, trace: { evidence?: Evide
     if (priorEvidence && priorEvidence.intent !== "unknown" && !incomplete) {
       resolved = true
       add(signals, "CONTEXT_RESOLVED")
+      // Story 0019 D4: the resolved request's own analysis supplies the follow-up's reasoning demand.
+      trace.referentText = [...consulted].reverse().find((m) => m.role === "user")!.text
       // Follow-up operation inherits only the prior user's task category.
       if (current.intent === "continue" || current.intent === "unknown") current.intent = priorEvidence.intent
       const inheritedIntentSignal: Partial<Record<Intent, SignalCode>> = {
