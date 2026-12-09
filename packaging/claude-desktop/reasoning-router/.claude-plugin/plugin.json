@@ -1,6 +1,6 @@
 {
   "name": "reasoning-router",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "description": "Reasoning Router for the Claude Desktop Code tab: MANUAL (default), post-submission ADVISOR, and opt-in AUTO model and effort routing for owner-enabled Claude 5.5 targets.",
   "author": {
     "name": "Hopeful117"
