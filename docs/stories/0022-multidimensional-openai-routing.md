@@ -1,6 +1,6 @@
 # Engineering Story 0022 — Multidimensional OpenAI Routing
 
-**Status:** GATE 1 APPROVED (2026-12-09, decisions D1–D9 as recommended); GATE 2 AUTHORIZED (2026-12-09) — IMPLEMENTED; ACCEPTED BY THE OWNER (2026-12-09). Not yet delivered; OpenCode runtime not qualified.
+**Status:** GATE 1 APPROVED (2026-12-09, decisions D1–D9 as recommended); GATE 2 AUTHORIZED (2026-12-09) — IMPLEMENTED; ACCEPTED BY THE OWNER (2026-12-09). MERGED to `main` 2026-12-09 via PR #46 (merge commit `55b3649`). No release (OpenCode adapter unreleased; Claude Desktop unchanged); OpenCode runtime not qualified.
 **Initiative:** Task Intelligence & Routing Quality (owner-approved roadmap, 2026-12-09, step 3)
 **Platforms:** OpenCode (OpenAI provider policies and their OpenCode adapter wiring). Claude Desktop unchanged.
 **Reference revision:** `origin/main` `27a06b6`. Reference assessment: Stories 0019 and 0020. Reference policies: Story 0003 (OpenCode AUTO effort) and Story 0011 (OpenAI ADVISOR). Sibling: [Story 0021](0021-multidimensional-anthropic-routing.md).
@@ -317,3 +317,11 @@ git diff --check
 **Not validated:** OpenCode runtime, serialization, and provider acceptance; GUI rendering in OpenCode Desktop; task quality, cost, and latency.
 
 **Acceptance (2026-12-09):** the owner accepted Story 0022 on the evidence above. Delivery (commit, pull request, merge) requires separate authorization.
+
+## 12. Delivery (2026-12-09)
+
+With owner authorization, the work was committed on `story/0022-multidimensional-openai-routing` as `210d2aa`. PR #46 passed its `validate` CI check, and the owner approved the merge. It was merged into `main` on 2026-12-09 with merge commit `55b3649`.
+
+- **No release.** The Claude Desktop bundle is unchanged (byte-identical to plugin 0.4.0), and the OpenCode adapter has no release channel. Updating the experimental OpenCode installation stays a separate operational task (D8).
+- **Evidence boundary.** Unchanged from Section 11: static and mocked validation only.
+- **Branch.** The delivery branch is retained until the owner authorizes its deletion.
