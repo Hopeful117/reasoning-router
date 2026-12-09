@@ -4,10 +4,12 @@ Notable changes to Reasoning Router will be documented here. The Claude Desktop 
 
 ## Unreleased
 
-- [Story 0017](docs/stories/0017-context-aware-assessment.md), merged to `main` (PR #28) and not yet released: context-aware deterministic assessment on both platforms.
+- Claude Desktop plugin **0.3.0** in preparation. The owner authorized it on 2026-12-09; it is not yet tagged or installed. It bundles [Story 0017](docs/stories/0017-context-aware-assessment.md) (PR #28): context-aware deterministic assessment on both platforms.
   - Approvals and step references are assessed from the nearest prior user task when context is available, and preserved otherwise. An approval is never TRIVIAL.
   - OpenCode reads the transcript before the correlated message. Claude Desktop reads a bounded `$.session.messages()` window once per eligible AUTO or ADVISOR turn. MANUAL never reads.
-  - Context is in memory for one assessment only; only its availability label is shown.
+  - Context is in memory for one assessment only; only its availability label is shown (`/reasoning-router status`: `Latest turn conversation context: …`).
+  - Behavior change in AUTO and ADVISOR. Follow-ups that resolve may receive a higher effort or, for owner-enabled targets, a different model, so there may be more model-switch turns. Approvals without usable context now preserve the native request. Cost and cache effects are not measured.
+  - Plugin options, routing guards, and provider mappings are unchanged. A new `session.compact` observer only records that a compaction happened.
 
 ## Claude Desktop plugin 0.2.2 — 2026-12-08 (corrective release)
 
