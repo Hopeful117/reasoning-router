@@ -180,7 +180,8 @@ test("dimensions: task type, scope, risks, and reasoning demand", () => {
     ["Investigate the memory leak in the export worker", { taskType: "debug", reasoningDemand: "high" }],
     [
       "implement tenant isolation across the billing and auth services with a rollback plan",
-      { taskType: "implement", reasoningDemand: "moderate", scope: "multicomponent", risks: ["security"] },
+      // Story 0019 W2: interacting constraints (isolation plus rollback) need deliberation.
+      { taskType: "implement", reasoningDemand: "high", scope: "multicomponent", risks: ["security"] },
     ],
     ["Audit the payment service for privilege escalation", { taskType: "audit", reasoningDemand: "high", risks: ["security"] }],
     [
