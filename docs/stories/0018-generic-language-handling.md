@@ -1,6 +1,6 @@
 # Engineering Story 0018 — Generic, Conservative Language Handling
 
-**Status:** GATE 1 APPROVED 2026-12-09 (decisions D1–D9 as recommended; Section 11). ACCEPTED by the owner 2026-12-09 after Gate 2 implementation and validation (Section 12). Not yet delivered or released.
+**Status:** GATE 1 APPROVED 2026-12-09 (decisions D1–D9 as recommended; Section 11). ACCEPTED by the owner 2026-12-09 after Gate 2 implementation and validation (Section 12). MERGED to `main` 2026-12-09 via PR #32 (merge commit `d973c6b`). Not released.
 **Initiative:** Task Intelligence & Routing Quality
 **Platforms:** Claude Desktop and OpenCode (shared core only; no adapter change)
 **Reference revision:** `origin/main` `d85d498`. Reference classifier: Story 0017, released in Claude Desktop plugin 0.3.0. Reference contract: Story 0016 `assessTask()`, schema version 1.
@@ -311,3 +311,9 @@ The evidence comes from automated, deterministic tests and a fake-API headless q
 ### Owner acceptance
 
 The owner accepted Story 0018 on 2026-12-09, on the validation evidence and with residuals R1 and R2 as recorded above. Acceptance does not authorize delivery (commit, push, pull request, merge) or a plugin release; each needs separate authorization.
+
+### Delivery
+
+With owner authorization, the work was committed on `story/0018-generic-language-handling` as `51f18b5`. PR #32 passed its `validate` CI check, and the owner approved the merge. It was merged into `main` on 2026-12-09 with merge commit `d973c6b`.
+
+No package, installation, or release is part of this delivery. The installed Claude Desktop plugin 0.3.0 is unchanged. Story 0018's behavior reaches Desktop users only through a separately authorized plugin release (proposed 0.3.1, D8). Branch deletion was not authorized, so `story/0018-generic-language-handling` was retained.
