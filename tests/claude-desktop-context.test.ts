@@ -27,9 +27,9 @@ test("maps prior rows, drops the current prompt, skips command rows, and flags t
   assert.deepEqual(layers, {
     conversation: {
       availability: "provided",
+      // Two adjacent tool-activity rows are one marker (Story 0037 §5 step 3).
       value: [
         { role: "user", text: TASK },
-        { role: "tool", text: "" },
         { role: "tool", text: "" },
         { role: "assistant", text: "Shall I start?" },
       ],

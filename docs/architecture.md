@@ -100,7 +100,7 @@ Released as the project's first package, Claude Desktop plugin 0.2.0 (2026-12-08
   - Approvals and anaphoric references resolve to the nearest prior user task in a complete window, and abstain without it. An explicit operation plus a reference takes that task's risk and scope as floors, never lower.
   - Tool content is flagged, never read. Older history outside the 4-message window is not incompleteness.
   - OpenCode supplies the messages before the correlated current message.
-  - Claude Desktop reads `$.session.messages({ last: 6 })` once per eligible AUTO or ADVISOR turn. A conversation is partial after an observed compaction or a resume. MANUAL never reads.
+  - Claude Desktop reads `$.session.messages({ last: 12 })` once per eligible AUTO or ADVISOR turn; non-conversational rows are filtered before selection (Story 0037). A conversation is partial after an observed compaction or a resume. MANUAL never reads.
   - Only the availability label appears in diagnostics.
 - **Evaluation:** shared and layered. Task understanding, provider model selection, provider effort selection, and platform execution correctness are measured separately. Historical corpora are regression guardrails only.
 

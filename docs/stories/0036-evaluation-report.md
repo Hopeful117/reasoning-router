@@ -10,6 +10,7 @@ Sources: `/tmp/rr-live-0036-combined/` (results and forwarder records), `labels-
 
 - **X1 did not produce a candidate that was applied.** The adapter recorded `timeout (not compared)`. The forwarder received a 200 response with a candidate after the 2000 ms deadline (auxiliary-to-primary gap 2,045 ms). Under the adapter's rules a late result is never applied, so X1 has no semantic candidate. §13.3 counted it as valid.
 - **Adapter-used candidates: 19.** F-I3's candidate text was not captured by the defective forwarder, but its status line shows a candidate outcome, so it counts as used. Its semantic scores are therefore unavailable.
+- **Incorrect risk additions, v2: 5/13, not 8/13.** §5 was right. §6 and §11 had inverted the count (8 is the number of scored cases with no addition). Checked against `scores.json`: v2 `sem.incorrect_risk` is true for I1, F-I4, F-R3, V1, V2. The v1 table (§4, 6/8) uses the same convention and is consistent with its scores.
 - **V1, V2, F-S3, F-S4 risk scoring.** §13 used an empty allowed set for these cases. Under v1 they were not scored for risks (dash). Under v2 they are `risks_required: []` and `risks_allowed: []`, as approved.
 
 ## 2. Scoring rules applied
@@ -81,7 +82,7 @@ Deterministic baseline (v2), over the cases with the same label: task 3/7 dev, 3
 
 - **R1 scope.** The candidate says `multicomponent`, while the label accepts single or multistep. The deterministic baseline passes. This is the only scope regression.
 
-**Incorrect risk additions (v2, 8 of 13 scored cases had at least one):** I1 (concurrency, outside allowed), F-I4, F-R3 (candidate added correctness), V1 and V2 (correctness added to a rename). The rest did not add an incorrect risk. Among the 13, 5 passed.
+**Incorrect risk additions (v2, 5 of 13 scored cases had at least one; table §5 is correct):** I1 (concurrency, outside allowed), F-I4, F-R3 (candidate added correctness), V1 and V2 (correctness added to a rename). The other 8 scored cases did not add an incorrect risk (I2, F-I5, R1, F-R2, F-R4, R5, F-S3, F-S4). Verified against `scores.json` (v2 `sem.incorrect_risk` true for exactly these five).
 
 **Omissions:** none among scored cases (required risks 8 of 8).
 
@@ -162,7 +163,7 @@ Reasons:
 
 - The context mismatch affects four of the twenty cases and is unresolved. It must be resolved before integration.
 - The overlay gives no routing effect in the 11 uncertain cases, which are where semantic assessment would help most.
-- Incorrect risk additions are frequent (8 of 13 scored cases had at least one). Two negative controls moved to a higher model through an added risk. That is the failure the controls are designed to catch.
+- Incorrect risk additions are frequent (5 of 13 scored cases had at least one; 8 of 13 had none). Two negative controls moved to a higher model through an added risk. That is the failure the controls are designed to catch.
 - The sample is 20 synthetic cases, post-hoc labels, and small denominators.
 
 **CONDITIONAL GO for further development limited to:**
