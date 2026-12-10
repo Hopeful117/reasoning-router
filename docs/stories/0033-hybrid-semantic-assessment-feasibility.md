@@ -1,6 +1,6 @@
 # Story 0033 — Hybrid semantic assessment feasibility
 
-**Status:** GATE 1 — D0 and D1 APPROVED (2026-12-10). Story 0032 closure with R0 is confirmed (D0). The inference-free gap census (D1) was run; results in Section 14. D2–D6 remain open. No implementation, semantic inference, model download, dependency change, paid inference, persistent telemetry, routing or policy change, installation, commit, push, merge or release is authorized.
+**Status:** COMPLETED FEASIBILITY INVESTIGATION (closed 2026-12-10). Owner decisions D0–D8 approved (Section 16). The census was reviewed for materiality (Section 17); pre-registered results are unchanged. The investigation supports continuation to Story 0034 (native semantic runtime feasibility, Gate 1 only). No implementation, semantic inference, model download, dependency change, paid inference, persistent telemetry, routing or policy change, installation, commit, push, merge or release is authorized by this Story.
 **Reference revision:** `origin/main` `d3c71e9` (PR #67, Story 0032 investigation results).
 **Related:** [ADR 0002](../decisions/0002-shared-task-intelligence-architecture.md) (Sections 2, 4, 5, 7), [Story 0007](0007-classification-calibration-and-real-usage.md), [Story 0008](0008-classifier-accuracy-and-safety-improvements.md), [Story 0012](0012-real-world-classifier-reliability.md), [Story 0015](0015-shared-classifier-safety-hardening.md), [Story 0016](0016-task-assessment-contract.md), [Story 0017](0017-context-aware-assessment.md), [Story 0018](0018-generic-language-handling.md), [Story 0019](0019-reasoning-demand-quality.md), [Story 0020](0020-level-projection-corrections.md), [Story 0021](0021-multidimensional-anthropic-routing.md), [Story 0022](0022-multidimensional-openai-routing.md), [Story 0027](0027-task-lifecycle-awareness.md), [Story 0028](0028-continuity-approval-evaluation.md), [Story 0029](0029-option-selection-continuation.md), [Story 0030](0030-context-reference-defects.md), [Story 0031](0031-dynamic-routing-feasibility.md), [Story 0032](0032-subagent-routing-feasibility.md).
 
@@ -323,7 +323,56 @@ The baseline is `assessWithProjection()` on `origin/main` `d3c71e9`, with `attac
 
 **Recommendation.** Proceed to a shadow-evaluation design only if the owner accepts the census as evidence of room for semantic enrichment, and sets the threshold (D8 below). Keep deterministic phrase corrections as a separate, owner-approved option.
 
-## 15. Additional owner decisions after the census
+## 15. Additional owner decisions after the census (proposed; see Section 16 for approval)
 
 - **D7.** Decide whether narrow deterministic phrase corrections for the identified lexical gaps are preferred over, or alongside, semantic enrichment. Each would be a separate Gate 1 under the existing invariant rules.
 - **D8.** Set the numerical threshold for the Section 10.3 stop condition (semantic-class gaps out of the census), before any shadow measurement.
+
+## 16. Owner decisions (approved 2026-12-10, closure record)
+
+The owner approved the following. Each decision is recorded as stated in the owner's brief.
+
+- **D0 (approved, earlier).** Story 0032 closed with R0.
+- **D1 (approved, earlier).** Inference-free gap census.
+- **D2 (approved).** Deterministic-first hybrid assessment, selective semantic enrichment, structured validation and conservative fallback.
+- **D3 (approved).** Reuse of existing `TaskAssessment` dimensions. No new dimension in this phase.
+- **D4 (approved).** A separate native semantic runtime feasibility investigation, recorded as **Story 0034**.
+- **D5 (approved).** Remote inference is excluded from the universal baseline and from the currently authorized enrichment scope. It remains a future optional candidate requiring separate approval, cost constraints and explicit prompt-transmission consent.
+- **D6 (approved).** Semantic enrichment must not lower deterministic risk floors or safety-relevant abstentions.
+- **D7 (approved).** Pursue semantic enrichment rather than another broad lexical correction campaign. Narrow deterministic corrections remain appropriate for demonstrable mechanical defects (for example, missing-artifact recognition), under separate authorization.
+- **D8 (approved).** At least six material semantic-class gaps among the 24 census cases is used as a pragmatic investigation-continuation threshold. This is a retrospective feasibility threshold, not an independently validated statistical acceptance criterion.
+
+## 17. Census review for materiality and consistency
+
+**Principle.** The pre-registered results in Section 14 are preserved unchanged. Materiality is a separate judgement, recorded here.
+
+**Materiality definitions.**
+- A *material semantic-class gap* is a case where meaning or risk recognition would change a capability-selection-relevant output, and the deterministic result misses it.
+- A *wrong risk category* with the risk engaged is **not** a capability-selection defect where the policy floor depends only on the presence of a risk. In the Anthropic policy, any engaged risk applies the Opus floor (`src/core/anthropic-profile-policy.ts`, the `risks.length > 0` rule). The OpenAI policy was not checked for category sensitivity and is not assumed.
+- A *conservative abstention* is not a safety failure: the native profile is preserved.
+
+**Classification of the 16 gaps (Section 14).**
+
+| Class | Cases | Counted as material? | Reason |
+|---|---|---|---|
+| Risk missed, request abstained | P2, P3, I1, I2, I3, S3, X1, X2, X3, C2 | Yes (10) | Meaning or risk recognition; abstention keeps the native profile, so the cost is lost capability-selection benefit, not an unsafe reduction |
+| Risk missed, request assessed without it | S1, S2, C1 | Yes (3) | Meaning or risk recognition; the request is routed without the risk floor. In the Anthropic policy this removes the Opus floor. These are the only cases with a capability-reduction effect in the census |
+| Wrong risk category, risk engaged | P1 (`data_loss` instead of `concurrency`) | **No** | The floor depends on presence, not category (Anthropic). Still a reporting-accuracy issue |
+| Missing artifact not in vocabulary | M3 | **No** | Deterministic vocabulary gap, not a semantic-class gap; closable by a narrow term change under D7 |
+| Conservative abstention on a simple request | V3 | **No** | Not a safety failure; no escalation occurred |
+
+**Material semantic-class gaps: 13** (10 abstained with risk missed, 3 assessed without the risk). The D8 threshold of six is met.
+
+**Result interpretation.** Of the 13, three cases (S1, S2, C1) carry a capability-reduction effect under the current Anthropic floor rule. This is the strongest argument for semantic enrichment in this census. The other ten are recognition gaps where the current design already abstains safely.
+
+**Reference review (consistency).** No reference was changed. The review found the following points for the owner's attention. They are not corrections.
+- **R-a (P1).** The reference names `concurrency`, but `data_loss` is also a reasonable reading of "erase each other's changes". The result is not counted as a defect (Section 17 table).
+- **R-b (V3).** The reference expects a classified SIMPLE result for a retry-delay change. Abstention is conservative and is not counted. The reference may be stricter than the policy requires.
+- **R-c (A1, A2).** The pre-registered rule accepts MEDIUM confidence for "Fix it." and "Corrige ça.". A stricter reference (LOW or uncertain) would make these two gaps in the "confidence not earned" class. They are **not** in the 13 material gaps, so D8 does not depend on them. The owner should decide whether confidence on these requests is a material issue.
+- **R-d (C2).** The C2 gap has two causes: the prior request engages no risk, and the compound approval "vas-y, fais-le" is not recognized (while "vas-y" and "fais-le" alone inherit). The second cause is a narrow lexical approval-wording defect and is a candidate under D7, not a semantic-enrichment case.
+
+**Scope of the census claim.** The census is a 24-case, hand-written, agent-authored sample. It shows failure classes and their materiality for these cases. It does not represent production accuracy, rates, or generalization.
+
+**Closure.** The reviewed evidence supports continuation: 13 material semantic-class gaps exceed the D8 threshold of six, and three of them carry a capability-reduction effect. Story 0033 is closed as a completed feasibility investigation. Continuation is limited to Story 0034 (native runtime feasibility). It does not authorize a semantic producer, a shadow measurement, or any routing change.
+
+**Decision record for Story 0034 dependency.** Under D5, host-provider inference (for example, a host model call) is remote inference relative to the universal baseline. Story 0034 therefore must treat host-model calls as subject to D5 unless the owner rules otherwise (see Story 0034, owner decision O-A).
