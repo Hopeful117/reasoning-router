@@ -1,6 +1,6 @@
 # Story 0032 — Subagent routing feasibility
 
-**Status:** GATE 1 APPROVED for investigation (2026-12-10, D1–D3 as recommended, Section 8). Investigation completed locally (Section 10): **Recommendation R0 (status quo)**. No implementation, measurement with inference, dependency change, installation, or release is authorized. Candidate approved as a Story by owner decision D4 of [Story 0031](0031-dynamic-routing-feasibility.md) (2026-12-10).
+**Status:** GATE 1 APPROVED for investigation (2026-12-10, D1–D3 as recommended, Section 8). Investigation completed locally (Section 10): **Recommendation R0 (status quo)**; merged via PR #67 (`d3c71e9`). **Closed with R0 — confirmed by the owner (Story 0033, D0, 2026-12-10).** No implementation, measurement with inference, dependency change, installation, or release is authorized. Candidate approved as a Story by owner decision D4 of [Story 0031](0031-dynamic-routing-feasibility.md) (2026-12-10).
 **Reference revision:** `origin/main` `c7ee2ef` (PR #65, Story 0031 closure).
 **Related:** [Story 0013](0013-claude-desktop-native-adapter-foundation.md) (subagent turns excluded), [Story 0014](0014-anthropic-model-effort-routing.md) (`agentId` excluded; D6 pinning), [Story 0031](0031-dynamic-routing-feasibility.md), [ADR 0001](../decisions/0001-claude-desktop-second-platform.md), [ADR 0002](../decisions/0002-shared-task-intelligence-architecture.md).
 
