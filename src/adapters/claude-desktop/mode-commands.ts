@@ -313,12 +313,43 @@ export function usageLines(usage: unknown): string[] {
   return [`Session usage (CLI-reported, unverified on Desktop): ${cost}, ${Object.keys(record).length} field(s) received`, ...lines]
 }
 
-/** Story 0025 Increment D: one prompt-free line per completed turn, newest first; the count is shown with its limit. */
+/**
+ * Story 0026 Activity: one compact, prompt-free line per completed turn, newest first. Mode, level, the
+ * requested (or recommended, for ADVISOR) profile or the preservation reason, and the end state.
+ */
 export function historyLines(recent: readonly TurnSummary[], limit: number): string[] {
   if (recent.length === 0) return ["No completed turn yet."]
   return [
     `Last ${recent.length} of up to ${limit} completed turn(s), newest first:`,
-    ...recent.map((summary, index) => `${index + 1}. ${modeLabel(summary.modeAtStart)} · ${describeSummary(summary)}${summary.ended === undefined ? "" : ` · ended ${summary.ended}`}`),
+    ...recent.map((summary, index) => {
+      const level = summary.level ?? "no level"
+      const ended = summary.ended === undefined ? "" : ` · ended ${summary.ended}`
+      return `${index + 1}. ${modeLabel(summary.modeAtStart)} · ${level} · ${requestedProfileText(summary)}${ended}`
+    }),
+  ]
+}
+
+/**
+ * Story 0026 Efficiency, detail rows: completions, token sums, the Story 0024 transition and gap counts,
+ * and first and compacted turns. Each count carries its denominator. Shown only while observing with at
+ * least one turn; a class with no usage is not shown as zero tokens.
+ */
+export function efficiencyDetailLines(stats: SessionStats): string[] {
+  const observed = stats.turnsObserved
+  const c = stats.completions
+  const withUsage = observed - stats.turnsWithoutUsage
+  const usage = stats.usage
+  const tokens =
+    withUsage === 0
+      ? "Tokens: not reported for these turns."
+      : `Tokens (${withUsage} of ${observed} turn(s) with usage${stats.turnsPartialUsage === 0 ? "" : `, ${stats.turnsPartialUsage} partial`}): input ${usage.input} · output ${usage.output} · cache read ${usage.cacheRead} · written ${usage.cacheCreation}`
+  return [
+    `Completions (of ${observed}): answered ${c.answered} · aborted ${c.aborted} · errored ${c.errored} · refused ${c.refused} · unknown ${c.unknown}`,
+    tokens,
+    `Cache written on model-change turns: ${stats.modelChangeCacheCreation} (of ${stats.turnsModelChange} model-change turn(s))`,
+    `Model sequence (of ${observed}): ${describeClassCells(stats.transitions, ["none", "preserved", "switch", "switch-back", "unknown"])}`,
+    `Gap since previous turn (of ${observed}): ${describeClassCells(stats.gaps, ["under-5m", "5-60m", "over-60m", "unknown"])}`,
+    `First turns ${stats.firstTurns} · compacted before turn ${stats.compactedTurns} (of ${observed})`,
   ]
 }
 

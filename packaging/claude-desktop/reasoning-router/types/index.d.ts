@@ -66,6 +66,7 @@ declare module 'claude-code' {
       latest: RouterTurnSummary | null
       probe: RouterProbeResult | null
       isProbeArmed: boolean
+      section: 'overview' | 'efficiency' | 'activity'
     }
   }
 }

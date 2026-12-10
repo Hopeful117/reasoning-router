@@ -33,9 +33,9 @@ test("history is cleared with the session and holds no prompt text", async () =>
 
 test("the pane lists history with a count and its limit, and says when there is none", () => {
   assert.deepEqual(historyLines([], 10), ["No completed turn yet."])
-  const text = JSON.stringify(renderPane(h, els, { mode: "auto", summary: null, config: ALL, observing: false, recent: [], usage: undefined }))
+  const text = JSON.stringify(renderPane(h, els, { mode: "auto", summary: null, config: ALL, observing: false, recent: [], usage: undefined, section: "activity" }))
   assert.match(text, /No completed turn yet\./)
-  assert.match(text, /Recent turns \(volatile, this session, prompt-free\)/)
+  assert.match(text, /Activity \(volatile, this session, prompt-free\)/)
 })
 
 test("usage: an absent API is reported as not reported, and an unknown shape never shows its values", () => {
@@ -57,6 +57,6 @@ test("usage: a null or non-object value is reported as not reported", () => {
 })
 
 test("negative control: the pane would show a recognized cost, so the check can fail", () => {
-  const text = JSON.stringify(renderPane(h, els, { mode: "auto", summary: null, config: ALL, observing: false, recent: [], usage: { total_cost_usd: 0.5 } }))
+  const text = JSON.stringify(renderPane(h, els, { mode: "auto", summary: null, config: ALL, observing: false, recent: [], usage: { total_cost_usd: 0.5 }, section: "efficiency" }))
   assert.match(text, /cost \$0\.5000/)
 })
