@@ -6,8 +6,8 @@ import { cacheReadRatio } from "../../core/routing-observation.ts"
 import type { RoutingConfig, SessionCounters, TurnSummary } from "./turn-correlation.ts"
 
 export const COMMAND_NAME = "reasoning-router"
-export const COMMAND_DESCRIPTION = "Reasoning Router mode: manual, advisor, auto, status, or probe"
-export const COMMAND_ARGUMENT_HINT = "[status|manual|advisor|auto|probe|observe on|observe off]"
+export const COMMAND_DESCRIPTION = "Reasoning Router mode: manual, advisor, auto, status, probe, or panel"
+export const COMMAND_ARGUMENT_HINT = "[status|manual|advisor|auto|probe|panel|observe on|observe off]"
 
 /** Origin metadata recorded by the one-shot Q4 probe; never prompt content. */
 export type ProbeResult = {
@@ -20,6 +20,7 @@ export type CommandAction =
   | { kind: "status" }
   | { kind: "set-mode"; mode: ReasoningMode }
   | { kind: "probe" }
+  | { kind: "panel" }
   | { kind: "observe"; on: boolean }
   | { kind: "help" }
   | { kind: "usage" }
@@ -29,6 +30,7 @@ export function parseCommand(args: unknown): CommandAction {
   const trimmed = args.trim()
   if (trimmed === "" || trimmed === "status") return { kind: "status" }
   if (trimmed === "probe") return { kind: "probe" }
+  if (trimmed === "panel") return { kind: "panel" }
   if (trimmed === "help") return { kind: "help" }
   if (trimmed === "observe on" || trimmed === "observe off") return { kind: "observe", on: trimmed === "observe on" }
   const mode = parseModeArgument(trimmed)
@@ -45,6 +47,7 @@ export const HELP_TEXT = [
   "  advisor         classify submitted turns and show a recommendation; never applied",
   "  auto            route model and effort for owner-enabled targets, per turn",
   "  probe           arm a one-shot probe that records prompt origin metadata; the next prompt is not sent",
+  "  panel           open the Reasoning Router pane (routing overview; display only)",
   "  observe on|off  opt-in, volatile session statistics; off clears them; routing is unchanged",
   "  help            this list",
   "Mode changes apply from the next turn. Observation is off by default and is never written to disk.",
@@ -191,6 +194,28 @@ function decisionText(summary: TurnSummary): string | undefined {
     return `preserved: ${summary.decisionReason === undefined ? "not evaluated" : PRESERVE_TEXT[summary.decisionReason]}${blocked}`
   }
   return undefined
+}
+
+export const PANEL_OPENED_TEXT = "Reasoning Router panel opened. It shows the routing overview for the latest turn."
+export const PANEL_WAITING_TEXT = "Reasoning Router panel is waiting for a Claude Desktop surface; it opens when one attaches."
+
+/**
+ * Story 0025 Increment A band line: what the latest turn requested, labelled as a request. In ADVISOR
+ * the text is a recommendation, never applied. Display only; no new routing input.
+ */
+export function requestedProfileText(summary: TurnSummary): string {
+  if (summary.eligibility !== "ELIGIBLE") return `preserved: ${INELIGIBLE_TEXT[summary.eligibility]}`
+  if (summary.abstention !== undefined) return `preserved: ${ABSTENTION_TEXT[summary.abstention]}`
+  if (summary.level === undefined || summary.recommendedModel === undefined) return "preserved: not evaluated"
+  if (summary.modeAtStart === "advisor") {
+    return `recommends ${modelLabel(summary.recommendedModel)} / ${summary.recommendedEffort} (not applied)`
+  }
+  if (summary.decision === "PROFILE") return `requested ${modelLabel(summary.requestedModel)} / ${summary.requestedEffort}`
+  if (summary.decision === "EFFORT_ONLY") return `requested effort ${summary.requestedEffort} on native ${modelLabel(summary.nativeModel)}`
+  if (summary.decision === "PRESERVE") {
+    return `preserved: ${summary.decisionReason === undefined ? "not evaluated" : PRESERVE_TEXT[summary.decisionReason]}`
+  }
+  return "pending"
 }
 
 /** Prompt-free description of one turn's decision, distinguishing native, recommended, and requested profiles. */

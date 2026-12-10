@@ -4,6 +4,8 @@ import {
   COMMAND_ARGUMENT_HINT,
   COMMAND_DESCRIPTION,
   COMMAND_NAME,
+  PANEL_OPENED_TEXT,
+  PANEL_WAITING_TEXT,
   PROBE_ARMED_TEXT,
   PROBE_DROP_REASON,
   HELP_TEXT,
@@ -14,6 +16,7 @@ import {
   type ProbeResult,
 } from "./mode-commands.ts"
 import type { ModApi, On } from "./mod-types.ts"
+import { PANE_ID, PANE_TITLE, renderPane } from "./panel.ts"
 import { routingConfigFromOptions } from "./routing-config.ts"
 import { conversationFromSession, SESSION_MESSAGES_READ, TranscriptHistory } from "./session-context.ts"
 import { TurnCorrelator, type TurnSummary } from "./turn-correlation.ts"
@@ -56,6 +59,25 @@ async function setMode($: ModApi, mode: ReasoningMode): Promise<void> {
   await $.state.set(MODE, mode)
 }
 
+/** Story 0025: opens the pane; a refused open reads as not placed, never as a routing change. */
+async function openPanel($: ModApi): Promise<boolean> {
+  try {
+    return (await $.ui.open({ id: PANE_ID, title: PANE_TITLE, closeOnEscape: true })).isPlaced
+  } catch {
+    return false
+  }
+}
+
+/** Band press: a pane that waits for a surface is announced with a toast, not a state change. */
+async function openPanelFromBand($: ModApi): Promise<void> {
+  if (await openPanel($)) return
+  try {
+    await $.ui.toast(PANEL_WAITING_TEXT)
+  } catch {
+    // Display only; a refused toast leaves the band unchanged.
+  }
+}
+
 /**
  * Story 0013/0014 Claude Desktop adapter. MANUAL (default) never mutates a request; ADVISOR only
  * displays; AUTO rewrites `model` and `effort` (or `effort` alone) on eligible main-loop steps,
@@ -84,6 +106,12 @@ export const register = (on: On, options?: unknown) => {
   on("session.end", async ($, e, next) => {
     correlator.reset()
     try {
+      // Story 0025: the pane is session-scoped; a failed close leaves the host's own disposal.
+      await $.ui.close({ id: PANE_ID })
+    } catch {
+      // Nothing to close, or the host already removed it.
+    }
+    try {
       await Promise.all([
         $.state.set(MODE, "manual"),
         $.state.set(LATEST, null),
@@ -105,6 +133,10 @@ export const register = (on: On, options?: unknown) => {
     if (action.kind === "probe") {
       await $.state.set(PROBE_ARMED, true)
       return { text: PROBE_ARMED_TEXT, isTextDisplayOnly: true }
+    }
+    if (action.kind === "panel") {
+      const placed = await openPanel($)
+      return { text: placed ? PANEL_OPENED_TEXT : PANEL_WAITING_TEXT, isTextDisplayOnly: true }
     }
     if (action.kind === "observe") {
       correlator.setObserving(action.on)
@@ -222,8 +254,20 @@ export const register = (on: On, options?: unknown) => {
       summary: await readLatest($),
       probe: await readProbe($),
       isProbeArmed: await readProbeArmed($),
-      observing: correlator.observing,
     }
-    return renderBand(h, $.ui.resolve(e), view, (mode) => setMode($, mode))
+    return renderBand(
+      h,
+      $.ui.resolve(e),
+      view,
+      (mode) => setMode($, mode),
+      () => openPanelFromBand($),
+    )
+  })
+
+  // Story 0025: the native pane reads the same state the band reads; drawing stays pure.
+  on("ui.render", { component: "Pane", requestId: PANE_ID }, async ($, e, next) => {
+    if (e.requestId !== PANE_ID) return next(e)
+    const view = { mode: await readMode($), summary: await readLatest($), config, observing: correlator.observing }
+    return renderPane(h, $.ui.resolve(e), view)
   })
 }

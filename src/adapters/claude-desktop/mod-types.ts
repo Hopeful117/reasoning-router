@@ -18,6 +18,11 @@ export type ModApi = {
   }
   ui: {
     resolve(e: unknown): BandElements
+    /** Story 0025: opens the native pane. `isPlaced` is false while no surface places panes yet. */
+    open(spec: { id: string; title?: string; closeOnEscape?: boolean }): Promise<{ isPlaced: boolean; reason?: string }>
+    /** Story 0025: closes the pane by id; a missing pane is a no-op. */
+    close(spec: { id: string }): Promise<unknown>
+    toast(text: string): Promise<unknown>
   }
   clock: {
     now(): Promise<number>
@@ -42,6 +47,7 @@ export type TurnStepEvent = { turnId?: unknown; index?: unknown; model?: unknown
 export type SessionCompactEvent = { agentId?: unknown; trigger?: unknown }
 export type TurnCompleteEvent = { turnId?: unknown; agentId?: unknown; reason?: unknown }
 export type AbovePromptEvent = { props?: { hasSurvey?: unknown } }
+export type PaneRenderEvent = { requestId?: unknown; component?: unknown }
 
 type Next<E> = (e: E) => Promise<unknown>
 type Hook<E> = ($: ModApi, e: E, next: Next<E>) => unknown
@@ -57,4 +63,5 @@ export type On = {
   (event: "turn.step", hook: StreamHook<TurnStepEvent>): unknown
   (event: "turn.complete", hook: Hook<TurnCompleteEvent>): unknown
   (event: "ui.render", matcher: { component: "AbovePrompt" }, hook: Hook<AbovePromptEvent>): unknown
+  (event: "ui.render", matcher: { component: "Pane"; requestId: string }, hook: Hook<PaneRenderEvent>): unknown
 }
