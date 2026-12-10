@@ -11,6 +11,16 @@ Notable changes to Reasoning Router will be documented here. The Claude Desktop 
   - OpenAI ADVISOR: the recommended model follows capability need (deliberation base, Sol 6.2 for engaged risk, Astra 6.2 for EXPERT) and effort follows demand on that model's scale, capped at `high`. New rationale text.
   - On the V1.2 calibration and Story 0012 corpora, 12 of 115 classified records change AUTO effort and 12 change ADVISOR profile; no task with an engaged risk gets a lower AUTO effort. OpenCode runtime behavior is not qualified. The Claude Desktop plugin is unchanged (its bundle is byte-identical to 0.4.0).
 
+## Claude Desktop plugin 0.6.4 — prepared, not published
+
+Bundles [Story 0030](docs/stories/0030-context-reference-defects.md) (merged via PR #63): approvals that name the proposed action now resolve to the prior request.
+
+- Requests such as "Proceed with the proposed correction", "Apply the proposed fix", "Applique la correction proposée" and "On part sur cette approche" inherit the prior request's risk, scope, reasoning demand and level floor when the nearest assistant message proposed something. Without a proposal, with partial context, or in requests longer than 10 words, they stay uncertain.
+- Effect on AUTO: an approval of a high-demand proposal keeps its escalation (for example, Sonnet/high instead of Sonnet/medium for "Apply the proposed fix").
+- Qualified with `npm run qualify:claude` on Claude Code 2.1.335 (local fake API).
+- The same shared classifier change applies to OpenCode. The OpenCode evaluation is deferred by the owner; OpenCode routing for these phrasings is not measured in this release.
+- Not yet tagged, published or installed.
+
 ## Claude Desktop plugin 0.6.3 — 2026-12-10
 
 Bundles the Claude Desktop AUTO change of [Story 0029](docs/stories/0029-option-selection-continuation.md) (owner decision, extends Story 0014 D8). Routing for the other platforms is unchanged by this entry.
