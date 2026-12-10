@@ -83,13 +83,16 @@ test("an unfinished turn is counted as an unknown duration, never as a fast one"
   assert.equal(correlator.observation?.durations["under-30s"], 0)
 })
 
-test("observation off: the pane has no Efficiency section", () => {
-  const pane = renderPane(
-    (type, props, ...children) => ({ type, props, children }),
-    { Box: "Box", Text: "Text", Button: "Button" },
-    { mode: "auto", summary: null, config: ALL, observing: false },
+test("observation off: the Efficiency section shows the enable hint and no counts (Story 0026 D2)", () => {
+  const pane = JSON.stringify(
+    renderPane(
+      (type, props, ...children) => ({ type, props, children }),
+      { Box: "Box", Text: "Text", Button: "Button" },
+      { mode: "auto", summary: null, config: ALL, observing: false, section: "efficiency" },
+    ),
   )
-  assert.doesNotMatch(JSON.stringify(pane), /Efficiency/)
+  assert.match(pane, /Observation is off\. Run `\/reasoning-router observe on`/)
+  assert.doesNotMatch(pane, /Turns observed|Completions \(of/)
 })
 
 test("observation on: the Efficiency lines show each count with its denominator", () => {
@@ -111,7 +114,7 @@ test("the pane's Efficiency text carries no prompt text and no savings, speed or
     renderPane(
       (type, props, ...children) => ({ type, props, children }),
       { Box: "Box", Text: "Text", Button: "Button" },
-      { mode: "auto", summary: null, config: ALL, observing: true, observation: stats },
+      { mode: "auto", summary: null, config: ALL, observing: true, observation: stats, section: "efficiency" },
     ),
   )
   assert.match(text, /Efficiency \(observed, this session, volatile\)/)

@@ -5,7 +5,8 @@
  */
 import type { BandElements } from "./band.ts"
 
-export type StateKey = "mode" | "latest" | "probe" | "isProbeArmed"
+/** Story 0026: `section` is the pane's selected section, volatile and reset on session end. */
+export type StateKey = "mode" | "latest" | "probe" | "isProbeArmed" | "section"
 export type StateRef = { readonly plugin: "reasoning-router"; readonly key: StateKey }
 
 export type ModApi = {

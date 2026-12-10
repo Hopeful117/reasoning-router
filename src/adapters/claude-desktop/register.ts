@@ -16,7 +16,7 @@ import {
   type ProbeResult,
 } from "./mode-commands.ts"
 import type { ModApi, On } from "./mod-types.ts"
-import { PANE_ID, PANE_TITLE, renderPane } from "./panel.ts"
+import { PANE_ID, PANE_TITLE, paneSection, renderPane, type PaneSection } from "./panel.ts"
 import { routingConfigFromOptions } from "./routing-config.ts"
 import { conversationFromSession, SESSION_MESSAGES_READ, TranscriptHistory } from "./session-context.ts"
 import { TurnCorrelator, type TurnSummary } from "./turn-correlation.ts"
@@ -28,6 +28,12 @@ const MODE = { plugin: "reasoning-router", key: "mode" } as const
 const LATEST = { plugin: "reasoning-router", key: "latest" } as const
 const PROBE = { plugin: "reasoning-router", key: "probe" } as const
 const PROBE_ARMED = { plugin: "reasoning-router", key: "isProbeArmed" } as const
+const SECTION = { plugin: "reasoning-router", key: "section" } as const
+
+/** Story 0026: the selected section; a missing or unknown value reads as the Overview. */
+async function readSection($: ModApi): Promise<PaneSection> {
+  return paneSection((await $.state.get(SECTION)).value)
+}
 
 async function readMode($: ModApi): Promise<ReasoningMode> {
   return modeFromStoredMode((await $.state.get(MODE)).value)
@@ -127,6 +133,7 @@ export const register = (on: On, options?: unknown) => {
         $.state.set(LATEST, null),
         $.state.set(PROBE, null),
         $.state.set(PROBE_ARMED, false),
+        $.state.set(SECTION, "overview"),
       ])
     } catch {
       // State is session-scoped; a failed reset still leaves the new session at its default.
@@ -285,6 +292,9 @@ export const register = (on: On, options?: unknown) => {
       ...(correlator.observation === undefined ? {} : { observation: correlator.observation }),
       recent: correlator.recentTurns,
       usage: await readSessionUsage($),
+      section: await readSection($),
+      // Story 0026: a press writes only the section, in this handler; rendering writes nothing.
+      onSection: (section: PaneSection) => $.state.set(SECTION, section),
     }
     return renderPane(h, $.ui.resolve(e), view)
   })

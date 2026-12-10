@@ -1,6 +1,6 @@
 # Engineering Story 0024 — Cache-Aware Routing & Model Continuity
 
-**Status:** GATE 1 PROPOSAL (2026-12-10). Owner approved Increment 1 only (2026-12-10, Section 13). Increment 1 implemented and validated locally, not committed. Increment 2 is not authorized.
+**Status:** GATE 1 PROPOSAL (2026-12-10). Owner approved Increment 1 only (2026-12-10, Section 13). Increment 1 implemented, validated locally and MERGED to `main` via PR #51 (merge `4dd0773`, commit `5f9d1a2`); the record below was updated 2026-12-10 from "not committed". Increment 2 is not authorized.
 **Initiative:** Routing efficiency after Stories 0021–0023 (Claude Desktop first; OpenCode unchanged).
 **Platforms:** Claude Desktop (Anthropic policy and Desktop adapter). The observation contract in Section 4.2 is provider-independent; cache semantics described here are Anthropic-specific and are not carried into `src/core/` generically.
 **Reference revision:** `origin/main` `64d1219` (= tag `claude-desktop-v0.5.1`, remote annotated tag object `bfccd95`). Verified 2026-12-10.
@@ -286,7 +286,7 @@ These are binding for any increment of this Story.
 
 ## 13. Gate 2 implementation record: Increment 1 (2026-12-10)
 
-**Owner approval:** "Approve Increment 1" (2026-12-10). Scope: Section 6 Increment 1 only. Observation only; no routing, guard, effort, catalog, `userConfig`, or OpenCode change. Not committed, pushed, merged, released, or installed.
+**Owner approval:** "Approve Increment 1" (2026-12-10). Scope: Section 6 Increment 1 only. Observation only; no routing, guard, effort, catalog, `userConfig`, or OpenCode change. Committed and merged to `main` via PR #51 (commit `5f9d1a2`, merge `4dd0773`). Not released as its own version; the code is part of the Claude Desktop 0.6.1 build from `main` (`671d83c`, per its PROVENANCE). Not authorized: Increment 2, any routing change.
 
 ### 13.1 Changed files (uncommitted)
 

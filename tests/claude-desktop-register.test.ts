@@ -24,6 +24,7 @@ function harness(options?: unknown) {
     hooks.set(key, (maybeHook ?? matcherOrHook) as (...args: unknown[]) => unknown)
   }) as unknown as On
   const state = new Map<string, unknown>()
+  const writes: string[] = [] // Story 0026: every state key written, in order (render must add none)
   const clock = { now: 1_000_000 }
   const commands: unknown[] = []
   const opened: { id: string; closeOnEscape?: boolean }[] = []
@@ -34,6 +35,7 @@ function harness(options?: unknown) {
     state: {
       get: async (ref) => (state.has(ref.key) ? { value: state.get(ref.key), version: 1 } : { version: 0 }),
       set: async (ref, value) => {
+        writes.push(ref.key)
         state.set(ref.key, value)
         return { isSet: true }
       },
@@ -90,7 +92,7 @@ function harness(options?: unknown) {
     await call("turn.start", { text, turnId })
     return result
   }
-  return { hooks, state, commands, call, step, submit, submitQueued, clock, opened, closed, toasts, openResult }
+  return { hooks, state, writes, commands, call, step, submit, submitQueued, clock, opened, closed, toasts, openResult }
 }
 
 const stepEvent = (overrides: Record<string, unknown> = {}) => ({
@@ -426,4 +428,43 @@ test("the requested profile is labelled as a request, and ADVISOR text is a reco
     "requested effort high on native Opus 5.5",
   )
   assert.equal(requestedProfileText({ ...base, modeAtStart: "advisor" }), "recommends Sonnet 5.5 / high (not applied)")
+})
+
+// Story 0026: the pane's section strip. Buttons write only `section`; rendering writes nothing.
+function findButton(node: unknown, key: string): Element | undefined {
+  if (typeof node !== "object" || node === null) return undefined
+  const el = node as Element
+  if (el.props?.key === key) return el
+  for (const child of el.children ?? []) {
+    const found = findButton(child, key)
+    if (found !== undefined) return found
+  }
+  return undefined
+}
+
+const PANE_EVENT = { component: "Pane", requestId: "reasoning-router", props: {} }
+
+test("Story 0026: section buttons write only the section, rendering writes nothing, and the section resets on session end", async () => {
+  const h = harness()
+  await h.call("command.run", { command: "reasoning-router", args: "auto" })
+  h.writes.length = 0
+  const pane = (await h.call("ui.render", PANE_EVENT)) as Element
+  assert.deepEqual(h.writes, [], "rendering the pane writes no state")
+  assert.ok(strings(pane).includes("Overview ✓"), "the Overview is selected by default")
+  await (findButton(pane, "section-efficiency")?.props?.onPress as () => Promise<void>)()
+  assert.deepEqual(h.writes, ["section"], "a section press writes the section key only")
+  assert.equal(h.state.get("mode"), "auto", "a section press changes no mode")
+  const after = (await h.call("ui.render", PANE_EVENT)) as Element
+  assert.ok(strings(after).includes("Efficiency ✓"), "the selected section is marked")
+  assert.ok(!strings(after).some((line) => line.startsWith("Assessment: ")), "the Overview body is not shown")
+  await h.call("session.end", { reason: "other", sessionId: "s1", resume: false }, async (x) => x)
+  assert.equal(h.state.get("section"), "overview", "session end resets the section")
+})
+
+test("Story 0026: a missing or unknown stored section reads as the Overview", async () => {
+  const h = harness()
+  h.state.set("section", "not-a-section")
+  const pane = (await h.call("ui.render", PANE_EVENT)) as Element
+  assert.ok(strings(pane).includes("Overview ✓"))
+  assert.ok(strings(pane).includes("MANUAL preserves native settings; nothing is classified."), "the default mode is MANUAL")
 })
