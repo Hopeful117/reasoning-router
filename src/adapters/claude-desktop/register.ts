@@ -33,6 +33,16 @@ async function readMode($: ModApi): Promise<ReasoningMode> {
   return modeFromStoredMode((await $.state.get(MODE)).value)
 }
 
+/** Story 0025 Increment C′: fail-open host read; an absent or failing API is shown as not reported. */
+async function readSessionUsage($: ModApi): Promise<unknown> {
+  try {
+    // Called in the engine's `$.noun.event(...)` form: `$.session` is not a value the engine accepts on its own.
+    return await $.session!.usage!()
+  } catch {
+    return undefined
+  }
+}
+
 async function readLatest($: ModApi): Promise<TurnSummary | null> {
   const { value } = await $.state.get(LATEST)
   return typeof value === "object" && value !== null ? (value as TurnSummary) : null
@@ -267,7 +277,15 @@ export const register = (on: On, options?: unknown) => {
   // Story 0025: the native pane reads the same state the band reads; drawing stays pure.
   on("ui.render", { component: "Pane", requestId: PANE_ID }, async ($, e, next) => {
     if (e.requestId !== PANE_ID) return next(e)
-    const view = { mode: await readMode($), summary: await readLatest($), config, observing: correlator.observing }
+    const view = {
+      mode: await readMode($),
+      summary: await readLatest($),
+      config,
+      observing: correlator.observing,
+      ...(correlator.observation === undefined ? {} : { observation: correlator.observation }),
+      recent: correlator.recentTurns,
+      usage: await readSessionUsage($),
+    }
     return renderPane(h, $.ui.resolve(e), view)
   })
 }

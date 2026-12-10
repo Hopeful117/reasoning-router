@@ -17,8 +17,17 @@ export type TransitionClass = "none" | "preserved" | "switch" | "switch-back" | 
 /** Story 0024 Increment 1: time since the previous main-loop turn completed, bucketed. */
 export type GapBucket = "under-5m" | "5-60m" | "over-60m" | "unknown"
 
+/** Story 0025 Increment C: wall-clock duration of one main-loop turn, bucketed. */
+export type DurationBucket = "under-30s" | "30s-5m" | "over-5m" | "unknown"
+
 export const TRANSITION_CLASSES: readonly TransitionClass[] = ["none", "preserved", "switch", "switch-back", "unknown"]
 export const GAP_BUCKETS: readonly GapBucket[] = ["under-5m", "5-60m", "over-60m", "unknown"]
+export const DURATION_BUCKETS: readonly DurationBucket[] = ["under-30s", "30s-5m", "over-5m", "unknown"]
+
+/** Story 0025 Increment C: distinct answering-model labels kept before further models count as `other`. */
+export const MAX_MODEL_LABELS = 6
+export const UNREPORTED_MODEL = "unreported"
+export const OTHER_MODEL = "other"
 
 /** Token sums and turn counts for one class; sums include only turns that reported usage. */
 export type ClassCell = { turns: number; withUsage: number; cacheRead: number; cacheCreation: number }
@@ -45,6 +54,10 @@ export type TurnObservation = {
   steps: { seen: number; withUsage: number; duplicates: number }
   usage?: { input: number; output: number; cacheRead: number; cacheCreation: number }
   completion: CompletionStatus
+  /** Story 0025 Increment C: the model the API reported for the turn; absent when not reported. */
+  answeringModel?: string
+  /** Story 0025 Increment C: wall-clock duration from turn start to completion; absent when unknown. */
+  durationMs?: number
 }
 
 export type SessionStats = {
@@ -72,10 +85,21 @@ export type SessionStats = {
   gaps: Record<GapBucket, ClassCell>
   firstTurns: number
   compactedTurns: number
+  /** Story 0025 Increment C: turns per answering model label (bounded; see MAX_MODEL_LABELS). */
+  models: Record<string, number>
+  /** Story 0025 Increment C: turns per duration bucket. */
+  durations: Record<DurationBucket, number>
 }
 
 function emptyCell(): ClassCell {
   return { turns: 0, withUsage: 0, cacheRead: 0, cacheCreation: 0 }
+}
+
+/** Story 0025 Increment C: a turn's wall-clock duration is bucketed; unknown when missing or negative. */
+export function durationBucket(durationMs: number | undefined): DurationBucket {
+  if (durationMs === undefined || !Number.isFinite(durationMs) || durationMs < 0) return "unknown"
+  if (durationMs < 30_000) return "under-30s"
+  return durationMs <= 5 * 60_000 ? "30s-5m" : "over-5m"
 }
 
 export function emptySessionStats(): SessionStats {
@@ -98,7 +122,20 @@ export function emptySessionStats(): SessionStats {
     gaps: { "under-5m": emptyCell(), "5-60m": emptyCell(), "over-60m": emptyCell(), unknown: emptyCell() },
     firstTurns: 0,
     compactedTurns: 0,
+    models: {},
+    durations: { "under-30s": 0, "30s-5m": 0, "over-5m": 0, unknown: 0 },
   }
+}
+
+/**
+ * Model labels are bounded: once MAX_MODEL_LABELS real model labels exist, further models fold into `other`.
+ * `unreported` is never folded, so a turn without a reported model is not mistaken for another model.
+ */
+function countModel(models: Record<string, number>, answeringModel: string | undefined): void {
+  const label = answeringModel ?? UNREPORTED_MODEL
+  if (label === UNREPORTED_MODEL || label in models) models[label] = (models[label] ?? 0) + 1
+  else if (Object.keys(models).filter((key) => key !== UNREPORTED_MODEL && key !== OTHER_MODEL).length < MAX_MODEL_LABELS) models[label] = 1
+  else models[OTHER_MODEL] = (models[OTHER_MODEL] ?? 0) + 1
 }
 
 function addToCell(cell: ClassCell, turn: TurnObservation): void {
@@ -114,6 +151,8 @@ export function foldObservation(stats: SessionStats, turn: TurnObservation): voi
   stats.turnsObserved += 1
   addToCell(stats.transitions[turn.transition ?? "unknown"], turn)
   addToCell(stats.gaps[turn.gap ?? "unknown"], turn)
+  countModel(stats.models, turn.answeringModel)
+  stats.durations[durationBucket(turn.durationMs)] += 1
   if (turn.firstTurn === true) stats.firstTurns += 1
   if (turn.compacted === true) stats.compactedTurns += 1
   if (turn.correlated) stats.turnsCorrelated += 1

@@ -207,6 +207,10 @@ export class TurnCorrelator {
   /** Story 0023: opt-in, volatile observation. Undefined while observation is off (the default). */
   private stats: SessionStats | undefined
   private readonly accumulators = new Map<string, ObservationAccumulator>()
+  /** Story 0025 Increment C: turn start times for the observed duration; kept out of the display summary. */
+  private readonly startTimes = new Map<string, number>()
+  /** Story 0025 Increment D: the latest completed main-loop turns, newest first; bounded, volatile, prompt-free. */
+  private readonly recent: TurnSummary[] = []
   /** Story 0024 Increment 1: undefined before the first main-loop turn of the session. */
   private carry: SequenceCarry | "broken" | undefined
   private lastCompletedAt: number | undefined
@@ -291,6 +295,7 @@ export class TurnCorrelator {
     }
     this.records.set(input.turnId, record)
     this.accumulators.set(input.turnId, { input: 0, output: 0, usedSteps: new Set(), duplicates: 0, answeredSeen: false })
+    if (Number.isFinite(input.now)) this.startTimes.set(input.turnId, input.now)
     if (typeof input.text !== "string" || input.text.length === 0) {
       record.eligibility = "CONTINUATION"
       return summarize(record)
@@ -400,6 +405,12 @@ export class TurnCorrelator {
     record.ended = isEndReason(input.reason) ? input.reason : "unknown"
     this.settleSequence(record)
     this.lastCompletedAt = typeof input.now === "number" && Number.isFinite(input.now) ? input.now : undefined
+    const startedAt = this.startTimes.get(record.turnId)
+    this.startTimes.delete(record.turnId)
+    const durationMs =
+      this.lastCompletedAt !== undefined && startedAt !== undefined && this.lastCompletedAt >= startedAt
+        ? this.lastCompletedAt - startedAt
+        : undefined
     const applied = record.modeAtStart === "auto" && record.stepsOverridden > 0
     const switched = applied && record.pinned?.kind === "profile"
     if (switched && (record.ended === "error" || record.ended === "refusal") && record.requestedModel !== undefined) {
@@ -412,8 +423,16 @@ export class TurnCorrelator {
     if (switched) this.counters.cacheCreationOnSwitchTurns += creation
     else this.counters.cacheCreationOnOtherTurns += creation
     record.session = this.sessionCounters()
-    this.foldRecord(record, completionOf(record.ended))
-    return summarize(record)
+    this.foldRecord(record, completionOf(record.ended), durationMs)
+    const summary = summarize(record)
+    this.recent.unshift({ ...summary })
+    if (this.recent.length > RECENT_TURN_LIMIT) this.recent.length = RECENT_TURN_LIMIT
+    return summary
+  }
+
+  /** Story 0025 Increment D: the latest completed turns, newest first. Cleared with the session. */
+  get recentTurns(): readonly TurnSummary[] {
+    return this.recent
   }
 
   /** Story 0023 opt-in observation. Turning it on starts from zero; turning it off clears the counters. */
@@ -483,6 +502,8 @@ export class TurnCorrelator {
     this.slot = undefined
     this.records.clear()
     this.accumulators.clear()
+    this.startTimes.clear()
+    this.recent.length = 0
     this.stats = undefined
     this.unavailable.clear()
     this.contextEstimate = undefined
@@ -506,23 +527,24 @@ export class TurnCorrelator {
     }
     this.records.clear()
     this.accumulators.clear()
+    this.startTimes.clear()
   }
 
-  private foldRecord(record: TurnRecord, completion: CompletionStatus): void {
+  private foldRecord(record: TurnRecord, completion: CompletionStatus, durationMs?: number): void {
     if (this.stats === undefined) {
       this.accumulators.delete(record.turnId)
       return
     }
     // Observation never affects routing or the response: a failure here drops only the counters.
     try {
-      this.foldRecordInto(record, completion, this.stats)
+      this.foldRecordInto(record, completion, this.stats, durationMs)
     } catch {
       this.stats = undefined
     }
     this.accumulators.delete(record.turnId)
   }
 
-  private foldRecordInto(record: TurnRecord, completion: CompletionStatus, stats: SessionStats): void {
+  private foldRecordInto(record: TurnRecord, completion: CompletionStatus, stats: SessionStats, durationMs: number | undefined): void {
     const accumulator = this.accumulators.get(record.turnId)
     const applied = record.stepsOverridden > 0
     const modelChange = applied && record.modeAtStart === "auto" && record.pinned?.kind === "profile"
@@ -541,6 +563,8 @@ export class TurnCorrelator {
       gap: record.gap ?? "unknown",
       firstTurn: record.firstTurn === true,
       compacted: record.compacted === true,
+      ...(record.answeringModel === undefined ? {} : { answeringModel: record.answeringModel }),
+      ...(durationMs === undefined ? {} : { durationMs }),
       ...(reported === 0
         ? {}
         : {
@@ -622,6 +646,8 @@ export class TurnCorrelator {
 }
 
 const noop = () => {}
+/** Story 0025 Increment D: the bounded history size shown in the native pane. */
+export const RECENT_TURN_LIMIT = 10
 const pass: StepDecision = { kind: "pass" }
 
 /** Story 0024 Increment 1: bucket of the wall-clock gap; unknown when either time is missing or non-monotonic. */
