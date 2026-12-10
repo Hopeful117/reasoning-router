@@ -4,13 +4,20 @@ Notable changes to Reasoning Router will be documented here. The Claude Desktop 
 
 ## Unreleased
 
-- Claude Desktop effort-only fallback extended to native Sonnet 5.5 and Haiku 5.5 (owner decision, 2026-12-10; amends [Story 0014](docs/stories/0014-anthropic-model-effort-routing.md) D8). When a model switch is blocked or no target applies, AUTO now sets effort on native Opus, Sonnet, or Haiku 5.5 and preserves any other native model. Qualified with `npm run qualify:claude` (two new scenarios); provider acceptance is not verified by the local fake API.
-- [Story 0029](docs/stories/0029-option-selection-continuation.md) (Gate 2, uncommitted): a short choice of a numbered option the prior assistant message enumerated resolves to the prior request.
+- [Story 0029](docs/stories/0029-option-selection-continuation.md) (merged via PR #60): a short choice of a numbered option the prior assistant message enumerated resolves to the prior request.
 
 - [Story 0022](docs/stories/0022-multidimensional-openai-routing.md): multidimensional OpenAI routing in the OpenCode adapter, an unreleased development capability.
   - OpenCode AUTO (effort only, exact Luna route, model preserved): effort follows reasoning demand; any engaged risk keeps at least `xhigh`; `max` stays reserved for the EXPERT projection. Breadth no longer raises effort.
   - OpenAI ADVISOR: the recommended model follows capability need (deliberation base, Sol 6.2 for engaged risk, Astra 6.2 for EXPERT) and effort follows demand on that model's scale, capped at `high`. New rationale text.
   - On the V1.2 calibration and Story 0012 corpora, 12 of 115 classified records change AUTO effort and 12 change ADVISOR profile; no task with an engaged risk gets a lower AUTO effort. OpenCode runtime behavior is not qualified. The Claude Desktop plugin is unchanged (its bundle is byte-identical to 0.4.0).
+
+## Claude Desktop plugin 0.6.3 — prepared, not published
+
+Bundles the Claude Desktop AUTO change of [Story 0029](docs/stories/0029-option-selection-continuation.md) (owner decision, extends Story 0014 D8). Routing for the other platforms is unchanged by this entry.
+
+- Effort-only fallback now covers native Opus, Sonnet and Haiku 5.5 when a model switch is blocked or no target applies; other native models still preserve the request.
+- Qualified with `npm run qualify:claude` (two new scenarios for native Sonnet 5.5 and Haiku 5.5) on Claude Code 2.1.335 with a local fake API. Provider acceptance of effort on these models is not verified.
+- Not yet tagged, published or installed; the Desktop runtime check is still owner-led.
 
 ## Claude Desktop plugin 0.6.2 — 2026-12-10
 
