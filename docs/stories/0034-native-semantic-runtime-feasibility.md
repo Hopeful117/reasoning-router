@@ -1,6 +1,6 @@
 # Story 0034 — Native semantic runtime feasibility
 
-**Status:** GATE 1 PROPOSAL (2026-12-10). Investigation only. **Not approved for Gate 2.** No implementation, model selection, model download, dependency change, inference, installation, commit, push, merge or release is authorized.
+**Status:** GATE 1 DECISIONS APPROVED AND GATE 2 QUALIFICATION AUTHORIZED (2026-12-10), for Increments A and B below only. Owner decisions O-A to O-F are recorded in Section 15. Authorized: the bounded Desktop fake-API completion probe (P1, O-B) and the inference-free WASM capability probe (P2, O-C). **Not authorized:** production semantic integration, model selection, model download, paid or real provider inference, dependency change, installation, commit, push, merge or release. Probe results are recorded in Section 16.
 **Origin:** Story 0033 decision D4 (native semantic runtime feasibility), after Story 0033 was closed as a completed feasibility investigation (Story 0033, Section 17).
 **Reference revision:** `origin/main` `226f2bb` (PR #68).
 **Related:** [ADR 0002](../decisions/0002-shared-task-intelligence-architecture.md) (Sections 3, 4, 5), [ADR 0001](../decisions/0001-claude-desktop-second-platform.md), [Story 0013](0013-claude-desktop-native-adapter-foundation.md), [Story 0014](0014-anthropic-model-effort-routing.md), [Story 0023](0023-routing-observability.md), [Story 0031](0031-dynamic-routing-feasibility.md), [Story 0032](0032-subagent-routing-feasibility.md), [Story 0033](0033-hybrid-semantic-assessment-feasibility.md).
@@ -179,3 +179,102 @@ A shadow measurement (Story 0033 Section 9) would follow only after P1 and O-A a
 - No model completion, classification completion, WASM load, process, or filesystem behaviour was observed.
 - Sandbox policy is not fully determined, and was not probed beyond the validator and runtime messages.
 - Numbers for latency, memory, cost and quota are not measured.
+
+## 15. Owner decisions and Gate 2 authorization (2026-12-10)
+
+The owner approved the following. These are recorded as stated in the owner's brief.
+
+- **O-A (approved).** Host-provider inference remains remote inference when it uses a cloud provider. The current enrichment scope is amended to permit its **investigation** as an optional candidate. Any actual provider inference requires separate authorization, explicit consent, resource limits and a cost design.
+- **O-B (approved).** The bounded Desktop fake-API completion probe P1 is authorized.
+- **O-C (approved).** The inference-free WASM capability probe P2 is authorized.
+- **O-D (approved).** Process execution and filesystem access remain outside the authorized candidate scope.
+- **O-E (approved).** An optional user-installed local runtime is a secondary candidate, never a mandatory dependency.
+- **O-F (approved).** OpenCode host generation requires separate runtime qualification before integration.
+
+**Gate 2 authorization (exact scope).** Increment A (Claude Desktop native host inference, `$.model.classify` and `$.model.complete`) and Increment B (embedded WASM, trivial module only), both under these limits:
+- every request targets the isolated local fake Messages API on `127.0.0.1`, with a dummy key and no real provider credentials;
+- synthetic inputs only; no real prompts or user data;
+- no paid inference, no external provider requests, no model download, no model execution;
+- no dependency change, no installation, no production code change, no commit, push, merge or release;
+- probes are disposable, kept outside the repository, and not committed;
+- no claim of provider acceptance, semantic quality, quota consumption or cache behaviour from fake-API evidence.
+
+**Not in this authorization:** OpenCode runtime qualification (O-F), process or filesystem probes (O-D), and any semantic model selection.
+
+## 16. Qualification results
+
+Recorded after the probes run under Section 15. Evidence is fake-API and local only (Claude Code 2.1.335). Probe sources and logs are kept outside the repository (`/tmp/rr-probe-0034a`, `/tmp/rr-probe-0034b`, `/tmp/rr-probe-0034c`) and are not committed.
+
+### 16.1 Verified state
+
+- Worktree at `origin/main` `dcd1594` (PR #69 merged). The only uncommitted change is this file. No production code, dependency, commit, push, merge or release.
+- Fake Messages API on `127.0.0.1:47329` used for all requests; a dummy key; isolated `HOME`. The server was stopped by PID after the runs and the temporary home removed.
+
+### 16.2 Native contracts (Increment A)
+
+- `$.model.complete(args)`: `model`, `prompt`, `maxTokens`, `timeoutMs`. Resolves to a result with `isAnswered`, `reason`, `status`, `text`. Missing `model` is rejected by the host check before any request.
+- `$.model.classify(text, labels, options?)`: positional arguments. `options.model` selects the target (verified: `claude-haiku-5-5` reached the fake API). Resolved a label string (`alpha`).
+
+### 16.3 Fake-API evidence (Increment A)
+
+Negative-control run (`0034c`, five cases in one `turn.start`):
+
+| Case | Host outcome | Fake-API requests | Elapsed |
+|---|---|---|---|
+| Success | `isAnswered` true, `text` `pong` | 1 | 37 ms |
+| Deadline (`timeoutMs` 1000; fake sleeps 4000 ms) | `isAnswered` false, `reason` `aborted` | 1 | 1003 ms |
+| HTTP 500 | `isAnswered` false, `reason` `api-error`, `status` 500 | 3 logged for one call | 1446 ms |
+| Malformed 200 body | `isAnswered` false, `reason` `api-error`, `status` null | 1 | 4 ms |
+| Missing `model` | rejected at the host check | 0 | 1 ms |
+
+Success run (`0034a`): classify with `options.model` reached the fake API as `claude-haiku-5-5`; complete reached it as `claude-haiku-5-5`.
+
+Ordering and pinning, both runs: all auxiliary requests were logged before the first main-loop request, and the main `turn.step` fired after them. The main loop stayed on `claude-opus-5-5` at `medium`. No recursion into `turn.start` was observed.
+
+Observations not explained by the probes:
+- The fake API received `max_tokens` 2064 (complete) and 2068 (classify) although `maxTokens` 16 was passed. The host bound is not understood; it is not claimed to be a limit the caller can set.
+- A single HTTP 500 produced three logged requests. This is probably SDK retry behaviour; not verified.
+
+### 16.4 Cancellation
+
+- `$.model.complete` exposes only `timeoutMs` in the contract. No caller-supplied abort signal was found. Cancellation of an in-flight completion is **not established**; the deadline path (`aborted`) is observed.
+
+### 16.5 WASM (Increment B)
+
+- A trivial module shipped as a plugin file (`./add.wasm`, 41 bytes): compiles, instantiates, `add(2, 3)` = 5. The path must be a relative string literal.
+- A 64 KB padded module (65,585 bytes): accepted, `add(40, 2)` = 42. The size cap was **not reached**; behaviour above 64 KB is unknown.
+- `compile` called with an already-aborted `AbortSignal` returned ok with an empty result. This does not show that an in-flight compile can be cancelled. Not established.
+- An initial run failed only because the module was not in `plugin/hooks/`; this was corrected before the recorded run.
+
+### 16.6 Remaining unknowns
+
+- Provider acceptance, real quota and cost, cache behaviour, semantic quality and latency under real load: not measured, and not claimed.
+- Whether `classify` without `options.model` uses the session's primary model (structurally implied; not measured).
+- Cancellation of `$.model.complete`; the `max_tokens` discrepancy; the cause of three requests per 500 response.
+- WASM size cap above 64 KB; memory and CPU; load time.
+- Plugin permission gating for `$.http.fetch` to non-local hosts.
+- Subagent isolation of host completion calls: not tested.
+- OpenCode `experimental.generate.text`: not probed (O-F).
+
+### 16.7 Recommended integration strategy
+
+- **Strategy A (Claude Desktop host completion, `$.model.complete`)** is the only candidate for a semantic prototype. It is available before the first main-loop request, it has a deadline, and its failure modes map to the deterministic fallback.
+- Strategy B (WASM) stays a separate size and load probe. Model selection is not part of this Story.
+- Strategy C stays optional and lowest priority (O-E). OpenCode waits for its own runtime probe (O-F).
+
+### 16.8 Verdict for a semantic prototype
+
+**CONDITIONAL GO** for a Claude Desktop prototype using Strategy A only. It is not an unconditional GO because:
+- no provider-backed completion has been run and no cost, quota, latency or semantic-quality evidence exists;
+- cancellation of in-flight completion is not established;
+- the second prompt transmission (O-A) means a provider call needs its own Gate 2 with explicit consent and a cost design.
+
+Conditions: off by default; the deterministic result is the fallback for deadline, `api-error`, malformed output, missing model and host unavailability; the validator is raise-only (Story 0033 D6); no provider inference in the qualification run.
+
+### 16.9 Proposed scope for Story 0035 (for owner decision; not approved)
+
+- Claude Desktop only. One adapter function calling `$.model.complete` with a fixed deadline, behind an off-by-default plugin option.
+- One pure validator in `src/core/` for a closed enumeration, raise-only.
+- Automated fail-open tests against the fake API (`npm run qualify:claude`): success, deadline, HTTP 500, malformed body, missing model.
+- No provider contact in qualification. Any provider-backed or shadow measurement needs a separate Gate 2.
+- No OpenCode, no WASM, no process or filesystem access (O-D).
