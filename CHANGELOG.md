@@ -9,6 +9,17 @@ Notable changes to Reasoning Router will be documented here. The Claude Desktop 
   - OpenAI ADVISOR: the recommended model follows capability need (deliberation base, Sol 6.2 for engaged risk, Astra 6.2 for EXPERT) and effort follows demand on that model's scale, capped at `high`. New rationale text.
   - On the V1.2 calibration and Story 0012 corpora, 12 of 115 classified records change AUTO effort and 12 change ADVISOR profile; no task with an engaged risk gets a lower AUTO effort. OpenCode runtime behavior is not qualified. The Claude Desktop plugin is unchanged (its bundle is byte-identical to 0.4.0).
 
+## Claude Desktop plugin 0.6.2 — 2026-12-10
+
+Bundles [Story 0026](docs/stories/0026-native-panel-ux-and-usability.md) (PR #58, merge commit `4517e36`): native panel sections. Presentation only; routing, guards, the band and OpenCode are unchanged.
+
+- The pane has three sections, selected by in-pane buttons: Overview, Efficiency and Activity. The selected section is held in a volatile `section` state key, reset on session end.
+- Efficiency shows the observation counters with their denominators, plus completions, token sums, the Story 0024 model-sequence and gap counts, and first and compacted turns. With observation off it shows the enable hint; native usage appears only there.
+- Activity shows one compact, prompt-free line per completed turn, newest first, limited to ten.
+- Desktop rendering was confirmed by the owner. Qualification passed on Claude Code 2.1.335 with a local fake API.
+
+Release record: the 0.6.1 release (tag `claude-desktop-v0.6.1`, `671d83c`) carries Story 0024 Increment 1 and Story 0025 Increments A to D. The naming and release record of the 0.5.x candidates are still an owner decision (Story 0026 D8).
+
 ## Claude Desktop plugin 0.5.1 — candidate (not yet released)
 
 - New `/reasoning-router help` lists every subcommand, including `observe on|off`, with one line each. It is display-only: no inference, no state change, and no routing change.
