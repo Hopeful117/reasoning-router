@@ -33,6 +33,8 @@ export function scriptedReply(body, readmePath) {
   return { kind: "text", text: "Scripted reply." }
 }
 
+const FAKE_THINKING = "Synthetic reasoning placeholder for qualification; not model output."
+
 function streamReply(res, model, reply, delayMs, extraUsage) {
   res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache" })
   const usage = { input_tokens: 12, output_tokens: 1, cache_read_input_tokens: 0, cache_creation_input_tokens: 0, ...extraUsage }
@@ -41,10 +43,17 @@ function streamReply(res, model, reply, delayMs, extraUsage) {
     chunks.push(encoder("content_block_start", { type: "content_block_start", index: 0, content_block: { type: "tool_use", id: `toolu_${Date.now()}`, name: reply.name, input: {} } }))
     chunks.push(encoder("content_block_delta", { type: "content_block_delta", index: 0, delta: { type: "input_json_delta", partial_json: JSON.stringify(reply.input) } }))
   } else {
-    chunks.push(encoder("content_block_start", { type: "content_block_start", index: 0, content_block: { type: "text", text: "" } }))
-    chunks.push(encoder("content_block_delta", { type: "content_block_delta", index: 0, delta: { type: "text_delta", text: reply.text } }))
+    // Story 0037 §8: a thinking block precedes the text, as the live API emits it. Its content is
+    // never read by the adapter; it only occupies a native row.
+    chunks.push(encoder("content_block_start", { type: "content_block_start", index: 0, content_block: { type: "thinking", thinking: "", signature: "" } }))
+    chunks.push(encoder("content_block_delta", { type: "content_block_delta", index: 0, delta: { type: "thinking_delta", thinking: FAKE_THINKING } }))
+    chunks.push(encoder("content_block_delta", { type: "content_block_delta", index: 0, delta: { type: "signature_delta", signature: "fake-signature" } }))
+    chunks.push(encoder("content_block_stop", { type: "content_block_stop", index: 0 }))
+    chunks.push(encoder("content_block_start", { type: "content_block_start", index: 1, content_block: { type: "text", text: "" } }))
+    chunks.push(encoder("content_block_delta", { type: "content_block_delta", index: 1, delta: { type: "text_delta", text: reply.text } }))
+    chunks.push(encoder("content_block_stop", { type: "content_block_stop", index: 1 }))
   }
-  chunks.push(encoder("content_block_stop", { type: "content_block_stop", index: 0 }))
+  if (reply.kind === "tool_use") chunks.push(encoder("content_block_stop", { type: "content_block_stop", index: 0 }))
   chunks.push(encoder("message_delta", { type: "message_delta", delta: { stop_reason: reply.kind === "tool_use" ? "tool_use" : "end_turn", stop_sequence: null }, usage: { output_tokens: 5 } }))
   chunks.push(encoder("message_stop", { type: "message_stop" }))
   let index = 0
@@ -60,7 +69,7 @@ function streamReply(res, model, reply, delayMs, extraUsage) {
 function jsonReply(res, model, reply, extraUsage) {
   const content = reply.kind === "tool_use"
     ? [{ type: "tool_use", id: `toolu_${Date.now()}`, name: reply.name, input: reply.input }]
-    : [{ type: "text", text: reply.text }]
+    : [{ type: "thinking", thinking: FAKE_THINKING, signature: "fake-signature" }, { type: "text", text: reply.text }]
   res.writeHead(200, { "content-type": "application/json" })
   res.end(JSON.stringify({ id: `msg_${Date.now()}`, type: "message", role: "assistant", model, content, stop_reason: reply.kind === "tool_use" ? "tool_use" : "end_turn", stop_sequence: null, usage: { input_tokens: 12, output_tokens: 5, cache_read_input_tokens: 0, cache_creation_input_tokens: 0, ...extraUsage } }))
 }
