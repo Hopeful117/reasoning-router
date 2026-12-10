@@ -201,3 +201,51 @@ export function compareDimensions(deterministic: TaskAssessment, candidate: Sema
     uncertainty: candidate.uncertainty.length > 0 ? "suggested" : "none",
   }
 }
+
+/** Story 0039 §5: why a candidate was not used to resolve an uncertain deterministic result. Finite codes. */
+export type UncertaintyResolutionBlock = "NOT_RECOGNITION_ONLY" | "CONTEXT_DEPENDENT" | "CANDIDATE_TASK_UNKNOWN" | "CANDIDATE_AMBIGUOUS"
+
+/** Story 0039 §7: candidate risks on a resolution have no trusted task type to admit them. */
+export type UnverifiedRiskOutcome = { risk: TaskRisk; outcome: "NOT_ADMITTED_NO_TRUSTED_TASK" }
+
+export type UncertaintyResolution =
+  | { kind: "not_eligible"; reason: UncertaintyResolutionBlock }
+  | { kind: "blocked"; reason: "CANDIDATE_AMBIGUOUS" }
+  | {
+      kind: "proposed"
+      taskType: TaskType
+      reasoningDemand: ReasoningDemand
+      scope: TaskScope
+      risks: UnverifiedRiskOutcome[]
+      risksVerified: false
+    }
+
+/**
+ * Story 0039 §5 (class A only): a hypothetical resolution of an uncertain deterministic result. It is
+ * proposed only when the only deterministic reason is a recognition limitation on a self-contained
+ * request (`priorEntries` counts conversation entries of role user or assistant). It never produces a profile,
+ * never admits a risk, and never mutates its inputs. A
+ * deterministic result that is not uncertain is not resolved (the caller compares it instead).
+ */
+export function resolveUncertainty(deterministic: TaskAssessment, candidate: SemanticCandidate, priorEntries: number): UncertaintyResolution {
+  const reasons = deterministic.uncertaintyReasons
+  const recognitionOnly = deterministic.status === "uncertain"
+    && reasons.length === 1 && reasons[0] === "INSUFFICIENT_EVIDENCE"
+  if (!recognitionOnly) return { kind: "not_eligible", reason: "NOT_RECOGNITION_ONLY" }
+  // Class A is a self-contained request: no prior conversation entries (the window may be `provided` yet empty),
+  // no context dependency, and no partial window. Any prior entry makes it a class B case, which is not resolved.
+  if (deterministic.contextDependency !== "none" || deterministic.inputs.conversation === "partial" || priorEntries > 0) {
+    return { kind: "not_eligible", reason: "CONTEXT_DEPENDENT" }
+  }
+  if (candidate.taskType === "unknown") return { kind: "not_eligible", reason: "CANDIDATE_TASK_UNKNOWN" }
+  // The candidate's own INSUFFICIENT_EVIDENCE declaration does not block (observed to be near-universal, Story 0039 O2).
+  if (candidate.uncertainty.includes("AMBIGUOUS_OPERATION")) return { kind: "blocked", reason: "CANDIDATE_AMBIGUOUS" }
+  return {
+    kind: "proposed",
+    taskType: candidate.taskType,
+    reasoningDemand: candidate.reasoningDemand,
+    scope: candidate.scope,
+    risks: [...new Set(candidate.risks)].map((risk) => ({ risk, outcome: "NOT_ADMITTED_NO_TRUSTED_TASK" as const })),
+    risksVerified: false,
+  }
+}
