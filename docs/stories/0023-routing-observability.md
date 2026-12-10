@@ -1,6 +1,6 @@
 # Engineering Story 0023 — Routing Observability & Efficiency
 
-**Status:** GATE 1 APPROVED by the owner 2026-12-10 with decisions D1–D12 as recommended. GATE 2 AUTHORIZED by the owner 2026-12-10; IMPLEMENTED AND VALIDATED LOCALLY (Section 13), uncommitted. Not authorized: commit, push, merge, pull request, installation, release, or paid inference.
+**Status:** GATE 1 APPROVED 2026-12-10 (D1–D12 as recommended). GATE 2 AUTHORIZED and IMPLEMENTED 2026-12-10 (Section 13). COMMITTED as `a11677a`, pushed, PR #48 with the owner's approval, MERGED to `main` as `9fd5609` on 2026-12-10 (CI `validate` passed). Branch deleted with owner authorization. CLOSED FOR ROUTING OBSERVATION; Claude Desktop 0.5.0 release candidate prepared in Section 14, not installed and not released.
 **Initiative:** Task Intelligence & Routing Quality (owner-approved roadmap, 2026-12-09, after step 3). Roadmap step 4, "Routing Effectiveness & Semantic Assessment", is the measurement goal this Story prepares.
 **Platforms:** Claude Desktop (priority: the only platform with a native observation surface in this repository). OpenCode runtime unchanged; a future OpenCode adapter is described in Section 4.8 only.
 **Reference revision:** `origin/main` `24fdc05` (Stories 0019–0022 merged; Claude Desktop plugin 0.4.0 released).
@@ -524,3 +524,91 @@ Authorized: implementation and local validation. Not done: commit, push, merge, 
 - Desktop rendering of the band and the status text (owner-led check after any release).
 - The mod-visibility questions in Section 12 (D7) and the session-identity question (D8). No check was run.
 - Provider behaviour, cache effects, cost, latency, and task quality.
+
+## 14. Closure and Claude Desktop 0.5.0 release candidate (2026-12-10)
+
+### 14.1 Verified repository state
+
+- `origin/main` is `9fd5609` (merge of PR #48). Story 0023 implementation commit `a11677a` is an ancestor of it.
+- The story branch was deleted locally and on origin, with owner authorization. The worktree was moved to a branch based on `origin/main` for this release work.
+- Release candidate branch: `release/claude-desktop-0.5.0`, based on `origin/main` `9fd5609`. Changes are uncommitted and await owner approval.
+
+### 14.2 Review of the evidence gaps
+
+| Area | Evidence | Status |
+|---|---|---|
+| Opt-in and opt-out | Unit tests (`tests/claude-desktop-observation.test.ts`); scenario `0023 observe on and off` | Passes. Off by default is verified by a unit test |
+| `/clear` and session end | Unit test `reset`; scenario `0023 /clear clears the session observation` (added for 0.5.0) | Passes locally on 2.1.335 (fake API). Session end on a real Desktop session not verified |
+| Session isolation | `session.start` does not reset the correlator; `session.end` does (`register.ts`). Counters are per module instance | Not verified across concurrent sessions in one process. Desktop owner check item (see 14.6). Not a release blocker: it affects counts, not routing |
+| Missing and partial usage | Unit tests: `turnsWithoutUsage`, `turnsPartialUsage`, `turnsWithoutAnsweringModel` | Passes. Whether the host omits usage on error paths is unverified |
+| Duplicate step accounting | Unit test with the same step index twice | Passes. Whether the host ever repeats a step index is unverified |
+| Observation errors do not affect routing | Observation calls in `turn.step` are inside `try`. In 0.5.0 the folding of a finished or unfinished turn is also fail-open (`foldRecord`) | Code inspection and a `tsc` check. No test forces an exception; this gap is recorded and is not a blocker |
+| Privacy | Statistics hold numbers and enum codes only (`routing-observation.ts`). `answeringModel` (up to 128 characters) is pre-existing in the turn summary and is not new storage | Code inspection. No prompt, transcript, tool, or credential text is stored or printed by the new code |
+| MANUAL unchanged | No record is created in MANUAL, so no statistics. Scenarios `Q7` and the unit test for MANUAL pass. `observe()` still updates the context estimate in MANUAL, as it did before Story 0023 | Passes. The pre-existing context-estimate update is noted, not changed |
+
+**Release blockers identified:** none. The open items above are verification items for the owner-led Desktop check, not defects in the release.
+
+### 14.3 Changes for 0.5.0 (uncommitted)
+
+- `src/adapters/claude-desktop/turn-correlation.ts`: `foldRecord` is fail-open. A folding error clears the statistics only. Accumulators are removed on every path.
+- `scripts/claude-desktop/qualify.mjs`: scenario `0023 /clear clears the session observation and resets to MANUAL`.
+- `packaging/claude-desktop/reasoning-router/.claude-plugin/plugin.json`: version `0.5.0`.
+- `CHANGELOG.md`: section `Claude Desktop plugin 0.5.0 — release candidate (not yet released)`.
+- `README.md`: installation paragraph, observation paragraph, status sentence.
+- `docs/roadmap.md`: row 9p (Story 0023).
+- `docs/stories/0023-routing-observability.md`: this section.
+
+No routing policy, classifier, guard, `userConfig`, or OpenCode file changed.
+
+### 14.4 Validation on the release candidate
+
+| Check | Result |
+|---|---|
+| `npm test` | 264 of 264 pass |
+| `npm run typecheck` | Pass |
+| `npm run build` | Pass |
+| `npm run qualify:claude` on Claude Code 2.1.335 (installed) | PASSED, 27 checks, exit 0, with `referenceVersion` 2.1.335 |
+| `claude plugin validate` on the built 0.5.0 folder | Passed |
+| `git diff --check` | Pass |
+| Negative control | Passed earlier (Section 13). Not rerun for 0.5.0 |
+
+Build artifact (`dist/claude-desktop/reasoning-router`, local, not installed):
+
+| File | SHA-256 |
+|---|---|
+| `hooks/register.js` | `6b30ac15b656501b55ba168f03282d6c008c860ad7f23af5020ed08856b49959` |
+| `.claude-plugin/plugin.json` | `331f0873d8b20f90ab68a198e099845fc7efa67d5826ab241c102627e622b0dc` |
+| `hooks/hooks.json` | `f36f3680952a0408d76eb9cb71c0fd250b65ef8aded0dd56565f8ec71e07aa06` |
+| `types/index.d.ts` | `822df3e9ce0402ef1af5d1a04419dfb93e18cd9c6b1e2c53cb2cfa7e00929a3c` |
+
+Not validated: Claude Code 2.1.330; Desktop rendering and the real session lifecycle; provider behaviour; cache, cost, latency, and quality.
+
+### 14.5 Installation and rollback plan (not executed; needs owner approval)
+
+Current installed state (unchanged): marketplace `reasoning-router-standalone` at `~/.local/share/reasoning-router/claude-desktop/`, `marketplace.json` source `./0.4.0/reasoning-router`, read-only folders `0.1.3` to `0.4.0`, with `PROVENANCE.json` in each.
+
+Steps, in order, each waiting for approval:
+
+1. Commit the release candidate on `release/claude-desktop-0.5.0`, open the version-bump PR, and merge it to `main` (owner authorization).
+2. Build from a clean clone of `main`: `npm ci && npm run build:claude`, then `npm run qualify:claude` on that build against the installed 2.1.335.
+3. Create a new read-only folder `~/.local/share/reasoning-router/claude-desktop/0.5.0/reasoning-router` from the clean build. Write `PROVENANCE.json` with the hashes in 14.4.
+4. Back up the Claude configuration (settings, installed plugins, known marketplaces, marketplace.json) to `~/.local/share/reasoning-router/claude-desktop-config-backup-<date>-pre-0.5.0/`.
+5. Set `source` to `./0.5.0/reasoning-router` in `marketplace.json`, then run `claude plugin update reasoning-router@reasoning-router-standalone`.
+6. Owner Desktop check (14.6). Keep `0.4.0` read-only.
+
+**Rollback:** restore `marketplace.json` `source` to `./0.4.0/reasoning-router` and run `claude plugin update` again. A downgrade through `plugin update` is untested. The fallback is to restore the backed-up configuration files. Do not delete any read-only folder.
+
+### 14.6 Minimal owner-led Desktop verification
+
+1. The plugin loads: `/reasoning-router status` reports version-consistent behaviour and no error after a new Code tab session.
+2. Existing controls remain: the band mode buttons (MANUAL, ADVISOR, AUTO) work, and MANUAL is still the default.
+3. `/reasoning-router observe on` replies with the observation confirmation.
+4. After one ordinary turn in ADVISOR or AUTO, `/reasoning-router status` shows the observation block with denominators, and the band shows the observed fact for the latest turn.
+5. `/reasoning-router observe off` replies with the clearing confirmation, and `status` no longer shows the block.
+6. Optional: `/clear` after observation on removes the block and returns the mode to MANUAL.
+
+No artificial paid inference is required. Ordinary subsequent usage is enough for the first product evaluation.
+
+### 14.7 Scope exclusions honoured
+
+No cache-aware routing, classifier heuristics, dynamic model switching, persistent telemetry, statistics Pane, semantic classification, OpenCode change, or new dependency was added.

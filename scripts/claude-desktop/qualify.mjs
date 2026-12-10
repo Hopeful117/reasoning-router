@@ -385,6 +385,15 @@ const SCENARIOS = [
     },
   },
   {
+    // Story 0023 lifecycle: /clear ends the session, so the volatile observation is cleared with the mode reset.
+    name: "0023 /clear clears the session observation and resets to MANUAL",
+    steps: [{ send: "/reasoning-router observe on" }, { send: "/clear" }, { send: "/reasoning-router status" }],
+    check: (out, ok) => {
+      ok(/Reasoning Router mode: MANUAL/.test(out[2].text), "mode reset to MANUAL after /clear")
+      ok(!/Observation \(this session/.test(out[2].text), "no observation block after /clear")
+    },
+  },
+  {
     name: "0014 AUTO routes an ADVANCED prompt from a native Haiku 5.5 session to Opus 5.5 / high",
     model: HAIKU,
     options: ALL_TARGETS,

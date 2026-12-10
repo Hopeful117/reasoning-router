@@ -463,7 +463,20 @@ export class TurnCorrelator {
   }
 
   private foldRecord(record: TurnRecord, completion: CompletionStatus): void {
-    if (this.stats === undefined) return
+    if (this.stats === undefined) {
+      this.accumulators.delete(record.turnId)
+      return
+    }
+    // Observation never affects routing or the response: a failure here drops only the counters.
+    try {
+      this.foldRecordInto(record, completion, this.stats)
+    } catch {
+      this.stats = undefined
+    }
+    this.accumulators.delete(record.turnId)
+  }
+
+  private foldRecordInto(record: TurnRecord, completion: CompletionStatus, stats: SessionStats): void {
     const accumulator = this.accumulators.get(record.turnId)
     const applied = record.stepsOverridden > 0
     const modelChange = applied && record.modeAtStart === "auto" && record.pinned?.kind === "profile"
@@ -489,8 +502,7 @@ export class TurnCorrelator {
             },
           }),
     }
-    foldObservation(this.stats, observation)
-    this.accumulators.delete(record.turnId)
+    foldObservation(stats, observation)
   }
 
   /** Test and status visibility into bounded state; contains no prompt-derived content. */
