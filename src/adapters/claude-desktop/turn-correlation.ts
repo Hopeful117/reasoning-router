@@ -18,9 +18,20 @@ import {
   emptySessionStats,
   foldObservation,
   type CompletionStatus,
+  type GapBucket,
   type SessionStats,
+  type TransitionClass,
   type TurnObservation,
 } from "../../core/routing-observation.ts"
+
+/**
+ * Story 0024 Increment 1: the answering-model sequence of completed main-loop turns. Model IDs only.
+ * `broken` follows a manual turn or a reset: the sequence cannot be known across it.
+ */
+type SequenceCarry = { answered: string | undefined; beforeAnswered: string | undefined }
+
+const FIVE_MINUTES_MS = 5 * 60_000
+const ONE_HOUR_MS = 60 * 60_000
 
 /** Story 0023: per-turn observation facts that are not part of the display summary. Numbers and flags only. */
 type ObservationAccumulator = {
@@ -99,6 +110,13 @@ export type TurnSummary = {
   stepsWithUsage?: number
   cacheReadTokens?: number
   cacheCreationTokens?: number
+  /** Story 0024 Increment 1: relation of this turn's answering model to the previous observed turn's. */
+  transition?: TransitionClass
+  /** Story 0024 Increment 1: time since the previous main-loop turn completed. */
+  gap?: GapBucket
+  firstTurn?: boolean
+  /** Story 0024 Increment 1: a main-conversation compaction was observed since the previous main-loop turn. */
+  compacted?: boolean
   /** Story 0017 D8: availability of the conversation layer used; never its content. */
   conversation?: "provided" | "partial" | "unavailable"
   /** How the admission was matched: while `prompt.submit` was pending, or after it queued. */
@@ -189,6 +207,10 @@ export class TurnCorrelator {
   /** Story 0023: opt-in, volatile observation. Undefined while observation is off (the default). */
   private stats: SessionStats | undefined
   private readonly accumulators = new Map<string, ObservationAccumulator>()
+  /** Story 0024 Increment 1: undefined before the first main-loop turn of the session. */
+  private carry: SequenceCarry | "broken" | undefined
+  private lastCompletedAt: number | undefined
+  private compactionPending = false
 
   constructor(config: RoutingConfig = DEFAULT_ROUTING_CONFIG) {
     this.config = config
@@ -245,9 +267,17 @@ export class TurnCorrelator {
     readConversation?: () => Promise<ConversationLayers>
   }): Promise<TurnSummary | undefined> {
     if (input.agentId !== undefined || typeof input.turnId !== "string") return undefined
+    const compacted = this.compactionPending
+    this.compactionPending = false
     // Only one main-loop turn runs at a time: an older incomplete record is abandoned (Story 0023: counted as unknown).
     this.finishUnfinished()
-    if (input.mode === "manual") return undefined
+    if (input.mode === "manual") {
+      // Story 0024: an unobserved turn breaks the answering-model sequence and the gap.
+      this.carry = "broken"
+      this.lastCompletedAt = undefined
+      return undefined
+    }
+    const firstTurn = this.carry === undefined
     const record: TurnRecord = {
       turnId: input.turnId,
       modeAtStart: input.mode,
@@ -255,6 +285,9 @@ export class TurnCorrelator {
       stepsSeen: 0,
       stepsOverridden: 0,
       stopped: false,
+      gap: gapBucket(this.lastCompletedAt, input.now),
+      ...(firstTurn ? { firstTurn: true } : {}),
+      ...(compacted ? { compacted: true } : {}),
     }
     this.records.set(input.turnId, record)
     this.accumulators.set(input.turnId, { input: 0, output: 0, usedSteps: new Set(), duplicates: 0, answeredSeen: false })
@@ -359,12 +392,14 @@ export class TurnCorrelator {
   }
 
   /** Finalizes and deletes the main-loop record; returns its summary for display. */
-  complete(input: { turnId: unknown; agentId: unknown; reason: unknown }): TurnSummary | undefined {
+  complete(input: { turnId: unknown; agentId: unknown; reason: unknown; now?: unknown }): TurnSummary | undefined {
     if (input.agentId !== undefined || typeof input.turnId !== "string") return undefined
     const record = this.records.get(input.turnId)
     if (record === undefined) return undefined
     this.records.delete(input.turnId)
     record.ended = isEndReason(input.reason) ? input.reason : "unknown"
+    this.settleSequence(record)
+    this.lastCompletedAt = typeof input.now === "number" && Number.isFinite(input.now) ? input.now : undefined
     const applied = record.modeAtStart === "auto" && record.stepsOverridden > 0
     const switched = applied && record.pinned?.kind === "profile"
     if (switched && (record.ended === "error" || record.ended === "refusal") && record.requestedModel !== undefined) {
@@ -453,11 +488,22 @@ export class TurnCorrelator {
     this.contextEstimate = undefined
     this.serverToolSeen = false
     this.counters = zeroCounters()
+    this.carry = undefined
+    this.lastCompletedAt = undefined
+    this.compactionPending = false
+  }
+
+  /** Story 0024 Increment 1: a main-conversation compaction, to be carried into the next main-loop turn. */
+  noteCompaction(): void {
+    this.compactionPending = true
   }
 
   /** Story 0023: an unfinished record that a new turn replaces is an unknown completion, never an interruption. */
   private finishUnfinished(): void {
-    for (const record of this.records.values()) this.foldRecord(record, "unknown")
+    for (const record of this.records.values()) {
+      this.settleSequence(record)
+      this.foldRecord(record, "unknown")
+    }
     this.records.clear()
     this.accumulators.clear()
   }
@@ -491,6 +537,10 @@ export class TurnCorrelator {
       answeringModelUnavailable: reported > 0 && accumulator?.answeredSeen !== true,
       steps: { seen: record.stepsSeen, withUsage: reported, duplicates: accumulator?.duplicates ?? 0 },
       completion,
+      transition: record.transition ?? "unknown",
+      gap: record.gap ?? "unknown",
+      firstTurn: record.firstTurn === true,
+      compacted: record.compacted === true,
       ...(reported === 0
         ? {}
         : {
@@ -508,6 +558,22 @@ export class TurnCorrelator {
   /** Test and status visibility into bounded state; contains no prompt-derived content. */
   get size(): { records: number; slotOpen: boolean } {
     return { records: this.records.size, slotOpen: this.slot !== undefined }
+  }
+
+  /**
+   * Story 0024 Increment 1: classifies the turn's answering model against the previous observed turn's,
+   * then advances the sequence. Runs whether or not observation is on, so enabling it mid-session is exact
+   * from that point. Never affects routing.
+   */
+  private settleSequence(record: TurnRecord): void {
+    const answered = record.answeringModel
+    const prior = this.carry
+    if (prior === undefined) record.transition = "none"
+    else if (prior === "broken" || prior.answered === undefined || answered === undefined) record.transition = "unknown"
+    else if (answered === prior.answered) record.transition = "preserved"
+    else if (prior.beforeAnswered !== undefined && answered === prior.beforeAnswered) record.transition = "switch-back"
+    else record.transition = "switch"
+    this.carry = { answered, beforeAnswered: prior === undefined || prior === "broken" ? undefined : prior.answered }
   }
 
   private decide(record: TurnRecord, input: StepInput): AnthropicProfileDecision {
@@ -557,6 +623,14 @@ export class TurnCorrelator {
 
 const noop = () => {}
 const pass: StepDecision = { kind: "pass" }
+
+/** Story 0024 Increment 1: bucket of the wall-clock gap; unknown when either time is missing or non-monotonic. */
+function gapBucket(from: number | undefined, to: number): GapBucket {
+  if (from === undefined || !Number.isFinite(to) || to < from) return "unknown"
+  const elapsed = to - from
+  if (elapsed < FIVE_MINUTES_MS) return "under-5m"
+  return elapsed <= ONE_HOUR_MS ? "5-60m" : "over-60m"
+}
 
 function zeroCounters(): Omit<SessionCounters, "unavailableTargets"> {
   return { modelSwitchTurns: 0, effortOnlyTurns: 0, cacheCreationOnSwitchTurns: 0, cacheCreationOnOtherTurns: 0 }

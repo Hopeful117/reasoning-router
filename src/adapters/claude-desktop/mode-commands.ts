@@ -1,7 +1,7 @@
 import { ANTHROPIC_AUTO_TARGET } from "../../core/anthropic-effort-policy.ts"
 import { ANTHROPIC_MODEL_CATALOG, isCatalogModel, type ModelSwitchBlock } from "../../core/anthropic-profile-policy.ts"
 import { parseModeArgument, type ReasoningMode } from "../../core/mode-policy.ts"
-import type { SessionStats } from "../../core/routing-observation.ts"
+import type { ClassCell, SessionStats } from "../../core/routing-observation.ts"
 import { cacheReadRatio } from "../../core/routing-observation.ts"
 import type { RoutingConfig, SessionCounters, TurnSummary } from "./turn-correlation.ts"
 
@@ -223,7 +223,18 @@ export function describeSessionObservation(stats: SessionStats): string {
     `completions: answered ${c.answered}, aborted ${c.aborted}, errored ${c.errored}, refused ${c.refused}, unknown ${c.unknown}`,
     `usage over ${observed - stats.turnsWithoutUsage} turn(s) with usage: input ${stats.usage.input}, output ${stats.usage.output}, cache read ${stats.usage.cacheRead}, written ${stats.usage.cacheCreation}; cache read share ${ratioText}`,
     `cache written on ${stats.turnsModelChange} model-change turn(s): ${stats.modelChangeCacheCreation}; turns without usage ${stats.turnsWithoutUsage}, partial usage ${stats.turnsPartialUsage}, without answering model ${stats.turnsWithoutAnsweringModel}, duplicate steps ${stats.duplicateSteps}`,
+    `answering-model sequence (turns; cache written, n with usage): ${describeClassCells(stats.transitions, ["none", "preserved", "switch", "switch-back", "unknown"])}; first turn ${stats.firstTurns}; compacted before turn ${stats.compactedTurns}; gap since previous turn: ${describeClassCells(stats.gaps, ["under-5m", "5-60m", "over-60m", "unknown"])}`,
   ].join(". ")
+}
+
+/** Story 0024 Increment 1: each class with its turn count, written tokens, and the turns that reported usage. */
+function describeClassCells(cells: Record<string, ClassCell>, order: readonly string[]): string {
+  return order
+    .map((key) => {
+      const cell = cells[key]!
+      return `${key} ${cell.turns} (${cell.cacheCreation} written, n=${cell.withUsage})`
+    })
+    .join("; ")
 }
 
 function describeDecisionSummary(summary: TurnSummary): string {
