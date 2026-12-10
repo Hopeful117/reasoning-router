@@ -14,6 +14,22 @@ import {
 import type { ReasoningMode } from "../../core/mode-policy.ts"
 import type { ReasoningLevel } from "../../core/classification.ts"
 import type { ReasoningDemand } from "../../core/task-assessment.ts"
+import {
+  emptySessionStats,
+  foldObservation,
+  type CompletionStatus,
+  type SessionStats,
+  type TurnObservation,
+} from "../../core/routing-observation.ts"
+
+/** Story 0023: per-turn observation facts that are not part of the display summary. Numbers and flags only. */
+type ObservationAccumulator = {
+  input: number
+  output: number
+  usedSteps: Set<number>
+  duplicates: number
+  answeredSeen: boolean
+}
 
 /**
  * Story 0013 Section 5.1 / D2 (owner decision 2026-12-08, option a): `composer` and `sdk` are
@@ -170,6 +186,9 @@ export class TurnCorrelator {
   private contextEstimate: number | undefined
   private serverToolSeen = false
   private counters = zeroCounters()
+  /** Story 0023: opt-in, volatile observation. Undefined while observation is off (the default). */
+  private stats: SessionStats | undefined
+  private readonly accumulators = new Map<string, ObservationAccumulator>()
 
   constructor(config: RoutingConfig = DEFAULT_ROUTING_CONFIG) {
     this.config = config
@@ -226,8 +245,8 @@ export class TurnCorrelator {
     readConversation?: () => Promise<ConversationLayers>
   }): Promise<TurnSummary | undefined> {
     if (input.agentId !== undefined || typeof input.turnId !== "string") return undefined
-    // Only one main-loop turn runs at a time: an older incomplete record is abandoned.
-    this.records.clear()
+    // Only one main-loop turn runs at a time: an older incomplete record is abandoned (Story 0023: counted as unknown).
+    this.finishUnfinished()
     if (input.mode === "manual") return undefined
     const record: TurnRecord = {
       turnId: input.turnId,
@@ -238,6 +257,7 @@ export class TurnCorrelator {
       stopped: false,
     }
     this.records.set(input.turnId, record)
+    this.accumulators.set(input.turnId, { input: 0, output: 0, usedSteps: new Set(), duplicates: 0, answeredSeen: false })
     if (typeof input.text !== "string" || input.text.length === 0) {
       record.eligibility = "CONTINUATION"
       return summarize(record)
@@ -357,7 +377,22 @@ export class TurnCorrelator {
     if (switched) this.counters.cacheCreationOnSwitchTurns += creation
     else this.counters.cacheCreationOnOtherTurns += creation
     record.session = this.sessionCounters()
+    this.foldRecord(record, completionOf(record.ended))
     return summarize(record)
+  }
+
+  /** Story 0023 opt-in observation. Turning it on starts from zero; turning it off clears the counters. */
+  setObserving(on: boolean): void {
+    this.stats = on ? emptySessionStats() : undefined
+  }
+
+  get observing(): boolean {
+    return this.stats !== undefined
+  }
+
+  /** The current session's observation counters, or undefined while observation is off. */
+  get observation(): SessionStats | undefined {
+    return this.stats
   }
 
   /**
@@ -365,7 +400,7 @@ export class TurnCorrelator {
    * estimate with the engine's own `context_tokens` formula, notes server-side tool use, and stops
    * a turn whose answering model is not the one it asked for.
    */
-  observe(input: { turnId: unknown; agentId: unknown; usage: unknown; serverToolUses?: unknown }): void {
+  observe(input: { turnId: unknown; agentId: unknown; index?: unknown; usage: unknown; serverToolUses?: unknown }): void {
     if (input.agentId !== undefined) return
     if (Array.isArray(input.serverToolUses) && input.serverToolUses.length > 0) this.serverToolSeen = true
     if (typeof input.usage !== "object" || input.usage === null) return
@@ -380,8 +415,22 @@ export class TurnCorrelator {
     if (typeof input.turnId !== "string") return
     const record = this.records.get(input.turnId)
     if (record === undefined) return
+    const accumulator = this.accumulators.get(input.turnId)
+    // Story 0023: a step index reported twice is counted once (the duplicate is only a diagnostic).
+    if (typeof input.index === "number" && accumulator !== undefined) {
+      if (accumulator.usedSteps.has(input.index)) {
+        accumulator.duplicates += 1
+        return
+      }
+      accumulator.usedSteps.add(input.index)
+    }
     const answering = typeof usage.model === "string" && usage.model.length <= MAX_MODEL_ID_LENGTH ? usage.model : undefined
     if (answering !== undefined) record.answeringModel = answering
+    if (accumulator !== undefined) {
+      accumulator.input += tokenCount(usage.input_tokens)
+      accumulator.output += tokenCount(usage.output_tokens)
+      if (answering !== undefined) accumulator.answeredSeen = true
+    }
     record.stepsWithUsage = (record.stepsWithUsage ?? 0) + 1
     record.cacheReadTokens = (record.cacheReadTokens ?? 0) + tokenCount(usage.cache_read_input_tokens)
     record.cacheCreationTokens = (record.cacheCreationTokens ?? 0) + tokenCount(usage.cache_creation_input_tokens)
@@ -398,10 +447,50 @@ export class TurnCorrelator {
   reset(): void {
     this.slot = undefined
     this.records.clear()
+    this.accumulators.clear()
+    this.stats = undefined
     this.unavailable.clear()
     this.contextEstimate = undefined
     this.serverToolSeen = false
     this.counters = zeroCounters()
+  }
+
+  /** Story 0023: an unfinished record that a new turn replaces is an unknown completion, never an interruption. */
+  private finishUnfinished(): void {
+    for (const record of this.records.values()) this.foldRecord(record, "unknown")
+    this.records.clear()
+    this.accumulators.clear()
+  }
+
+  private foldRecord(record: TurnRecord, completion: CompletionStatus): void {
+    if (this.stats === undefined) return
+    const accumulator = this.accumulators.get(record.turnId)
+    const applied = record.stepsOverridden > 0
+    const modelChange = applied && record.modeAtStart === "auto" && record.pinned?.kind === "profile"
+    const reported = record.stepsWithUsage ?? 0
+    const observation: TurnObservation = {
+      correlated: record.correlation !== undefined,
+      eligible: record.eligibility === "ELIGIBLE",
+      applied,
+      modelChange,
+      effortOnly: applied && !modelChange,
+      fallback: record.lastStep === "FALLBACK_OBSERVED",
+      answeringModelUnavailable: reported > 0 && accumulator?.answeredSeen !== true,
+      steps: { seen: record.stepsSeen, withUsage: reported, duplicates: accumulator?.duplicates ?? 0 },
+      completion,
+      ...(reported === 0
+        ? {}
+        : {
+            usage: {
+              input: accumulator?.input ?? 0,
+              output: accumulator?.output ?? 0,
+              cacheRead: record.cacheReadTokens ?? 0,
+              cacheCreation: record.cacheCreationTokens ?? 0,
+            },
+          }),
+    }
+    foldObservation(this.stats, observation)
+    this.accumulators.delete(record.turnId)
   }
 
   /** Test and status visibility into bounded state; contains no prompt-derived content. */
@@ -486,6 +575,15 @@ function tokenCount(value: unknown): number {
 
 function isEndReason(value: unknown): value is "answer" | "aborted" | "error" | "refusal" {
   return value === "answer" || value === "aborted" || value === "error" || value === "refusal"
+}
+
+/** Story 0023: maps the display end reason to the shared completion status. Absent means no completion event. */
+function completionOf(ended: TurnSummary["ended"]): CompletionStatus {
+  if (ended === "answer") return "answered"
+  if (ended === "aborted") return "aborted"
+  if (ended === "error") return "errored"
+  if (ended === "refusal") return "refused"
+  return "unknown"
 }
 
 function summarize(record: TurnRecord): TurnSummary {

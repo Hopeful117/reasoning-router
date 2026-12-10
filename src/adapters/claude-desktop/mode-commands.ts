@@ -1,11 +1,13 @@
 import { ANTHROPIC_AUTO_TARGET } from "../../core/anthropic-effort-policy.ts"
 import { ANTHROPIC_MODEL_CATALOG, isCatalogModel, type ModelSwitchBlock } from "../../core/anthropic-profile-policy.ts"
 import { parseModeArgument, type ReasoningMode } from "../../core/mode-policy.ts"
+import type { SessionStats } from "../../core/routing-observation.ts"
+import { cacheReadRatio } from "../../core/routing-observation.ts"
 import type { RoutingConfig, SessionCounters, TurnSummary } from "./turn-correlation.ts"
 
 export const COMMAND_NAME = "reasoning-router"
 export const COMMAND_DESCRIPTION = "Reasoning Router mode: manual, advisor, auto, status, or probe"
-export const COMMAND_ARGUMENT_HINT = "[status|manual|advisor|auto|probe]"
+export const COMMAND_ARGUMENT_HINT = "[status|manual|advisor|auto|probe|observe on|observe off]"
 
 /** Origin metadata recorded by the one-shot Q4 probe; never prompt content. */
 export type ProbeResult = {
@@ -18,6 +20,7 @@ export type CommandAction =
   | { kind: "status" }
   | { kind: "set-mode"; mode: ReasoningMode }
   | { kind: "probe" }
+  | { kind: "observe"; on: boolean }
   | { kind: "usage" }
 
 export function parseCommand(args: unknown): CommandAction {
@@ -25,6 +28,7 @@ export function parseCommand(args: unknown): CommandAction {
   const trimmed = args.trim()
   if (trimmed === "" || trimmed === "status") return { kind: "status" }
   if (trimmed === "probe") return { kind: "probe" }
+  if (trimmed === "observe on" || trimmed === "observe off") return { kind: "observe", on: trimmed === "observe on" }
   const mode = parseModeArgument(trimmed)
   return mode === undefined ? { kind: "usage" } : { kind: "set-mode", mode }
 }
@@ -56,18 +60,26 @@ export function modeChangedText(mode: ReasoningMode): string {
   return `Reasoning Router mode: ${modeLabel(mode)} (${IMPLICATIONS[mode]}). Applies from the next turn.`
 }
 
-export function statusText(mode: ReasoningMode, summary: TurnSummary | null, probe: ProbeResult | null, config?: RoutingConfig): string {
+export function statusText(
+  mode: ReasoningMode,
+  summary: TurnSummary | null,
+  probe: ProbeResult | null,
+  config?: RoutingConfig,
+  observation?: SessionStats,
+): string {
   const lines = [`Reasoning Router mode: ${modeLabel(mode)} — ${IMPLICATIONS[mode]}.`]
   if (config !== undefined) lines.push(`Routing: ${describeConfig(config)}.`)
   if (summary !== null) {
-    lines.push(`Latest turn: ${describeSummary(summary)}.`)
+    lines.push(`Latest turn: ${describeSummary(summary, observation !== undefined)}.`)
     lines.push(`Latest turn observation: ${describeObservation(summary)}.`)
     // Story 0017 D8: availability only; context content is never shown.
     if (summary.conversation !== undefined) lines.push(`Latest turn conversation context: ${summary.conversation}.`)
     if (summary.session !== undefined) lines.push(`Session: ${describeSession(summary.session)}.`)
   }
   if (probe !== null) lines.push(`Last probe: ${describeProbe(probe)}.`)
+  if (observation !== undefined) lines.push(describeSessionObservation(observation))
   lines.push("Decisions are per turn. A requested override is not evidence of provider-side effort or model.")
+  if (observation !== undefined) lines.push("Turn completion is not task success; observed usage is reported by the provider, not measured for quality.")
   return lines.join("\n")
 }
 
@@ -167,7 +179,39 @@ function decisionText(summary: TurnSummary): string | undefined {
 }
 
 /** Prompt-free description of one turn's decision, distinguishing native, recommended, and requested profiles. */
-export function describeSummary(summary: TurnSummary): string {
+export function describeSummary(summary: TurnSummary, observing = false): string {
+  const base = describeDecisionSummary(summary)
+  return observing ? `${base} · ${describeObserved(summary)}` : base
+}
+
+/** Story 0023: what the answer reported, kept apart from what was recommended and requested. */
+export function describeObserved(summary: TurnSummary): string {
+  const answered = summary.answeringModel === undefined ? "answering model not reported" : `answered by ${modelLabel(summary.answeringModel)}`
+  const usage =
+    summary.stepsWithUsage === undefined
+      ? "usage not reported"
+      : `${summary.stepsWithUsage} step(s) with usage, cache read ${summary.cacheReadTokens ?? 0} / written ${summary.cacheCreationTokens ?? 0}`
+  const ended = summary.ended === undefined ? "completion not reported" : `ended ${summary.ended}`
+  return `observed: ${answered}, ${usage}, ${ended}`
+}
+
+/** Story 0023 session block: every count is shown with its denominator; no savings or quality figure. */
+export function describeSessionObservation(stats: SessionStats): string {
+  const observed = stats.turnsObserved
+  const share = (n: number) => `${n} of ${observed}`
+  const ratio = cacheReadRatio(stats)
+  const ratioText = ratio === undefined ? "not reported" : `${Math.round(ratio * 100)}% of input-side tokens`
+  const c = stats.completions
+  return [
+    `Observation (this session, volatile): ${observed} main-loop turn(s) observed; correlated ${share(stats.turnsCorrelated)}; eligible ${share(stats.turnsEligible)}; override requested ${share(stats.turnsApplied)}`,
+    `model change requested ${share(stats.turnsModelChange)}; effort-only ${share(stats.turnsEffortOnly)}; answered by another model ${share(stats.turnsFallback)}`,
+    `completions: answered ${c.answered}, aborted ${c.aborted}, errored ${c.errored}, refused ${c.refused}, unknown ${c.unknown}`,
+    `usage over ${observed - stats.turnsWithoutUsage} turn(s) with usage: input ${stats.usage.input}, output ${stats.usage.output}, cache read ${stats.usage.cacheRead}, written ${stats.usage.cacheCreation}; cache read share ${ratioText}`,
+    `cache written on ${stats.turnsModelChange} model-change turn(s): ${stats.modelChangeCacheCreation}; turns without usage ${stats.turnsWithoutUsage}, partial usage ${stats.turnsPartialUsage}, without answering model ${stats.turnsWithoutAnsweringModel}, duplicate steps ${stats.duplicateSteps}`,
+  ].join(". ")
+}
+
+function describeDecisionSummary(summary: TurnSummary): string {
   if (summary.eligibility !== "ELIGIBLE") return `preserved: ${INELIGIBLE_TEXT[summary.eligibility]}`
   if (summary.abstention !== undefined) return `preserved: ${ABSTENTION_TEXT[summary.abstention]}`
   if (summary.level === undefined || summary.recommendedModel === undefined) return "preserved: not evaluated"

@@ -100,7 +100,7 @@ test("registers exactly the Story 0013 hooks, the Story 0017 compaction observer
   ])
   await h.call("session.start", { cwd: "/", surface: null, isInteractive: false })
   assert.deepEqual(h.commands, [
-    { name: "reasoning-router", description: "Reasoning Router mode: manual, advisor, auto, status, or probe", argumentHint: "[status|manual|advisor|auto|probe]" },
+    { name: "reasoning-router", description: "Reasoning Router mode: manual, advisor, auto, status, or probe", argumentHint: "[status|manual|advisor|auto|probe|observe on|observe off]" },
   ])
 })
 

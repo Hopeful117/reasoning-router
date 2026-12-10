@@ -11,7 +11,7 @@ import test from "node:test"
 const ROOT = resolve(import.meta.dirname, "..")
 
 const TASK = new Set(["src/core/classification.ts", "src/core/language-gate.ts", "src/core/task-assessment.ts"])
-const NEUTRAL = new Set(["src/core/mode-policy.ts"])
+const NEUTRAL = new Set(["src/core/mode-policy.ts", "src/core/routing-observation.ts"])
 const OPENAI_POLICY = new Set([
   "src/core/routing-policy.ts",
   "src/core/advisor-policy.ts",

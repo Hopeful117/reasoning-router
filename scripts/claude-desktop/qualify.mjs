@@ -18,7 +18,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..")
 const PLUGIN = resolve(process.env.RR_PLUGIN_DIR ?? join(ROOT, "dist/claude-desktop/reasoning-router"))
 const MOD_TESTS = join(ROOT, "scripts/claude-desktop/mod-tests")
 const REPORT_DIR = join(ROOT, "dist/claude-desktop-qualification")
-const REFERENCE_VERSION = "2.1.330"
+const REFERENCE_VERSION = "2.1.335"
 const TARGET_MODEL = "claude-opus-5-5"
 const FAKE_KEY = "sk-ant-test-local-fake-key"
 const TURN_TIMEOUT_MS = 60_000
@@ -355,6 +355,33 @@ const SCENARIOS = [
       ok(requests.length >= 1 && requests.every((r) => modelOf(r) === SONNET && effortOf(r) === "low"), `serialized ${profiles(requests)} all ${SONNET}/low`)
       ok(/demand low/.test(out[3].text), "status shows low reasoning demand")
       ok(/Sonnet 5\.5 \/ low requested/.test(out[3].text), "status shows the Sonnet / low profile")
+    },
+  },
+  {
+    // Story 0023 D1/AC1: observation is display-only. The routed requests equal those of the same session without it.
+    name: "0023 observation leaves AUTO requests unchanged and reports the observed fact",
+    options: ALL_TARGETS,
+    baseline: { name: "observation off", options: ALL_TARGETS, steps: routedSteps(COMPLEX_PROMPT) },
+    steps: [{ send: "hi" }, { send: "/reasoning-router auto" }, { send: "/reasoning-router observe on" }, { send: COMPLEX_PROMPT }, { send: "/reasoning-router status" }],
+    check: (out, ok, base) => {
+      const requests = messageRequests(out[3].requests)
+      const native = messageRequests(base[2].requests)
+      ok(requests.length >= 1, `observed turn made ${requests.length} request(s)`)
+      ok(requests.length === native.length && requests.every((r, index) => modelOf(r) === modelOf(native[index]) && effortOf(r) === effortOf(native[index]) && requestShape(r) === requestShape(native[index])), `serialized ${profiles(requests)} equals observation-off ${profiles(native)}`)
+      ok(/Observation \(this session, volatile\): 1 main-loop turn\(s\) observed/.test(out[4].text), "status shows the session observation with its denominator")
+      ok(/observed: answered by/.test(out[4].text), "latest turn shows what the answer reported")
+      ok(/Turn completion is not task success/.test(out[4].text), "status states that completion is not success")
+    },
+  },
+  {
+    // Story 0023 D2: opt-in is a session command; off clears the counters and sends nothing.
+    name: "0023 observe on and off are display-only and off clears the counters",
+    steps: [{ send: "/reasoning-router observe on" }, { send: "/reasoning-router observe off" }, { send: "/reasoning-router status" }],
+    check: (out, ok) => {
+      ok(out.every((step) => messageRequests(step.requests).length === 0), "no Messages API request for observe commands")
+      ok(/observation: on/.test(out[0].text), "on is confirmed")
+      ok(/observation: off/.test(out[1].text), "off is confirmed")
+      ok(!/Observation \(this session/.test(out[2].text), "no session observation after off")
     },
   },
   {
