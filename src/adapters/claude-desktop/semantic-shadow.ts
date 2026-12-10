@@ -57,11 +57,33 @@ export type ShadowComparison =
   | { kind: "not_compared" }
   | ({ kind: "compared"; profile: "agree" | "differs" | "unavailable" } & DimensionComparison)
 
+/** Reported usage of one auxiliary response (numbers only; the host's own counts). */
+export type SemanticUsage = {
+  inputTokens: number
+  outputTokens: number
+  cacheReadTokens: number
+  cacheCreationTokens: number
+}
+
 /** Finite, prompt-free summary carried on the turn summary. */
 export type SemanticTurnSummary = {
   outcome: SemanticOutcome
   comparison?: ShadowComparison
+  /** Reported usage of this turn's response, when the host returned one. */
+  usage?: SemanticUsage
 }
+
+/** Accepts the host's usage object only when all four counts are finite, non-negative numbers. */
+export function readUsage(value: unknown): SemanticUsage | undefined {
+  if (typeof value !== "object" || value === null) return undefined
+  const usage = value as Record<string, unknown>
+  const counts = [usage.input_tokens, usage.output_tokens, usage.cache_read_input_tokens, usage.cache_creation_input_tokens]
+  if (!counts.every((n) => typeof n === "number" && Number.isFinite(n) && n >= 0)) return undefined
+  const [input, output, cacheRead, cacheCreation] = counts as number[]
+  return { inputTokens: input!, outputTokens: output!, cacheReadTokens: cacheRead!, cacheCreationTokens: cacheCreation! }
+}
+
+const ZERO_USAGE: SemanticUsage = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheCreationTokens: 0 }
 
 /** The subset of `$.model.complete` the adapter uses; the host's own declarations are authoritative. */
 export type CompleteArgs = {
@@ -147,8 +169,11 @@ export class SemanticShadow {
   /** Set while the underlying host work may still be active; deliberately not cleared by reset. */
   private inFlight = false
   private readonly counts = new Map<SemanticOutcome, number>()
+  /** Reported usage summed over every response of this session, including late ones. */
+  private usageTotal: SemanticUsage = ZERO_USAGE
+  private usageResponses = 0
 
-  /** Volatile counters and state for display. Finite codes only. */
+  /** Volatile counters and state for display. Finite codes and numbers only. */
   get state(): {
     invocations: number
     remaining: number
@@ -156,6 +181,8 @@ export class SemanticShadow {
     breakerReason: "failures" | "model_unavailable" | undefined
     inFlight: boolean
     counts: ReadonlyMap<SemanticOutcome, number>
+    usage: SemanticUsage
+    usageResponses: number
   } {
     return {
       invocations: this.invocations,
@@ -164,10 +191,12 @@ export class SemanticShadow {
       breakerReason: this.breakerReason,
       inFlight: this.inFlight,
       counts: this.counts,
+      usage: this.usageTotal,
+      usageResponses: this.usageResponses,
     }
   }
 
-  /** Session reset: counters and breaker clear. An in-flight invocation keeps its guard until it settles. */
+  /** Session reset: counters, usage and breaker clear. An in-flight invocation keeps its guard until it settles. */
   reset(): void {
     this.generation += 1
     this.invocations = 0
@@ -176,6 +205,18 @@ export class SemanticShadow {
     this.breakerReason = undefined
     this.lastTurnId = undefined
     this.counts.clear()
+    this.usageTotal = ZERO_USAGE
+    this.usageResponses = 0
+  }
+
+  private addUsage(usage: SemanticUsage): void {
+    this.usageTotal = {
+      inputTokens: this.usageTotal.inputTokens + usage.inputTokens,
+      outputTokens: this.usageTotal.outputTokens + usage.outputTokens,
+      cacheReadTokens: this.usageTotal.cacheReadTokens + usage.cacheReadTokens,
+      cacheCreationTokens: this.usageTotal.cacheCreationTokens + usage.cacheCreationTokens,
+    }
+    this.usageResponses += 1
   }
 
   private count(outcome: SemanticOutcome): void {
@@ -219,9 +260,15 @@ export class SemanticShadow {
       (error: unknown) => ({ kind: "rejected", error }) as Pending,
     )
     // The guard lifts only when the underlying work settles, never at the deadline (not cancellation).
-    void work.then(() => {
+    void work.then((settled) => {
       this.inFlight = false
-      if (settledAfterDeadline && generation === this.generation) this.count("late")
+      // Only a result that arrived after the deadline is late; on-time results are handled by decide().
+      if (!settledAfterDeadline || generation !== this.generation) return
+      if (settled.kind === "settled") {
+        const usage = readUsage((settled.value as { usage?: unknown } | undefined)?.usage)
+        if (usage !== undefined) this.addUsage(usage)
+      }
+      this.count("late")
     })
 
     const timer = deadline(SEMANTIC_DEADLINE_MS)
@@ -234,8 +281,18 @@ export class SemanticShadow {
     return this.decide(first, input, generation)
   }
 
+  /** Records the response's usage (on-time results only; late results are counted in `work.then`). */
   private decide(result: Pending, input: ShadowInput, generation: number): SemanticTurnSummary {
     if (generation !== this.generation) return this.skip("late")
+    const summary = this.classify(result, input)
+    if (result.kind !== "settled") return summary
+    const usage = readUsage((result.value as { usage?: unknown } | undefined)?.usage)
+    if (usage === undefined) return summary
+    this.addUsage(usage)
+    return { ...summary, usage }
+  }
+
+  private classify(result: Pending, input: ShadowInput): SemanticTurnSummary {
     if (result.kind === "rejected") {
       const message = result.error instanceof Error ? result.error.message : String(result.error)
       return /model/iu.test(message) ? this.failed("model_unavailable") : this.failed("host_unavailable")
@@ -276,20 +333,26 @@ export class SemanticShadow {
 /** Status line for the session's SHADOW state. Finite codes and counts only. */
 export function describeSemanticState(enabled: boolean, shadow: SemanticShadow): string {
   if (!enabled) return "Semantic SHADOW: off (default). No auxiliary model call is made."
-  const { invocations, remaining, breakerOpen, breakerReason, inFlight, counts } = shadow.state
+  const { invocations, remaining, breakerOpen, breakerReason, inFlight, counts, usage, usageResponses } = shadow.state
   const breaker = breakerOpen ? `open (${breakerReason})` : "closed"
   const outcomes = [...counts].map(([outcome, n]) => `${outcome} ${n}`).join(", ") || "none yet"
   return [
     `Semantic SHADOW: on. Hypothetical comparison only; routing is unchanged.`,
     `Invocations ${invocations} of ${SEMANTIC_INVOCATION_LIMIT} (${remaining} remaining); breaker ${breaker}; ${inFlight ? "one invocation still in flight" : "none in flight"}.`,
     `Outcomes: ${outcomes}.`,
+    `Reported auxiliary usage (${usageResponses} responses): ${describeUsage(usage)}.`,
   ].join("\n")
+}
+
+function describeUsage(usage: SemanticUsage): string {
+  return `input ${usage.inputTokens}, output ${usage.outputTokens}, cache read ${usage.cacheReadTokens}, cache creation ${usage.cacheCreationTokens}`
 }
 
 /** Latest turn's SHADOW comparison, labelled as hypothetical. */
 export function describeSemanticTurn(summary: SemanticTurnSummary | undefined): string | undefined {
   if (summary === undefined) return undefined
-  if (summary.comparison === undefined || summary.comparison.kind !== "compared") return `Latest turn semantic SHADOW: ${summary.outcome} (not compared).`
+  const usage = summary.usage === undefined ? "" : ` Usage: ${describeUsage(summary.usage)}.`
+  if (summary.comparison === undefined || summary.comparison.kind !== "compared") return `Latest turn semantic SHADOW: ${summary.outcome} (not compared).${usage}`
   const c = summary.comparison
-  return `Latest turn semantic SHADOW (hypothetical, not applied): demand ${c.reasoningDemand}, scope ${c.scope}, risks ${c.risks}, task type ${c.taskType}, uncertainty ${c.uncertainty}, profile ${c.profile}.`
+  return `Latest turn semantic SHADOW (hypothetical, not applied): demand ${c.reasoningDemand}, scope ${c.scope}, risks ${c.risks}, task type ${c.taskType}, uncertainty ${c.uncertainty}, profile ${c.profile}.${usage}`
 }

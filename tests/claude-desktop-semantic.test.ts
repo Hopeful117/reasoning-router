@@ -9,6 +9,7 @@ import {
   SEMANTIC_MAX_TOKENS,
   SEMANTIC_MODEL,
   SemanticShadow,
+  describeSemanticState,
   type CompleteArgs,
   type CompleteCall,
 } from "../src/adapters/claude-desktop/semantic-shadow.ts"
@@ -200,4 +201,69 @@ test("the correlator never calls SHADOW for subagent, MANUAL, or unadmitted turn
   // AUTO without an admitted prompt: not correlated, so not eligible for any inference.
   await correlator.startTurn({ turnId: "unadmitted", agentId: undefined, text: "Refactor.", mode: "auto", now: 0, shadow })
   assert.equal(calls, 0)
+})
+
+const USAGE = { input_tokens: 120, output_tokens: 18, cache_read_input_tokens: 4, cache_creation_input_tokens: 0 }
+
+test("reported usage is recorded per turn and summed for the session (answered responses)", async () => {
+  const shadow = new SemanticShadow()
+  const { call } = fakeComplete([ok({ isAnswered: true, text: CANDIDATE, usage: USAGE }), ok({ isAnswered: true, text: CANDIDATE, usage: USAGE })])
+  const first = await shadow.run(turn("u1"), call)
+  assert.deepEqual(first.usage, { inputTokens: 120, outputTokens: 18, cacheReadTokens: 4, cacheCreationTokens: 0 })
+  await shadow.run(turn("u2"), call)
+  assert.equal(shadow.state.usageResponses, 2)
+  assert.equal(shadow.state.usage.inputTokens, 240)
+  assert.equal(shadow.state.usage.outputTokens, 36)
+})
+
+test("usage on a non-answered response is recorded; a response without usage records nothing", async () => {
+  const shadow = new SemanticShadow()
+  const { call } = fakeComplete([ok({ isAnswered: false, reason: "api-error", status: 500, usage: USAGE }), ok({ isAnswered: true, text: CANDIDATE })])
+  const failed = await shadow.run(turn("n1"), call)
+  assert.equal(failed.outcome, "api_error")
+  assert.equal(failed.usage?.inputTokens, 120)
+  const answered = await shadow.run(turn("n2"), call)
+  assert.equal(answered.usage, undefined)
+  assert.equal(shadow.state.usageResponses, 1)
+})
+
+test("malformed usage is ignored rather than recorded", async () => {
+  const shadow = new SemanticShadow()
+  const bad = { ...USAGE, output_tokens: -1 }
+  const { call } = fakeComplete([ok({ isAnswered: true, text: CANDIDATE, usage: bad })])
+  assert.equal((await shadow.run(turn("b1"), call)).usage, undefined)
+  assert.equal(shadow.state.usageResponses, 0)
+})
+
+test("a late response's usage is counted once, at the session total only, and never on the turn", async () => {
+  const shadow = new SemanticShadow()
+  let release!: (value: unknown) => void
+  const pending = new Promise((resolve) => { release = resolve })
+  const { call } = fakeComplete([() => pending])
+  const first = await shadow.run(turn("late"), call)
+  assert.equal(first.outcome, "timeout")
+  assert.equal(first.usage, undefined)
+  release({ isAnswered: true, text: CANDIDATE, usage: USAGE })
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  assert.equal(shadow.state.usageResponses, 1)
+  assert.equal(shadow.state.usage.inputTokens, 120)
+  assert.equal(shadow.state.counts.get("late"), 1)
+})
+
+test("reset clears reported usage", async () => {
+  const shadow = new SemanticShadow()
+  const { call } = fakeComplete([ok({ isAnswered: true, text: CANDIDATE, usage: USAGE })])
+  await shadow.run(turn("r1"), call)
+  shadow.reset()
+  assert.equal(shadow.state.usageResponses, 0)
+  assert.equal(shadow.state.usage.inputTokens, 0)
+})
+
+test("the status line reports usage numbers only", async () => {
+  const shadow = new SemanticShadow()
+  const { call } = fakeComplete([ok({ isAnswered: true, text: CANDIDATE, usage: USAGE })])
+  await shadow.run(turn("s1"), call)
+  const text = describeSemanticState(true, shadow)
+  assert.ok(text.includes("Reported auxiliary usage (1 responses): input 120, output 18, cache read 4, cache creation 0"))
+  assert.ok(!text.includes("Refactor"), "no request text in the status")
 })
