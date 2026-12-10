@@ -21,6 +21,7 @@ export type CommandAction =
   | { kind: "set-mode"; mode: ReasoningMode }
   | { kind: "probe" }
   | { kind: "observe"; on: boolean }
+  | { kind: "help" }
   | { kind: "usage" }
 
 export function parseCommand(args: unknown): CommandAction {
@@ -28,12 +29,26 @@ export function parseCommand(args: unknown): CommandAction {
   const trimmed = args.trim()
   if (trimmed === "" || trimmed === "status") return { kind: "status" }
   if (trimmed === "probe") return { kind: "probe" }
+  if (trimmed === "help") return { kind: "help" }
   if (trimmed === "observe on" || trimmed === "observe off") return { kind: "observe", on: trimmed === "observe on" }
   const mode = parseModeArgument(trimmed)
   return mode === undefined ? { kind: "usage" } : { kind: "set-mode", mode }
 }
 
-export const USAGE_TEXT = `Usage: /${COMMAND_NAME} ${COMMAND_ARGUMENT_HINT}. Mode unchanged.`
+export const USAGE_TEXT = `Usage: /${COMMAND_NAME} ${COMMAND_ARGUMENT_HINT}. Mode unchanged. Run /${COMMAND_NAME} help for each command.`
+
+/** Story 0023 follow-up: one line per subcommand. Display text only; no inference, no state change. */
+export const HELP_TEXT = [
+  `Reasoning Router commands (/${COMMAND_NAME}):`,
+  "  status          show the mode, the latest turn, and the session observation block when on",
+  "  manual          native model and effort are preserved; nothing is classified (default)",
+  "  advisor         classify submitted turns and show a recommendation; never applied",
+  "  auto            route model and effort for owner-enabled targets, per turn",
+  "  probe           arm a one-shot probe that records prompt origin metadata; the next prompt is not sent",
+  "  observe on|off  opt-in, volatile session statistics; off clears them; routing is unchanged",
+  "  help            this list",
+  "Mode changes apply from the next turn. Observation is off by default and is never written to disk.",
+].join("\n")
 
 export const PROBE_ARMED_TEXT =
   "Reasoning Router probe armed: your next prompt will not be sent. Only its origin kind, meta flag, and attachment presence are recorded."
