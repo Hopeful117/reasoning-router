@@ -1,6 +1,6 @@
 import type { ReasoningMode } from "../../core/mode-policy.ts"
 import type { BandElements, ElementFactory } from "./band.ts"
-import { describeConfig, describeSummary, modeLabel } from "./mode-commands.ts"
+import { describeConfig, modeLabel, overviewLines } from "./mode-commands.ts"
 import type { RoutingConfig, TurnSummary } from "./turn-correlation.ts"
 
 /** Story 0025: the pane id, which the `ui.render` matcher and `ui.open`/`ui.close` share. */
@@ -16,17 +16,18 @@ export type PaneView = {
 }
 
 /**
- * Story 0025 Increment A: the native pane body. Overview only; section buttons and the other
- * sections arrive in later increments. Text is built from the existing prompt-free projections.
+ * The native pane body. Overview only: Increment B lists the latest turn one labelled fact per line;
+ * section buttons and the other sections arrive later. Text comes from the existing prompt-free projections.
  */
 export function renderPane(h: ElementFactory, elements: BandElements, view: PaneView): unknown {
   const { Box, Text } = elements
+  const turn = view.summary === null ? ["No eligible turn yet."] : overviewLines(view.summary, view.observing)
   return h(
     Box,
     { key: "reasoning-router-pane", flexDirection: "column", rowGap: 1 },
     h(Text, { bold: true }, "Overview"),
     h(Text, {}, `Mode: ${modeLabel(view.mode)}`),
-    h(Text, {}, view.summary === null ? "No eligible turn yet." : `Latest turn: ${describeSummary(view.summary, view.observing)}`),
+    ...turn.map((line, index) => h(Text, { key: `turn-${index}` }, line)),
     h(Text, { dimColor: true }, `Routing: ${describeConfig(view.config)}`),
     h(Text, { dimColor: true }, "Requests are not evidence of provider effect. Display only."),
   )
