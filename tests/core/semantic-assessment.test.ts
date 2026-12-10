@@ -73,7 +73,8 @@ test("overlay only raises demand and scope and adds risks, and never mutates the
   const overlay = overlayCandidate(det, { ...valid, reasoningDemand: "very_high", scope: "multistep", risks: ["security"] })
   assert.equal(overlay.reasoningDemand, "very_high")
   assert.equal(overlay.scope, "multistep")
-  assert.ok(overlay.risks.includes("security"))
+  // Story 0038: a security addition is not admitted for an explanation task.
+  assert.ok(!overlay.risks.includes("security"))
   assert.equal(JSON.stringify(det), before)
 
   const lower = overlayCandidate(det, { ...valid, reasoningDemand: "minimal", scope: "single", risks: [] })
@@ -91,6 +92,7 @@ test("comparison keeps dimension differences separate", () => {
     reasoningDemand: "raise",
     scope: "raise",
     risks: "agree",
+    risksNotAdmitted: [],
     uncertainty: "suggested",
   })
 })

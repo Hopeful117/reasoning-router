@@ -1,6 +1,6 @@
 # Story 0037 — Conversation context reliability (Claude Desktop)
 
-**Status:** Gate 1 approved by the owner with `R = 12` (§12 item 2). Other §12 items were not answered; the defaults used are listed in §16. Gate 2 implementation is done locally and **not committed**. No inference beyond the offline fake API, no commit, push, merge or release.
+**Status:** Gate 1 approved by the owner with `R = 12` (§12 item 2). Gate 2 implemented, committed (`858553c`), and merged in PR #74 (merge commit `6446199fa999ac66e29c51f7cf54634da6511027`, 2026-12-10). **Acceptance by the owner is pending**; the defaults applied (§16.1) are not yet accepted. Validation was inference-free (unit tests and the fake-API qualification). Live effect is unmeasured. (Earlier text in this file, "not committed", was accurate before the commit and is kept as history.)
 **Base:** `origin/main` at `cb46426593d39df7b18b829e64cb5b5736485696` (PR #73 merged Story 0036).
 **Owner decisions:** see §12. Gate 2 (implementation) requires explicit owner approval.
 
