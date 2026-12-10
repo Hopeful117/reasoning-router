@@ -8,7 +8,14 @@ export const TARGET_OPTION_FIELDS: Readonly<Record<AnthropicModelID, string>> = 
   "claude-opus-5-5": "enableOpus55",
 }
 export const CONTEXT_LIMIT_FIELD = "modelSwitchContextLimit"
+/** Story 0035 O-5: SHADOW observation is off unless the owner enables it. */
+export const SEMANTIC_SHADOW_FIELD = "semanticShadow"
 const MAX_CONTEXT_LIMIT = 1_000_000
+
+/** Story 0035: only an explicit `true` enables SHADOW; anything else is off. */
+export function semanticShadowFromOptions(options: unknown): boolean {
+  return typeof options === "object" && options !== null && (options as Record<string, unknown>)[SEMANTIC_SHADOW_FIELD] === true
+}
 
 /** Validates the engine-supplied plugin options at the adapter boundary; anything malformed is off or default. */
 export function routingConfigFromOptions(options: unknown): RoutingConfig {

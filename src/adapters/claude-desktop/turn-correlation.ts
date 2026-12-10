@@ -1,4 +1,4 @@
-import { assessTask } from "../../core/task-assessment.ts"
+import { assessTask, type TaskAssessment } from "../../core/task-assessment.ts"
 import type { ConversationLayers } from "./session-context.ts"
 import { isAnthropicEffort, type AnthropicTargetEffort } from "../../core/anthropic-effort-policy.ts"
 import {
@@ -12,7 +12,8 @@ import {
   type ProfilePreserveReason,
 } from "../../core/anthropic-profile-policy.ts"
 import type { ReasoningMode } from "../../core/mode-policy.ts"
-import type { ReasoningLevel } from "../../core/classification.ts"
+import type { ContextMessage, ReasoningLevel } from "../../core/classification.ts"
+import type { SemanticTurnSummary } from "./semantic-shadow.ts"
 import type { ReasoningDemand } from "../../core/task-assessment.ts"
 import {
   emptySessionStats,
@@ -121,6 +122,8 @@ export type TurnSummary = {
   conversation?: "provided" | "partial" | "unavailable"
   /** How the admission was matched: while `prompt.submit` was pending, or after it queued. */
   correlation?: "in-flight" | "queued"
+  /** Story 0035 SHADOW: a finite outcome and dimension-level comparison; never applied to routing. */
+  semantic?: SemanticTurnSummary
   session?: SessionCounters
 }
 
@@ -269,6 +272,8 @@ export class TurnCorrelator {
     now: number
     /** Story 0017: read only for an eligible, correlated, text-only turn, right before assessment. */
     readConversation?: () => Promise<ConversationLayers>
+    /** Story 0035: awaited after the deterministic assessment and before the primary decision is pinned. Its result is observation only. */
+    shadow?: ((input: { text: string; messages: readonly ContextMessage[] | undefined; assessment: TaskAssessment }) => Promise<SemanticTurnSummary>) | undefined
   }): Promise<TurnSummary | undefined> {
     if (input.agentId !== undefined || typeof input.turnId !== "string") return undefined
     const compacted = this.compactionPending
@@ -345,6 +350,11 @@ export class TurnCorrelator {
     }
     record.conversation = layers.conversation?.availability ?? "unavailable"
     const assessment = assessTask({ request: { text: input.text }, ...layers })
+    if (input.shadow !== undefined) {
+      const conversation = layers.conversation
+      const messages = conversation?.availability === "provided" || conversation?.availability === "partial" ? conversation.value : undefined
+      record.semantic = await input.shadow({ text: input.text, messages, assessment })
+    }
     const recommendation = recommendAnthropicProfile(assessment)
     if (recommendation.kind === "abstain") {
       record.abstention = recommendation.reason

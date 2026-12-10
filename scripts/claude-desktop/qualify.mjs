@@ -517,6 +517,132 @@ const SCENARIOS = [
   },
 ]
 
+/** Story 0035: auxiliary SHADOW requests versus primary (main-loop) requests. */
+const isAux = (request) => JSON.stringify(request.body?.messages ?? []).includes("assess a coding-assistant task")
+const auxOf = (requests) => messageRequests(requests).filter(isAux)
+const primaryOf = (requests) => messageRequests(requests).filter((request) => !isAux(request))
+/** The serialized primary request, minus metadata and the per-run temporary directory. */
+const primarySerialized = (outputs) => outputs.map((step) => primaryOf(step.requests).map((request) => {
+  const { metadata: _metadata, ...rest } = request.body ?? {}
+  return JSON.stringify(rest).replace(/rr-qualify-[A-Za-z0-9]+/g, "<tmp>")
+}))
+const SHADOW_OPTIONS = { ...ALL_TARGETS, semanticShadow: true }
+const SHADOW_STEPS = [
+  { send: "/reasoning-router auto" },
+  { send: "SEM_OK Refactor the authentication middleware." },
+  { send: "SEM_LOWER Delete the user data table and rebuild it." },
+  { send: "/reasoning-router status" },
+]
+/** A scenario whose primary requests must match the SHADOW-off baseline for the same steps and API. */
+const sameAsBaseline = (name, { steps, api, baselineApi = api }, check) => ({
+  name,
+  baseline: { name: `${name} (SHADOW off)`, options: ALL_TARGETS, steps, ...(baselineApi === undefined ? {} : { api: baselineApi }) },
+  options: SHADOW_OPTIONS,
+  steps,
+  ...(api === undefined ? {} : { api }),
+  check: (out, ok, baseline) => {
+    const base = primarySerialized(baseline)
+    const shadow = primarySerialized(out)
+    ok(JSON.stringify(base) === JSON.stringify(shadow), `primary requests equal the SHADOW-off baseline (${shadow.flat().length} requests)`)
+    check(out, ok, baseline)
+  },
+})
+const SHADOW_SCENARIOS = [
+  {
+    name: "Story 0035 SHADOW off: no auxiliary request",
+    options: ALL_TARGETS,
+    steps: SHADOW_STEPS,
+    check: (out, ok) => {
+      ok(out.every((step) => auxOf(step.requests).length === 0), "zero auxiliary requests with semanticShadow off")
+      ok(/Semantic SHADOW: off/.test(out[3].text), "status reports SHADOW off")
+    },
+  },
+  {
+    name: "Story 0035 MANUAL with SHADOW configured: no auxiliary request",
+    options: SHADOW_OPTIONS,
+    steps: [{ send: "SEM_OK Refactor the authentication middleware." }, { send: "/reasoning-router status" }],
+    check: (out, ok) => {
+      ok(out.every((step) => auxOf(step.requests).length === 0), "zero auxiliary requests in MANUAL")
+      ok(/Reasoning Router mode: MANUAL/.test(out[1].text), "mode is MANUAL")
+    },
+  },
+  sameAsBaseline("Story 0035 SHADOW success: one call per eligible AUTO turn, routing unchanged", {
+    steps: SHADOW_STEPS,
+  }, (out, ok, baseline) => {
+    const aux = out.flatMap((step) => auxOf(step.requests))
+    // Comparator sensitivity: a one-field change to the primary serialization must be detected.
+    const base = primarySerialized(baseline)
+    const mutated = base.map((step) => step.map((request) => request.replace('"model"', '"modelX"')))
+    ok(base.flat().length > 0 && JSON.stringify(mutated) !== JSON.stringify(base), "negative control: the primary comparison detects a changed field")
+    ok(aux.length === 2, `auxiliary requests ${aux.length} (2 eligible turns, one each)`)
+    ok(aux.every((r) => modelOf(r) === HAIKU), `auxiliary model ${[...new Set(aux.map(modelOf))].join(",")}`)
+    console.log(`      evidence: aux max_tokens ${aux.map((r) => r.body?.max_tokens)} effort ${aux.map((r) => r.body?.output_config?.effort)} (requested 256 / low)`)
+    ok(/Latest turn semantic SHADOW \(hypothetical, not applied\): demand/.test(out[3].text), "status shows the latest comparison, labelled hypothetical")
+    ok(/Outcomes: .*candidate 2/.test(out[3].text), "status counts two validated candidates")
+  }),
+  sameAsBaseline("Story 0035 SHADOW malformed output: breaker opens after three failures", {
+    steps: [
+      { send: "/reasoning-router auto" },
+      { send: "SEM_MALFORMED Refactor the authentication middleware." },
+      { send: "SEM_MALFORMED Refactor the billing middleware." },
+      { send: "SEM_MALFORMED Refactor the search middleware." },
+      { send: "SEM_OK Refactor the cache middleware." },
+      { send: "/reasoning-router status" },
+    ],
+  }, (out, ok) => {
+    const aux = out.flatMap((step) => auxOf(step.requests))
+    ok(aux.length === 3, `auxiliary requests ${aux.length} (three failures, then skipped)`)
+    ok(out.slice(1, 5).every((step) => primaryOf(step.requests).length > 0), "every turn still reached the primary request")
+    ok(/breaker open \(failures\)/.test(out[5].text), "status shows the breaker open")
+  }),
+  sameAsBaseline("Story 0035 SHADOW deadline: primary is not held for a slow completion", {
+    steps: [{ send: "/reasoning-router auto" }, { send: "SEM_SLOW Refactor the authentication middleware." }, { send: "/reasoning-router status" }],
+  }, (out, ok) => {
+    const aux = auxOf(out[1].requests)
+    const primary = primaryOf(out[1].requests)
+    ok(aux.length === 1, `auxiliary requests ${aux.length}`)
+    if (aux.length === 1 && primary.length > 0) {
+      const gap = primary[0].at - aux[0].at
+      console.log(`      evidence: auxiliary arrival to first primary request ${gap} ms (fake delay ${SEMANTIC_SLOW_MS_FOR_CHECK} ms)`)
+      ok(gap < SEMANTIC_SLOW_MS_FOR_CHECK, `primary dispatched before the slow completion (${gap} ms < ${SEMANTIC_SLOW_MS_FOR_CHECK} ms)`)
+    } else {
+      ok(false, "a primary request followed the auxiliary request")
+    }
+    ok(/timeout/.test(out[2].text), "status records a timeout outcome")
+  }),
+  sameAsBaseline("Story 0035 SHADOW HTTP error: fallback to primary routing", {
+    steps: [{ send: "/reasoning-router auto" }, { send: "SEM_ERROR Refactor the authentication middleware." }, { send: "/reasoning-router status" }],
+  }, (out, ok) => {
+    console.log(`      evidence: auxiliary requests for one invocation ${auxOf(out[1].requests).length}`)
+    ok(primaryOf(out[1].requests).length > 0, "primary request still dispatched")
+    ok(/api_error/.test(out[2].text), "status records an api_error outcome")
+  }),
+  sameAsBaseline("Story 0035 SHADOW rejected model: breaker opens, primary unchanged", {
+    steps: [{ send: "/reasoning-router auto" }, { send: "SEM_OK Refactor the authentication middleware." }, { send: "/reasoning-router status" }],
+    api: { unavailableModels: [HAIKU] },
+    baselineApi: { unavailableModels: [HAIKU] },
+  }, (out, ok) => {
+    ok(primaryOf(out[1].requests).length > 0, "primary request still dispatched")
+    console.log(`      evidence: ${out[2].text.split("\n").filter((line) => /SHADOW/.test(line)).join(" | ")}`)
+    ok(/model_unavailable/.test(out[2].text), "status records model_unavailable")
+  }),
+  sameAsBaseline("Story 0035 SHADOW mode change: no auxiliary request after MANUAL", {
+    steps: [
+      { send: "/reasoning-router auto" },
+      { send: "SEM_OK Refactor the authentication middleware." },
+      { send: "/reasoning-router manual" },
+      { send: "SEM_OK Refactor the billing middleware." },
+    ],
+  }, (out, ok) => {
+    ok(auxOf(out[1].requests).length === 1, "one auxiliary request while AUTO")
+    ok(auxOf(out[3].requests).length === 0, "no auxiliary request after switching to MANUAL")
+  }),
+]
+const SEMANTIC_SLOW_MS_FOR_CHECK = 3500
+// Story 0035 SHADOW (Gate 2, fake API only): auxiliary requests carry the assessment prompt; primary
+// requests are compared on everything but session metadata and temporary paths.
+SCENARIOS.push(...SHADOW_SCENARIOS)
+
 /** `claude plugin validate` with an empty config. */
 function runValidate(claude) {
   const { home, dispose } = temporaryHome("rr-validate-")

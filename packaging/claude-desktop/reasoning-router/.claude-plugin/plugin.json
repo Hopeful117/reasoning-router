@@ -32,6 +32,12 @@
       "title": "Model-switch context limit (tokens)",
       "description": "AUTO changes the model only when the last observed context is known and at most this many tokens; otherwise it routes effort only on native Opus 5.5 or preserves.",
       "default": 100000
+    },
+    "semanticShadow": {
+      "type": "boolean",
+      "title": "Semantic SHADOW (experimental)",
+      "description": "Sends the current request and bounded conversation to the Claude 5.5 Haiku model on each eligible turn to compare a semantic assessment with the deterministic one. It never changes routing. Each turn may add one model call against your usage. Off by default.",
+      "default": false
     }
   }
 }

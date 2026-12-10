@@ -17,7 +17,8 @@ import {
 } from "./mode-commands.ts"
 import type { ModApi, On } from "./mod-types.ts"
 import { PANE_ID, PANE_TITLE, paneSection, renderPane, type PaneSection } from "./panel.ts"
-import { routingConfigFromOptions } from "./routing-config.ts"
+import { routingConfigFromOptions, semanticShadowFromOptions } from "./routing-config.ts"
+import { describeSemanticState, describeSemanticTurn, SemanticShadow } from "./semantic-shadow.ts"
 import { conversationFromSession, SESSION_MESSAGES_READ, TranscriptHistory } from "./session-context.ts"
 import { TurnCorrelator, type TurnSummary } from "./turn-correlation.ts"
 
@@ -104,6 +105,9 @@ export const register = (on: On, options?: unknown) => {
   const config = routingConfigFromOptions(options)
   const correlator = new TurnCorrelator(config)
   const history = new TranscriptHistory()
+  // Story 0035: SHADOW is off unless enabled; its state is volatile and session-scoped.
+  const shadowOn = semanticShadowFromOptions(options)
+  const semantic = new SemanticShadow()
 
   on("session.start", async ($, e, next) => {
     history.sessionStarted()
@@ -121,6 +125,7 @@ export const register = (on: On, options?: unknown) => {
 
   on("session.end", async ($, e, next) => {
     correlator.reset()
+    semantic.reset()
     try {
       // Story 0025: the pane is session-scoped; a failed close leaves the host's own disposal.
       await $.ui.close({ id: PANE_ID })
@@ -163,8 +168,12 @@ export const register = (on: On, options?: unknown) => {
       return { text, isTextDisplayOnly: true }
     }
     if (action.kind === "status") {
-      const text = statusText(await readMode($), await readLatest($), await readProbe($), config, correlator.observation)
-      return { text, isTextDisplayOnly: true }
+      const latest = await readLatest($)
+      const parts = [statusText(await readMode($), latest, await readProbe($), config, correlator.observation)]
+      const semanticTurn = describeSemanticTurn(latest?.semantic)
+      if (semanticTurn !== undefined) parts.push(semanticTurn)
+      parts.push(describeSemanticState(shadowOn, semantic))
+      return { text: parts.join("\n"), isTextDisplayOnly: true }
     }
     if (action.kind === "help") return { text: HELP_TEXT, isTextDisplayOnly: true }
     return { text: USAGE_TEXT, isTextDisplayOnly: true }
@@ -229,6 +238,20 @@ export const register = (on: On, options?: unknown) => {
         const rows = await $.session!.messages({ last: SESSION_MESSAGES_READ })
         return conversationFromSession(rows, text, history.state(rows, turnsBefore))
       },
+      // Story 0035: one bounded call, awaited before dispatch; any failure is a finite outcome, never a throw.
+      shadow: shadowOn
+        ? async (shadowInput) => {
+            try {
+              return await semantic.run(
+                { turnId: String(e.turnId), text: shadowInput.text, messages: shadowInput.messages, assessment: shadowInput.assessment },
+                // Called at the call site (the mod validator forbids reading `$.model` as a value); an absent API throws and is a host outcome.
+                (args) => $.model.complete(args),
+              )
+            } catch {
+              return { outcome: "host_unavailable" as const }
+            }
+          }
+        : undefined,
     })
     if (summary !== undefined) await $.state.set(LATEST, summary)
     return next(e)

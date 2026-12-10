@@ -73,6 +73,21 @@ function jsonReply(res, model, reply, extraUsage) {
  * - `unavailableModels` answers 404 `not_found_error` for requests naming one of them.
  * Only the `anthropic-beta` header is recorded; credentials are never recorded.
  */
+/** Story 0035: a SHADOW auxiliary request carries this prompt phrase; its synthetic markers script the reply. */
+const SEMANTIC_PROMPT = "assess a coding-assistant task"
+const SEMANTIC_SLOW_MS = 3500
+
+function semanticText(body) {
+  const text = textOf(lastUserContent(body))
+  return text.includes(SEMANTIC_PROMPT) ? text : null
+}
+
+function semanticReplyText(text) {
+  if (/SEM_MALFORMED/.test(text)) return "not json {"
+  if (/SEM_LOWER/.test(text)) return JSON.stringify({ taskType: "fact", reasoningDemand: "minimal", scope: "single", risks: [], uncertainty: [] })
+  return JSON.stringify({ taskType: "implement", reasoningDemand: "high", scope: "multistep", risks: ["security"], uncertainty: ["AMBIGUOUS_OPERATION"] })
+}
+
 export function startFakeMessagesApi({ readmePath, delayMs = 0, usage = {}, answerModel, unavailableModels = [] } = {}) {
   const requests = []
   const server = createServer((req, res) => {
@@ -84,13 +99,26 @@ export function startFakeMessagesApi({ readmePath, delayMs = 0, usage = {}, answ
       try { body = raw ? JSON.parse(raw) : undefined } catch { body = undefined }
       const path = (req.url ?? "").split("?")[0]
       const beta = typeof req.headers["anthropic-beta"] === "string" ? req.headers["anthropic-beta"] : null
-      requests.push({ method: req.method, path, body, beta })
+      requests.push({ method: req.method, path, body, beta, at: Date.now() })
       if (req.method === "POST" && path === "/v1/messages") {
         const requested = typeof body?.model === "string" ? body.model : "unknown"
         if (unavailableModels.includes(requested)) {
           requests[requests.length - 1].reply = "not_found"
           res.writeHead(404, { "content-type": "application/json" })
           return void res.end(JSON.stringify({ type: "error", error: { type: "not_found_error", message: `model: ${requested}` } }))
+        }
+        const semantic = semanticText(body)
+        if (semantic !== null) {
+          requests[requests.length - 1].reply = "semantic"
+          const respond = () => {
+            if (res.destroyed) return
+            if (/SEM_ERROR/.test(semantic)) {
+              res.writeHead(500, { "content-type": "application/json" })
+              return void res.end(JSON.stringify({ type: "error", error: { type: "api_error", message: "fake synthetic error" } }))
+            }
+            return jsonReply(res, requested, { kind: "text", text: semanticReplyText(semantic) }, usage)
+          }
+          return void (/SEM_SLOW/.test(semantic) ? setTimeout(respond, SEMANTIC_SLOW_MS) : respond())
         }
         const model = answerModel ?? requested
         const reply = scriptedReply(body, readmePath)

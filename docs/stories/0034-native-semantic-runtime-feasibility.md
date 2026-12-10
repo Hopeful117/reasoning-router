@@ -1,6 +1,6 @@
 # Story 0034 — Native semantic runtime feasibility
 
-**Status:** GATE 1 DECISIONS APPROVED AND GATE 2 QUALIFICATION AUTHORIZED (2026-12-10), for Increments A and B below only. Owner decisions O-A to O-F are recorded in Section 15. Authorized: the bounded Desktop fake-API completion probe (P1, O-B) and the inference-free WASM capability probe (P2, O-C). **Not authorized:** production semantic integration, model selection, model download, paid or real provider inference, dependency change, installation, commit, push, merge or release. Probe results are recorded in Section 16.
+**Status:** CLOSED (2026-12-10) as a completed feasibility investigation with verdict **CONDITIONAL GO** for a Claude Desktop prototype using `$.model.complete` only (Section 17). All documented limitations are preserved. Embedded WASM inference deferred; `$.model.classify` retained as an alternative without further investigation; optional local runtime preserved as a secondary option (O-E); OpenCode native inference qualification deferred (O-F). Gate 2 for the prototype is recorded in [Story 0035](0035-semantic-assessment-prototype.md). No provider inference, cache, quota, cancellation or semantic-quality evidence exists.
 **Origin:** Story 0033 decision D4 (native semantic runtime feasibility), after Story 0033 was closed as a completed feasibility investigation (Story 0033, Section 17).
 **Reference revision:** `origin/main` `226f2bb` (PR #68).
 **Related:** [ADR 0002](../decisions/0002-shared-task-intelligence-architecture.md) (Sections 3, 4, 5), [ADR 0001](../decisions/0001-claude-desktop-second-platform.md), [Story 0013](0013-claude-desktop-native-adapter-foundation.md), [Story 0014](0014-anthropic-model-effort-routing.md), [Story 0023](0023-routing-observability.md), [Story 0031](0031-dynamic-routing-feasibility.md), [Story 0032](0032-subagent-routing-feasibility.md), [Story 0033](0033-hybrid-semantic-assessment-feasibility.md).
@@ -278,3 +278,7 @@ Conditions: off by default; the deterministic result is the fallback for deadlin
 - Automated fail-open tests against the fake API (`npm run qualify:claude`): success, deadline, HTTP 500, malformed body, missing model.
 - No provider contact in qualification. Any provider-backed or shadow measurement needs a separate Gate 2.
 - No OpenCode, no WASM, no process or filesystem access (O-D).
+
+## 17. Closure record (2026-12-10)
+
+Owner decision O-1 (approved): Story 0034 is closed as a completed feasibility investigation with the CONDITIONAL GO verdict for a Claude Desktop prototype using `$.model.complete`. Preserved limitations: fake-API evidence only; no provider acceptance, real cost, quota, cache behaviour, cancellation or semantic quality; host `max_tokens` serialization (2064 for a requested 16) unexplained; HTTP 500 produced three fake-API requests; WASM size cap above 64 KB unknown; OpenCode not probed. Deferred: WASM inference (Strategy B beyond the size probe), OpenCode native inference (O-F), local runtime (O-E, secondary). `$.model.classify` retained as an alternative, not investigated further.
