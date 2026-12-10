@@ -11,6 +11,8 @@ export type BandView = {
   summary: TurnSummary | null
   probe: ProbeResult | null
   isProbeArmed: boolean
+  /** Story 0023: adds the observed fact to the latest turn; off by default. */
+  observing?: boolean
 }
 
 const MODES: readonly ReasoningMode[] = ["manual", "advisor", "auto"]
@@ -18,7 +20,7 @@ const MODES: readonly ReasoningMode[] = ["manual", "advisor", "auto"]
 export function bandDetail(view: BandView): string {
   if (view.isProbeArmed) return "probe armed: next prompt will not be sent"
   if (view.mode === "manual") return "native settings preserved"
-  if (view.summary !== null) return describeSummary(view.summary)
+  if (view.summary !== null) return describeSummary(view.summary, view.observing === true)
   if (view.probe !== null) return `last probe: ${describeProbe(view.probe)}`
   return view.mode === "advisor" ? "recommendations appear after submission" : "waiting for an eligible turn"
 }

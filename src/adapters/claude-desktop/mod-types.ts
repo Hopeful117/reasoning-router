@@ -38,7 +38,7 @@ export type PromptSubmitEvent = {
 }
 export type CommandRunEvent = { command?: unknown; args?: unknown }
 export type TurnStartEvent = { text?: unknown; turnId?: unknown; agentId?: unknown }
-export type TurnStepEvent = { turnId?: unknown; model?: unknown; effort?: unknown; agentId?: unknown }
+export type TurnStepEvent = { turnId?: unknown; index?: unknown; model?: unknown; effort?: unknown; agentId?: unknown }
 export type SessionCompactEvent = { agentId?: unknown; trigger?: unknown }
 export type TurnCompleteEvent = { turnId?: unknown; agentId?: unknown; reason?: unknown }
 export type AbovePromptEvent = { props?: { hasSurvey?: unknown } }

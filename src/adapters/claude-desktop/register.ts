@@ -105,8 +105,15 @@ export const register = (on: On, options?: unknown) => {
       await $.state.set(PROBE_ARMED, true)
       return { text: PROBE_ARMED_TEXT, isTextDisplayOnly: true }
     }
+    if (action.kind === "observe") {
+      correlator.setObserving(action.on)
+      const text = action.on
+        ? "Reasoning Router observation: on for this session (volatile, opt-in). Routing is unchanged; counters start at zero."
+        : "Reasoning Router observation: off. Counters cleared."
+      return { text, isTextDisplayOnly: true }
+    }
     if (action.kind === "status") {
-      const text = statusText(await readMode($), await readLatest($), await readProbe($), config)
+      const text = statusText(await readMode($), await readLatest($), await readProbe($), config, correlator.observation)
       return { text, isTextDisplayOnly: true }
     }
     return { text: USAGE_TEXT, isTextDisplayOnly: true }
@@ -184,7 +191,13 @@ export const register = (on: On, options?: unknown) => {
     const result = yield* next(request)
     try {
       const response = result as { usage?: unknown; serverToolUses?: unknown } | undefined
-      correlator.observe({ turnId: e.turnId, agentId: e.agentId, usage: response?.usage, serverToolUses: response?.serverToolUses })
+      correlator.observe({
+        turnId: e.turnId,
+        agentId: e.agentId,
+        index: e.index,
+        usage: response?.usage,
+        serverToolUses: response?.serverToolUses,
+      })
     } catch {
       // Observation never affects the response.
     }
@@ -204,6 +217,7 @@ export const register = (on: On, options?: unknown) => {
       summary: await readLatest($),
       probe: await readProbe($),
       isProbeArmed: await readProbeArmed($),
+      observing: correlator.observing,
     }
     return renderBand(h, $.ui.resolve(e), view, (mode) => setMode($, mode))
   })
