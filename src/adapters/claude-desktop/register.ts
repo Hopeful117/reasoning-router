@@ -156,7 +156,10 @@ export const register = (on: On, options?: unknown) => {
 
   // Story 0017 V3: a main-conversation compaction makes later windows partial. Observation only.
   on("session.compact", async ($, e, next) => {
-    if (e.agentId === undefined) history.compactionObserved()
+    if (e.agentId === undefined) {
+      history.compactionObserved()
+      correlator.noteCompaction()
+    }
     return next(e)
   })
 
@@ -207,7 +210,7 @@ export const register = (on: On, options?: unknown) => {
   })
 
   on("turn.complete", async ($, e, next) => {
-    const summary = correlator.complete({ turnId: e.turnId, agentId: e.agentId, reason: e.reason })
+    const summary = correlator.complete({ turnId: e.turnId, agentId: e.agentId, reason: e.reason, now: await readNow($) })
     if (summary !== undefined) await $.state.set(LATEST, summary)
     return next(e)
   })
