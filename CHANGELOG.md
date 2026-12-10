@@ -9,6 +9,19 @@ Notable changes to Reasoning Router will be documented here. The Claude Desktop 
   - OpenAI ADVISOR: the recommended model follows capability need (deliberation base, Sol 6.2 for engaged risk, Astra 6.2 for EXPERT) and effort follows demand on that model's scale, capped at `high`. New rationale text.
   - On the V1.2 calibration and Story 0012 corpora, 12 of 115 classified records change AUTO effort and 12 change ADVISOR profile; no task with an engaged risk gets a lower AUTO effort. OpenCode runtime behavior is not qualified. The Claude Desktop plugin is unchanged (its bundle is byte-identical to 0.4.0).
 
+## Claude Desktop plugin 0.5.0 — release candidate (not yet released)
+
+Bundles [Story 0023](docs/stories/0023-routing-observability.md) (PR #48, merge commit `9fd5609`): opt-in, volatile routing observation for the current session. Routing is unchanged.
+
+- New session command `/reasoning-router observe on` and `/reasoning-router observe off`. Observation is **off by default** and is never persisted.
+- `/reasoning-router status` shows a session block while observation is on: observed main-loop turns, correlated, eligible, override requested, model change, effort-only, and fallback counts, each with its denominator; completions (answered, aborted, errored, refused, unknown); usage sums for reported steps; and cache read share, with turns without usage counted separately.
+- The AbovePrompt band adds the observed fact for the latest turn (what the answer reported) next to the recommended and requested profiles, only while observation is on.
+- MANUAL turns are not observed. Turning observation off, `/clear`, and session end clear the statistics.
+- Duplicate step indices are counted once. A turn that never completes is counted as `unknown`, not as an interruption. A failure while folding statistics drops only the counters, never the response.
+- Statistics are volatile and in memory only. Nothing is written to disk, and there is no telemetry or extra inference.
+- The statistics report counts with denominators. They make no savings, cost, quality, or task-success claim: turn completion is not task success.
+- No routing policy, classifier, guard, or `userConfig` change. Claude Code 2.1.335 is the qualification reference, and the full qualification passes on it locally (fake API, no paid inference). Claude Code 2.1.330 was not run for this release.
+
 ## Claude Desktop plugin 0.4.0 — 2026-12-09
 
 Git tag `claude-desktop-v0.4.0` (on `e8742c9`) and [GitHub release](https://github.com/Hopeful117/reasoning-router/releases/tag/claude-desktop-v0.4.0). Built from a clean clone of `main` at `e8742c9` and qualified with `npm run qualify:claude` on that build on Claude Code 2.1.330 and 2.1.335. Installed locally and checked by the owner in Desktop.
