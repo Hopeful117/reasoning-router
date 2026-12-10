@@ -2,7 +2,7 @@ import { ANTHROPIC_AUTO_TARGET } from "../../core/anthropic-effort-policy.ts"
 import { ANTHROPIC_MODEL_CATALOG, isCatalogModel, type ModelSwitchBlock } from "../../core/anthropic-profile-policy.ts"
 import { parseModeArgument, type ReasoningMode } from "../../core/mode-policy.ts"
 import type { ClassCell, SessionStats } from "../../core/routing-observation.ts"
-import { cacheReadRatio } from "../../core/routing-observation.ts"
+import { OTHER_MODEL, UNREPORTED_MODEL, cacheReadRatio } from "../../core/routing-observation.ts"
 import type { RoutingConfig, SessionCounters, TurnSummary } from "./turn-correlation.ts"
 
 export const COMMAND_NAME = "reasoning-router"
@@ -270,6 +270,61 @@ export function describeObserved(summary: TurnSummary): string {
       : `${summary.stepsWithUsage} step(s) with usage, cache read ${summary.cacheReadTokens ?? 0} / written ${summary.cacheCreationTokens ?? 0}`
   const ended = summary.ended === undefined ? "completion not reported" : `ended ${summary.ended}`
   return `observed: ${answered}, ${usage}, ${ended}`
+}
+
+/**
+ * Story 0025 Increment C: the pane's Efficiency lines. Observed counts only, each with its denominator
+ * (turns observed); no savings, speed or quality figure. Model and duration counts come from the
+ * pure counters; the cache share is shown as not reported when no usage was reported.
+ */
+export function efficiencyLines(stats: SessionStats): string[] {
+  const observed = stats.turnsObserved
+  const ratio = cacheReadRatio(stats)
+  const models = Object.entries(stats.models).map(([model, count]) => `${modelDisplay(model)} ${count}`)
+  const durations = [
+    `under 30 s ${stats.durations["under-30s"]}`,
+    `30 s to 5 min ${stats.durations["30s-5m"]}`,
+    `over 5 min ${stats.durations["over-5m"]}`,
+    `unknown ${stats.durations.unknown}`,
+  ]
+  return [
+    `Turns observed: ${observed}`,
+    `Override requested: ${stats.turnsApplied} of ${observed} turn(s)`,
+    `Answering model: ${models.length === 0 ? "no turns yet" : models.join(", ")} (of ${observed} turn(s))`,
+    `Turn duration: ${durations.join(", ")} (of ${observed} turn(s))`,
+    `Cache read share: ${ratio === undefined ? "not reported" : `${Math.round(ratio * 100)}% of input-side tokens`}`,
+  ]
+}
+
+/**
+ * Story 0025 Increment C′: the CLI-reported session usage, shown only for the field names this code
+ * recognizes. The Desktop shape is not verified, so anything else is reported as not shown.
+ */
+const COST_FIELDS = ["total_cost_usd", "totalCostUsd", "costUsd", "cost_usd"] as const
+
+export function usageLines(usage: unknown): string[] {
+  const lines = ["Rate limits and cache warmth: not shown (Desktop shape not verified)."]
+  if (typeof usage !== "object" || usage === null) {
+    return ["Session usage (CLI-reported): not reported by this Claude Desktop build.", ...lines]
+  }
+  const record = usage as Record<string, unknown>
+  const field = COST_FIELDS.find((key) => typeof record[key] === "number" && Number.isFinite(record[key]))
+  const cost = field === undefined ? "no cost field recognized" : `cost $${(record[field] as number).toFixed(4)}`
+  return [`Session usage (CLI-reported, unverified on Desktop): ${cost}, ${Object.keys(record).length} field(s) received`, ...lines]
+}
+
+/** Story 0025 Increment D: one prompt-free line per completed turn, newest first; the count is shown with its limit. */
+export function historyLines(recent: readonly TurnSummary[], limit: number): string[] {
+  if (recent.length === 0) return ["No completed turn yet."]
+  return [
+    `Last ${recent.length} of up to ${limit} completed turn(s), newest first:`,
+    ...recent.map((summary, index) => `${index + 1}. ${modeLabel(summary.modeAtStart)} · ${describeSummary(summary)}${summary.ended === undefined ? "" : ` · ended ${summary.ended}`}`),
+  ]
+}
+
+function modelDisplay(model: string): string {
+  if (model === UNREPORTED_MODEL || model === OTHER_MODEL) return model
+  return modelLabel(model)
 }
 
 /** Story 0023 session block: every count is shown with its denominator; no savings or quality figure. */

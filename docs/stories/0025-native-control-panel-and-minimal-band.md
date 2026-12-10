@@ -19,9 +19,9 @@ The Story does not claim efficiency, quality or savings. Turn completion is not 
 |---|---|---|
 | **A. Pane foundation and one-row band** | One-row band (identity, mode, requested profile, mode buttons, `Panel ▸`); native pane with Overview; `/reasoning-router panel`; pane closed on `session.end`; observation text moved from the band to the pane. | **Implemented and merged** (`2b621dc`). Owner verified in Desktop. |
 | **B. Routing overview and rationale** | Overview split into native, recommended and requested profiles (each labelled); decision and reason; guards (eligibility, abstention, blocked reason, last step). Existing projections only. | **Implemented** on `story/0025-increment-b` (`overviewLines` in `mode-commands.ts`, rendered by `panel.ts`). Validation: `tsc`, `npm test` 285/285, `qualify:claude` PASSED on 2.1.335. Merged as `862be5a` (PR #54). Owner Desktop check passed on 2026-12-10 for a complex prompt. |
-| **C. Efficiency section** | Observed counters with denominators from the existing observation contract; model distribution and turn duration as new pure counters. | Held. Needs owner decision. |
-| **C′. CLI-reported cost, rate limits and cache warmth** | Via `$.session.usage` / `session.measure`. | Held. Needs owner decision and a Desktop runtime check; may need a manifest or scan change. |
-| **D. Activity history and session controls** | Bounded, volatile, session-scoped history of prompt-free turn summaries; existing controls only. | Held. Needs owner decision on size and opt-in. |
+| **C. Efficiency section** | Observed counters with denominators from the existing observation contract; model distribution and turn duration as new pure counters. | **Approved by the owner (2026-12-10: model distribution and turn duration). Implemented in the working tree, not committed.** Shown only while observation is on. Owner Desktop check pending. |
+| **C′. CLI-reported cost, rate limits and cache warmth** | Via `$.session.usage` / `session.measure`. | **Owner choice (2026-12-10): show in the pane.** Implemented in the working tree, not committed. Only a recognized numeric cost is shown; rate limits and cache warmth are not shown. Desktop runtime shape not verified. |
+| **D. Activity history and session controls** | Bounded, volatile, session-scoped history of prompt-free turn summaries; existing controls only. | **Owner choice (2026-12-10): 10 turns, on by default.** Implemented in the working tree, not committed. No new control is added. |
 
 ## 3. Decisions
 
@@ -64,6 +64,28 @@ Increment A evidence:
 Not validated: the pane path at engine level (the qualification has no Pane test), the seat beyond `full`, and scroll, Escape, theme and reopen as separate checks. Desktop design polish is outside this Story.
 
 ## 7. Implementation record
+
+Increment C (working tree, uncommitted):
+
+- Core: `src/core/routing-observation.ts` adds `models` (turns per answering model, at most six real labels; further models count as `other`; turns without a reported model count as `unreported`) and `durations` (turns per bucket: under 30 s, 30 s to 5 min, over 5 min, unknown), with `durationBucket()`.
+- Adapter: `src/adapters/claude-desktop/turn-correlation.ts` keeps turn start times in a private map, outside the display summary, and folds the answering model and wall-clock duration into the observation. An unfinished turn counts as an unknown duration.
+- Pane: `renderPane` shows an "Efficiency (observed, this session, volatile)" section only while observation is on: turns observed, override requested, answering model, turn duration, cache read share, each with its denominator (`efficiencyLines` in `mode-commands.ts`).
+- Tests: `tests/claude-desktop-efficiency.test.ts` (8 tests, including a no-prompt-text check and an observation-off check). `npm test` 293/293; `tsc --noEmit` pass; `npm run qualify:claude` PASSED on Claude Code 2.1.335 (local fake API).
+- Not validated: the Desktop rendering of the Efficiency section (owner check pending); the Story 0017 prompt-free rule holds by construction (counts and buckets only).
+
+Increment C′ (working tree, uncommitted):
+
+- `src/adapters/claude-desktop/mod-types.ts` declares `session.usage()`. `register.ts` reads it in the pane's `ui.render` hook, fail-open, in the engine's `$.session!.usage!()` form (the engine rejects `$.session` used as a value).
+- `usageLines` (`mode-commands.ts`) shows a cost only from recognized numeric field names (`total_cost_usd`, `totalCostUsd`, `costUsd`, `cost_usd`) and otherwise reports the count of fields received, never their values. Rate limits and cache warmth are shown as not shown. The Desktop shape is unverified.
+- No manifest or scan change was needed in this repository: `plugin.json` declares no permissions and no scanner exists here. A Desktop-side requirement is not ruled out.
+
+Increment D (working tree, uncommitted):
+
+- `TurnCorrelator` keeps the latest 10 completed turn summaries (`RECENT_TURN_LIMIT`), newest first, prompt-free, cleared by `reset()` on `session.end` and `/clear`.
+- The pane shows them under "Recent turns (volatile, this session, prompt-free)". Decision: on by default, with no off control. The owner chose this default; an opt-out would be a new control and is not added.
+- Tests: `tests/claude-desktop-history.test.ts`.
+
+Validation for C′ and D: `tsc --noEmit` pass; `npm test` 300/300; `npm run qualify:claude` PASSED on Claude Code 2.1.335 (after a fix: the first version used `$.session` as a value and failed the engine's hooks loader; this is recorded so the form is not reverted). Not validated: Desktop rendering of the usage and history sections; whether `$.session.usage()` exists in Desktop.
 
 - Commit `c77dc3c` (Increment A) and merge `5661715` into `claude/trusting-visvesvaraya-004f40`; PR #52 merged to `main` as `2b621dc`.
 - Files: `src/adapters/claude-desktop/band.ts`, `panel.ts` (new), `mode-commands.ts`, `register.ts`, `mod-types.ts`; tests `claude-desktop-register.test.ts`, `claude-desktop-observation.test.ts`, `claude-desktop-context.test.ts`; `docs/architecture.md`; `packaging/claude-desktop/reasoning-router/.claude-plugin/plugin.json` (version `0.6.0-candidate`).

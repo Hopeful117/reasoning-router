@@ -30,6 +30,8 @@ export type ModApi = {
   /** Story 0017: declared on 2.1.330; read once per eligible AUTO or ADVISOR turn. */
   session?: {
     messages(args: { last: number }): Promise<unknown>
+    /** Story 0025 Increment C′: CLI-reported session usage. Not verified on Desktop; read fail-open, never required. */
+    usage?(): Promise<unknown>
   }
 }
 
