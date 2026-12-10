@@ -95,13 +95,12 @@ test("unknown context (first turn after start or reload) and context above the l
   assert.equal(done?.contextEstimateAtDecision, 150_015)
 })
 
-test("a native Sonnet session with the switch blocked preserves (effort-only is qualified on Opus only)", async () => {
+test("a native Sonnet session with the switch blocked is effort only (Sonnet 5.5 qualified, owner decision 2026-12-10)", async () => {
   const correlator = new TurnCorrelator(ALL)
   await turn(correlator, TRIVIAL, "t1")
-  assert.deepEqual(step(correlator, "t1", { model: "claude-sonnet-5-5" }), { kind: "pass" })
+  assert.deepEqual(step(correlator, "t1", { model: "claude-sonnet-5-5" }), { kind: "override", effort: "low" })
   const done = correlator.complete({ turnId: "t1", agentId: undefined, reason: "answer" })
-  assert.equal(done?.decision, "PRESERVE")
-  assert.equal(done?.decisionReason, "EFFORT_ONLY_UNQUALIFIED")
+  assert.equal(done?.decision, "EFFORT_ONLY")
 })
 
 test("an answering model other than the requested one stops the turn and latches the target for the session", async () => {

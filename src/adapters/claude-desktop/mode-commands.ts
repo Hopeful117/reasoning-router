@@ -1,4 +1,3 @@
-import { ANTHROPIC_AUTO_TARGET } from "../../core/anthropic-effort-policy.ts"
 import { ANTHROPIC_MODEL_CATALOG, isCatalogModel, type ModelSwitchBlock } from "../../core/anthropic-profile-policy.ts"
 import { parseModeArgument, type ReasoningMode } from "../../core/mode-policy.ts"
 import type { ClassCell, SessionStats } from "../../core/routing-observation.ts"
@@ -61,7 +60,7 @@ export const PROBE_DROP_REASON = "Reasoning Router probe: origin metadata record
 const IMPLICATIONS: Record<ReasoningMode, string> = {
   manual: "native model and effort are preserved; nothing is classified",
   advisor: "submitted turns are classified after submission; recommendations are never applied",
-  auto: `model and effort per turn for owner-enabled Claude 5.5 targets, otherwise effort only on native ${ANTHROPIC_AUTO_TARGET.modelID}; the native session model is never changed`,
+  auto: `model and effort per turn for owner-enabled Claude 5.5 targets, otherwise effort only on native Opus, Sonnet or Haiku 5.5; the native session model is never changed`,
 }
 
 export function modeLabel(mode: ReasoningMode): string {
@@ -157,7 +156,7 @@ const PRESERVE_TEXT: Record<NonNullable<TurnSummary["decisionReason"]>, string> 
   NATIVE_EFFORT_UNKNOWN: "native effort unknown",
   EXPLICIT_MAX: "native max",
   ALREADY_MATCHING: "already matching, no change",
-  EFFORT_ONLY_UNQUALIFIED: "effort-only routing is qualified on Opus 5.5 only",
+  EFFORT_ONLY_UNQUALIFIED: "effort-only routing is qualified on native Opus, Sonnet and Haiku 5.5 only",
 }
 
 const BLOCK_TEXT: Record<ModelSwitchBlock, string> = {
@@ -176,7 +175,7 @@ const STEP_TEXT: Record<NonNullable<TurnSummary["lastStep"]>, string> = {
   NATIVE_EFFORT_UNKNOWN: "stopped: native effort unknown",
   EXPLICIT_MAX: "stopped: native max",
   NATIVE_MODEL_UNSUPPORTED: "native model not in the routing catalog",
-  EFFORT_ONLY_UNQUALIFIED: "effort-only routing is qualified on Opus 5.5 only",
+  EFFORT_ONLY_UNQUALIFIED: "effort-only routing is qualified on native Opus, Sonnet and Haiku 5.5 only",
 }
 
 function nativeText(summary: TurnSummary): string {

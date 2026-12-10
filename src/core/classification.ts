@@ -290,6 +290,56 @@ const INHERITABLE_SIGNAL = (s: SignalCode) => s.startsWith("RISK_") || s === "SC
   || s === "SCOPE_MULTICOMPONENT" || s === "CONSTRAINT_INTERACTION" || s === "DEPENDENCY_CHAIN"
   || s === "TRADEOFF_REQUIRED"
 
+/**
+ * Story 0029 D1: a short choice of a numbered option that the nearest prior assistant message
+ * proposed. Stage 1 recognises option numbers and ordinals only; content matching is deferred (D2).
+ */
+const SELECTION_VERB = String.raw`(?:(?:go with|go for|pick|choose|take|i'?ll take|i'?d take|i would take|i would go with|i'?d go with|i'?ll go with|let'?s go with|let'?s take|go|je prends|je choisis|je vais prendre|je vais avec|j'irai avec|prends|prendre|choisis|choisir|vas-y avec|allez-y avec|on prend|on part sur|ok pour|ok avec)\s+)?`
+const SELECTION_ARTICLE = String.raw`(?:(?:the|l'|la|le|les)\s*)?`
+const SELECTION_NUMBER = String.raw`(?:(?:option|numero|number|n°|no\.?)\s*)?\(?([1-9])\)?`
+const SELECTION_ORDINAL = String.raw`(first|premiere?|second(?:e)?|deuxieme|third|troisieme|fourth|quatrieme|fifth|cinquieme)`
+const SELECTION_NOUN = String.raw`(?:\s+(?:one|option|choice|solution))?`
+const SELECTION_SUFFIX = String.raw`(?:\s+(?:me convient|me va|sounds right|works|works for me|ca marche|please|stp|s'il te plait|thanks|merci))?`
+const SELECTION_RE = new RegExp(
+  String.raw`^${SELECTION_VERB}${SELECTION_ARTICLE}(?:${SELECTION_NUMBER}|${SELECTION_ORDINAL})${SELECTION_NOUN}${SELECTION_SUFFIX}[.!]?$`,
+  "u",
+)
+const ORDINAL_VALUE: Record<string, number> = {
+  first: 1, premier: 1, premiere: 1, second: 2, seconde: 2, deuxieme: 2, third: 3, troisieme: 3,
+  fourth: 4, quatrieme: 4, fifth: 5, cinquieme: 5,
+}
+const SELECTION_MAX_WORDS = 8
+
+/** The option number a short selection names, or `undefined` when the request is not a selection. */
+function selectedOptionNumber(request: string): number | undefined {
+  if (request.trim().split(/\s+/u).length > SELECTION_MAX_WORDS) return undefined
+  const folded = normalize(request).replace(/[,;:]/gu, " ").replace(/\s+/gu, " ").trim()
+    .normalize("NFD").replace(/\p{M}/gu, "")
+  const match = SELECTION_RE.exec(folded)
+  if (!match) return undefined
+  return match[1] !== undefined ? Number(match[1]) : ORDINAL_VALUE[match[2]!]
+}
+
+/** The number of options an assistant message enumerates as 1..n (n ≥ 2), or 0. */
+function enumeratedOptionCount(text: string): number {
+  const folded = text.normalize("NFD").replace(/\p{M}/gu, "")
+  const found = new Set<number>()
+  for (const match of folded.matchAll(/\((\d)\)|(?:^|\n)\s*(\d)[.)]\s/gu)) found.add(Number(match[1] ?? match[2]))
+  let count = 0
+  while (found.has(count + 1)) count++
+  return count >= 2 ? count : 0
+}
+
+/** Story 0029 D1: the request selects an option the nearest assistant message enumerated. */
+function isOptionSelection(request: string, consulted: readonly ContextMessage[]): boolean {
+  const selected = selectedOptionNumber(request)
+  if (selected === undefined) return false
+  const nearestAssistant = [...consulted].reverse().find((m) => m.role === "assistant")
+  if (!nearestAssistant) return false
+  const offered = enumeratedOptionCount(nearestAssistant.text)
+  return offered > 0 && selected <= offered
+}
+
 function stripDiscourse(text: string): string {
   let current = text
   for (let i = 0; i < 5; i++) {
@@ -794,7 +844,9 @@ function classifyWithTrace(input: ClassificationInput, trace: Trace): Classifica
       incomplete,
     })
   }
-  const hasReference = current.intent === "continue"
+  // Story 0029 D1: a short choice of an option the prior assistant message enumerated is a reference.
+  const optionReference = !incomplete && isOptionSelection(request, consulted)
+  const hasReference = current.intent === "continue" || optionReference
     || (current.intent === "unknown"
       && (/\b(it|that|those|same|previous|above|cela|ca|ceci|precedent|precedente)\b/u.test(current.text)
         || ANAPHOR.test(current.text)))
