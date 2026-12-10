@@ -1,6 +1,6 @@
 # Story 0032 — Subagent routing feasibility
 
-**Status:** GATE 1 PROPOSAL (2026-12-10). Feasibility investigation only. **Not approved.** No implementation, measurement with inference, dependency change, installation, commit to `main`, or release is authorized by this document. Candidate approved as a Story by owner decision D4 of [Story 0031](0031-dynamic-routing-feasibility.md) (2026-12-10).
+**Status:** GATE 1 APPROVED for investigation (2026-12-10, D1–D3 as recommended, Section 8). Investigation completed locally (Section 10): **Recommendation R0 (status quo)**. No implementation, measurement with inference, dependency change, installation, or release is authorized. Candidate approved as a Story by owner decision D4 of [Story 0031](0031-dynamic-routing-feasibility.md) (2026-12-10).
 **Reference revision:** `origin/main` `c7ee2ef` (PR #65, Story 0031 closure).
 **Related:** [Story 0013](0013-claude-desktop-native-adapter-foundation.md) (subagent turns excluded), [Story 0014](0014-anthropic-model-effort-routing.md) (`agentId` excluded; D6 pinning), [Story 0031](0031-dynamic-routing-feasibility.md), [ADR 0001](../decisions/0001-claude-desktop-second-platform.md), [ADR 0002](../decisions/0002-shared-task-intelligence-architecture.md).
 
@@ -71,14 +71,46 @@ The subagent's input is not the user's prompt. Any rule based on its text is a n
 3. No production code, dependency, version or release change in the investigation.
 4. If any question stays unknown, it is recorded as a blocker for R1 or R2, not assumed.
 
-## 8. Owner decisions requested
+## 8. Owner decisions (approved 2026-12-10)
 
-- **D1.** Approve the investigation scope in Section 6 (Q1–Q6, local runs only, no paid inference).
-- **D2.** Confirm that the subagent's prompt is not classified in the investigation phase. Any text-based rule needs a separate decision.
-- **D3.** Confirm R0 stays the default until the investigation recommends otherwise.
+- **D1 (approved).** Investigation scope in Section 6 (Q1–Q6, local runs only, no paid inference).
+- **D2 (approved).** The subagent's prompt is not classified in the investigation phase. Any text-based rule needs a separate decision.
+- **D3 (approved).** R0 (status quo) stays the default until the investigation recommends otherwise.
 
-## 9. Limitations of this proposal
+## 9. Limitations of the proposal
 
-- Written from code inspection and the existing feasibility notes. The bundled Claude Code contract was not re-read for this proposal, and no run was performed.
-- The subagent behaviour in Section 2 is inferred from the exclusion code and the Story 0013/0014 statements, not from a runtime observation.
-- Whether Claude Code 2.1.335 subagents expose `agentId` as described is a hypothesis under Q1.
+- Written from code inspection and the existing feasibility notes. Superseded in part by Section 10.
+
+## 10. Investigation results (2026-12-10, local only, no paid inference)
+
+**Method.** A throwaway probe mod (outside the repository, not committed) was loaded with `--plugin-dir` into headless Claude Code 2.1.335 (`-p`, stream-json), with `enabledPlugins` set for the probe in an isolated `HOME`. A local scripted Messages API on `127.0.0.1` returned a tool call to the `Agent` tool on the main loop, which launched one subagent; it answered with text. Everything was local: a dummy key, no paid inference, no cache observation. Two harness constraints shaped the method: the mod sandbox forbids `node:` imports and `fetch`, so the probe could not log events directly. The observation channel was therefore the request body the API received.
+
+**Results by question.**
+
+| # | Result | Evidence type |
+|---|---|---|
+| Q1 | **Observed.** Subagent steps reach `turn.step` with `agentId` set; the main loop reaches it with `agentId` absent. A rule keyed on `agentId` selected different effort for the two. | Local run (rewrite observed at the API) |
+| Q2 | **Not established.** Whether the subagent's prompt is visible to the mod at `turn.start` was not tested; `turn.start` is excluded by the adapter for subagents. The probe did not read it. | Not tested |
+| Q3 | **Observed at the API boundary, for effort and model.** A subagent-only rewrite of `effort` (to `low`) and of `model` (to `claude-haiku-5-5`) reached the request the API received. The main loop stayed on `claude-opus-5-5` at `high` in the same run. Main-loop rewrites were unchanged. | Local run |
+| Q4 | **Partly observed, not resolved.** In this run the subagent's native model was the parent's (`claude-opus-5-5`), with no per-agent setting in the probe. Whether a native per-agent model setting exists and which one wins over a mod rewrite was not tested. A mod rewrite did override the native subagent model in this run. | Local run; precedence with a configured agent model not tested |
+| Q5 | **Observed, with a caveat.** A subagent step has a `turnId` different from the `turnId` of the latest main-loop step in the same run. Whether the subagent's `turnId` maps to the user's turn is not established. | Local run |
+| Q6 | **Not established.** The fake API returns zero cache tokens, so the probe says nothing about provider cache sharing. Measuring it needs paid inference, which is not authorized (D3 of Story 0031). | Not measurable locally |
+
+**Technical feasibility versus reliable signal.** The rewrite of a subagent step is technically feasible (Q1, Q3). That does not give a routing basis. Per D2 the subagent's prompt is not classified, and no other reliable per-subagent signal was identified (the step exposes only `turnId`, `index`, `model`, `effort`, `agentId`). A rule that rewrites subagent steps without a signal would be an unjustified routing decision.
+
+**Recommendation.**
+- **Stay on R0** (status quo, D3). Nothing in this investigation justifies R1 or R2 as a routing rule.
+- Technical rewrite of subagent steps is confirmed locally. It is a capability, not a decision basis.
+- R1 or R2 would need: a reliable per-subagent signal (requires a classification decision under D2), resolution of Q4 (native per-agent model precedence), and Q6 (cache sharing, measurable only with owner-authorized inference).
+- No Gate 2 is proposed here.
+
+**Limits.**
+- Single headless runs with one scripted subagent. Not a sample.
+- Local fake API; provider behaviour, cache, cost and quality are not observed.
+- The probe is not committed. Its source is kept outside the repository and is not part of this Story's deliverable.
+- Claude Code 2.1.335 only.
+
+## 11. Limitations of this investigation
+
+- No production code, dependency, version or release change was made.
+- Desktop runtime is not qualified by this investigation.
