@@ -224,6 +224,43 @@ export function describeSummary(summary: TurnSummary, observing = false): string
   return observing ? `${base} · ${describeObserved(summary)}` : base
 }
 
+/**
+ * Story 0025 Increment B: the pane's Overview for the latest turn, one labelled fact per line. Native,
+ * recommended and requested profiles stay apart. A request is never called effective: it is not
+ * provider evidence. Existing projections only; no prompt, digest or context content.
+ */
+export function overviewLines(summary: TurnSummary, observing = false): string[] {
+  if (summary.eligibility !== "ELIGIBLE") return [`Turn: preserved (${INELIGIBLE_TEXT[summary.eligibility]})`]
+  if (summary.abstention !== undefined) return [`Turn: preserved (${ABSTENTION_TEXT[summary.abstention]})`]
+  if (summary.level === undefined || summary.recommendedModel === undefined) return ["Turn: preserved (not evaluated)"]
+  const demand = summary.reasoningDemand === undefined ? "" : ` · demand ${summary.reasoningDemand.replace("_", " ")}`
+  const lines = [
+    `Assessment: ${summary.level} · ${summary.confidence ?? "?"} confidence${demand}`,
+    `Native: ${modelLabel(summary.nativeModel)} / ${summary.nativeEffort ?? "unknown effort"}`,
+    `Recommended: ${modelLabel(summary.recommendedModel)} / ${summary.recommendedEffort}`,
+    requestedLine(summary),
+    summary.modeAtStart === "advisor"
+      ? `Would apply in AUTO: ${decisionText(summary) ?? "pending"}`
+      : `Decision: ${decisionText(summary) ?? "pending"}`,
+    `Steps: ${summary.stepsSeen} seen, ${summary.stepsOverridden} with override requested`,
+  ]
+  if (summary.lastStep !== undefined && summary.decision !== "PRESERVE") lines.push(`Last step: ${STEP_TEXT[summary.lastStep]}`)
+  if (observing) lines.push(describeObserved(summary))
+  return lines
+}
+
+function requestedLine(summary: TurnSummary): string {
+  if (summary.modeAtStart === "advisor") return "Requested: none (ADVISOR never applies a profile)"
+  if (summary.decision === "PROFILE") {
+    return `Requested: ${modelLabel(summary.requestedModel)} / ${summary.requestedEffort} (request only; provider effect not verified)`
+  }
+  if (summary.decision === "EFFORT_ONLY") {
+    return `Requested: effort ${summary.requestedEffort} on native ${modelLabel(summary.nativeModel)} (request only; provider effect not verified)`
+  }
+  if (summary.decision === "PRESERVE") return "Requested: none (native settings kept)"
+  return "Requested: pending (no step yet)"
+}
+
 /** Story 0023: what the answer reported, kept apart from what was recommended and requested. */
 export function describeObserved(summary: TurnSummary): string {
   const answered = summary.answeringModel === undefined ? "answering model not reported" : `answered by ${modelLabel(summary.answeringModel)}`

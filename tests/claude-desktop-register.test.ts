@@ -402,7 +402,8 @@ test("the pane shows the latest requested profile without any prompt text, and t
   await h.step(stepEvent())
   const pane = (await h.call("ui.render", { component: "Pane", requestId: "reasoning-router", props: {} })) as Element
   const shown = strings(pane)
-  assert.ok(shown.some((line) => line.startsWith("Latest turn: ")), "the pane shows the latest turn")
+  assert.ok(shown.some((line) => line.startsWith("Assessment: ")), "the pane shows the latest turn's assessment")
+  assert.ok(shown.some((line) => line.startsWith("Requested: ")), "the pane labels the requested profile")
   assert.ok(shown.every((line) => !line.includes(MARKER)), "no prompt text reaches the pane")
   // Negative control: the same check must flag a prompt string that a pane might carry.
   assert.ok(strings({ children: [MARKER] }).some((line) => line.includes(MARKER)), "the check can detect the marker")
