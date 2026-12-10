@@ -77,3 +77,21 @@ test("the aggregation keeps no observation and adds no field beyond its counters
   assert.deepEqual(Object.keys(stats).sort(), Object.keys(emptySessionStats()).sort())
   assert.equal(JSON.stringify(stats).includes("claude"), false)
 })
+
+test("Story 0024: transition and gap cells count every turn, and sum usage only for turns that reported it", () => {
+  const stats = aggregateObservations([
+    { ...base, transition: "switch", gap: "under-5m", usage: { input: 1, output: 1, cacheRead: 0, cacheCreation: 20 } },
+    { ...silent, transition: "switch", gap: "over-60m" },
+  ])
+  assert.deepEqual(stats.transitions.switch, { turns: 2, withUsage: 1, cacheRead: 0, cacheCreation: 20 })
+  assert.deepEqual(stats.gaps["under-5m"], { turns: 1, withUsage: 1, cacheRead: 0, cacheCreation: 20 })
+  assert.deepEqual(stats.gaps["over-60m"], { turns: 1, withUsage: 0, cacheRead: 0, cacheCreation: 0 })
+})
+
+test("Story 0024: turns without the new facts count as unknown, never as a class", () => {
+  const stats = aggregateObservations([base])
+  assert.equal(stats.transitions.unknown.turns, 1)
+  assert.equal(stats.gaps.unknown.turns, 1)
+  assert.equal(stats.transitions.none.turns, 0)
+  assert.equal(stats.firstTurns, 0)
+})

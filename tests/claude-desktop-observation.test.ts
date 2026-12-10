@@ -5,6 +5,7 @@ import { bandDetail } from "../src/adapters/claude-desktop/band.ts"
 import { renderPane } from "../src/adapters/claude-desktop/panel.ts"
 import { TurnCorrelator, type RoutingConfig } from "../src/adapters/claude-desktop/turn-correlation.ts"
 import type { ReasoningMode } from "../src/core/mode-policy.ts"
+import { emptySessionStats } from "../src/core/routing-observation.ts"
 
 // Story 0023: opt-in observation. Routing decisions must not depend on it.
 const COMPLEX = "Implement offline sync for the payment module; decide how to resolve conflicting edits between devices."
@@ -165,6 +166,7 @@ test("the display labels recommended, requested, and observed separately, and cl
 
 test("the status block shows every count with its denominator and no savings figure", () => {
   const text = describeSessionObservation({
+    ...emptySessionStats(),
     turnsObserved: 4,
     turnsCorrelated: 3,
     turnsEligible: 3,
@@ -185,6 +187,7 @@ test("the status block shows every count with its denominator and no savings fig
   assert.match(text, /cache read share 82%/)
   assert.doesNotMatch(text, /sav|success|quality/i)
   const status = statusText("auto", null, null, undefined, {
+    ...emptySessionStats(),
     turnsObserved: 0,
     turnsCorrelated: 0,
     turnsEligible: 0,
@@ -202,4 +205,113 @@ test("the status block shows every count with its denominator and no savings fig
   })
   assert.match(status, /Turn completion is not task success/)
   assert.match(status, /cache read share not reported/)
+})
+
+// Story 0024 Increment 1: the answering-model sequence, gap, first-turn and compaction facts. Observation only.
+const T0 = 5_000_000
+const SONNET = "claude-sonnet-5-5"
+
+async function startAt(correlator: TurnCorrelator, turnId: string, now: number, mode: ReasoningMode = "auto") {
+  const settle = await correlator.admit({ text: COMPLEX, originKind: "sdk", isMeta: undefined, command: undefined, turnId: undefined, hasAttachments: false, mode, now })
+  settle("entered")
+  return correlator.startTurn({ turnId, agentId: undefined, text: COMPLEX, mode, now })
+}
+
+/** An observed turn that reports one answering model and then completes at `endAt`. No step is requested. */
+async function answeredTurn(correlator: TurnCorrelator, turnId: string, startedAt: number, answered: string | undefined, endAt: number) {
+  await startAt(correlator, turnId, startedAt)
+  if (answered !== undefined) correlator.observe({ turnId, agentId: undefined, index: 0, usage: usage(answered, { cache_creation_input_tokens: 100 }) })
+  return correlator.complete({ turnId, agentId: undefined, reason: "answer", now: endAt })
+}
+
+test("the answering-model sequence classifies first, preserved, switch and switch-back, with gap buckets", async () => {
+  const correlator = new TurnCorrelator(ALL)
+  correlator.setObserving(true)
+  const first = await answeredTurn(correlator, "a", T0, OPUS, T0 + 1_000)
+  const second = await answeredTurn(correlator, "b", T0 + 60_000, OPUS, T0 + 61_000)
+  const third = await answeredTurn(correlator, "c", T0 + 120_000, HAIKU, T0 + 121_000)
+  const fourth = await answeredTurn(correlator, "d", T0 + 2_000_000, OPUS, T0 + 2_001_000)
+  assert.equal(first?.transition, "none")
+  assert.equal(first?.firstTurn, true)
+  assert.equal(first?.gap, "unknown")
+  assert.equal(second?.transition, "preserved")
+  assert.equal(second?.gap, "under-5m")
+  assert.equal(third?.transition, "switch")
+  assert.equal(fourth?.transition, "switch-back")
+  assert.equal(fourth?.gap, "5-60m")
+  const stats = correlator.observation
+  assert.ok(stats !== undefined)
+  assert.equal(stats.transitions.none.turns, 1)
+  assert.equal(stats.transitions.preserved.turns, 1)
+  assert.equal(stats.transitions.switch.turns, 1)
+  assert.equal(stats.transitions.switch.cacheCreation, 100)
+  assert.equal(stats.transitions["switch-back"].withUsage, 1)
+  assert.equal(stats.gaps["under-5m"].turns, 2)
+  assert.equal(stats.gaps["5-60m"].turns, 1)
+  assert.equal(stats.gaps.unknown.turns, 1)
+  assert.equal(stats.firstTurns, 1)
+})
+
+test("the sequence is classified with observation off, so enabling it mid-session is exact from then on", async () => {
+  const correlator = new TurnCorrelator(ALL)
+  await answeredTurn(correlator, "a", T0, OPUS, T0 + 1_000)
+  const second = await answeredTurn(correlator, "b", T0 + 10_000, HAIKU, T0 + 11_000)
+  assert.equal(second?.transition, "switch")
+  assert.equal(correlator.observation, undefined)
+})
+
+test("a manual turn breaks the sequence and the gap, and is not counted", async () => {
+  const correlator = new TurnCorrelator(ALL)
+  correlator.setObserving(true)
+  await answeredTurn(correlator, "a", T0, OPUS, T0 + 1_000)
+  assert.equal(await startAt(correlator, "m", T0 + 10_000, "manual"), undefined)
+  const after = await answeredTurn(correlator, "b", T0 + 20_000, OPUS, T0 + 21_000)
+  assert.equal(after?.transition, "unknown")
+  assert.equal(after?.gap, "unknown")
+  assert.equal(correlator.observation?.turnsObserved, 2)
+})
+
+test("a compaction is carried into the next main-loop turn only", async () => {
+  const correlator = new TurnCorrelator(ALL)
+  correlator.setObserving(true)
+  await answeredTurn(correlator, "a", T0, OPUS, T0 + 1_000)
+  correlator.noteCompaction()
+  const compacted = await startAt(correlator, "b", T0 + 10_000)
+  correlator.complete({ turnId: "b", agentId: undefined, reason: "answer", now: T0 + 11_000 })
+  const plain = await answeredTurn(correlator, "c", T0 + 20_000, OPUS, T0 + 21_000)
+  assert.equal(compacted?.compacted, true)
+  assert.equal(plain?.compacted, undefined)
+  assert.equal(correlator.observation?.compactedTurns, 1)
+})
+
+test("an unfinished turn is an unknown completion that still advances the sequence", async () => {
+  const correlator = new TurnCorrelator(ALL)
+  correlator.setObserving(true)
+  await answeredTurn(correlator, "a", T0, OPUS, T0 + 1_000)
+  await startAt(correlator, "b", T0 + 10_000)
+  correlator.observe({ turnId: "b", agentId: undefined, index: 0, usage: usage(HAIKU) })
+  const next = await answeredTurn(correlator, "c", T0 + 20_000, OPUS, T0 + 21_000)
+  assert.equal(next?.transition, "switch-back")
+  assert.equal(correlator.observation?.completions.unknown, 1)
+  assert.equal(correlator.observation?.transitions.switch.turns, 1)
+})
+
+test("an unreported answering model is unknown and blocks the next classification", async () => {
+  const correlator = new TurnCorrelator(ALL)
+  correlator.setObserving(true)
+  await answeredTurn(correlator, "a", T0, OPUS, T0 + 1_000)
+  const silent = await answeredTurn(correlator, "b", T0 + 10_000, undefined, T0 + 11_000)
+  const next = await answeredTurn(correlator, "c", T0 + 20_000, OPUS, T0 + 21_000)
+  assert.equal(silent?.transition, "unknown")
+  assert.equal(next?.transition, "unknown")
+  assert.equal(correlator.observation?.transitions.unknown.turns, 2)
+})
+
+test("the sequence and gap are reset with the session", async () => {
+  const correlator = new TurnCorrelator(ALL)
+  await answeredTurn(correlator, "a", T0, OPUS, T0 + 1_000)
+  correlator.reset()
+  const after = await answeredTurn(correlator, "b", T0 + 2_000, HAIKU, T0 + 3_000)
+  assert.equal(after?.transition, "none")
+  assert.equal(after?.firstTurn, true)
 })
