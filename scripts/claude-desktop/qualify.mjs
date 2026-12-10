@@ -425,6 +425,31 @@ const SCENARIOS = [
     },
   },
   {
+    // Owner decision 2026-12-10: effort-only is qualified on native Sonnet 5.5 and Haiku 5.5 as well.
+    name: "0014 effort-only on a native Sonnet 5.5 session keeps the native model (blocked switch)",
+    model: SONNET,
+    options: { ...ALL_TARGETS, enableHaiku55: false, enableOpus55: false },
+    steps: routedSteps(README_PROMPT),
+    check: (out, ok) => {
+      const status = /effort only: Sonnet 5\.5 \/ (\w+)/.exec(out[3].text)
+      ok(status !== null, "status reports effort only on native Sonnet 5.5")
+      const requests = messageRequests(out[2].requests)
+      ok(status !== null && requests.length >= 1 && requests.every((r) => modelOf(r) === SONNET && effortOf(r) === status[1]), `serialized ${profiles(requests)} all ${SONNET}/${status?.[1]}`)
+    },
+  },
+  {
+    name: "0014 effort-only on a native Haiku 5.5 session keeps the native model",
+    model: HAIKU,
+    options: { ...ALL_TARGETS, enableSonnet55: false, enableOpus55: false },
+    steps: routedSteps(README_PROMPT),
+    check: (out, ok) => {
+      const status = /effort only: Haiku 5\.5 \/ (\w+)/.exec(out[3].text)
+      ok(status !== null, "status reports effort only on native Haiku 5.5")
+      const requests = messageRequests(out[2].requests)
+      ok(status !== null && requests.length >= 1 && requests.every((r) => modelOf(r) === HAIKU && effortOf(r) === status[1]), `serialized ${profiles(requests)} all ${HAIKU}/${status?.[1]}`)
+    },
+  },
+  {
     name: "0014 an unknown context blocks the model switch",
     options: ALL_TARGETS,
     steps: [{ send: "/reasoning-router auto" }, { send: README_PROMPT }, { send: "/reasoning-router status" }],

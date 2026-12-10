@@ -71,7 +71,7 @@ test("an enabled, available target under the context limit gets the full profile
   assert.deepEqual(decide({ recommendation: recommendation("SIMPLE"), contextEstimate: 100_000 }).kind, "profile", "the limit is inclusive")
 })
 
-test("each guard blocks the model change and falls back to effort only on native Opus 5.5", () => {
+test("each guard blocks the model change and falls back to effort only on a qualified native model", () => {
   const trivial = recommendation("TRIVIAL")
   const cases: [Partial<ProfileDecisionInput>, string][] = [
     [{ enabledTargets: NONE }, "TARGET_NOT_ENABLED"],
@@ -86,19 +86,28 @@ test("each guard blocks the model change and falls back to effort only on native
     assert.deepEqual(decide({ recommendation: trivial, ...overrides }), { kind: "effort-only", effort: "low", blocked }, blocked)
     assert.deepEqual(
       decide({ recommendation: trivial, nativeModel: "claude-sonnet-5-5", ...overrides }),
-      { kind: "preserve", reason: "EFFORT_ONLY_UNQUALIFIED", blocked },
-      `${blocked} on a non-Opus native model preserves (D8)`,
+      { kind: "effort-only", effort: "low", blocked },
+      `${blocked} on native Sonnet 5.5 is effort only (owner extension of D8)`,
+    )
+    assert.deepEqual(
+      decide({ recommendation: trivial, nativeModel: "claude-haiku-4-5", ...overrides }),
+      { kind: "preserve", reason: "NATIVE_MODEL_UNSUPPORTED" },
+      `${blocked} on a model outside the 5.5 catalog preserves before any guard`,
     )
   }
   assert.deepEqual(decide({ recommendation: trivial, contextLimit: 5_000 }), { kind: "effort-only", effort: "low", blocked: "CONTEXT_ABOVE_LIMIT" })
 })
 
-test("a target equal to the native model is effort-only on Opus 5.5 and preserved elsewhere", () => {
+test("a target equal to the native model is effort-only on the qualified 5.5 models and preserved elsewhere", () => {
   assert.deepEqual(decide({ recommendation: recommendation("EXPERT") }), { kind: "effort-only", effort: "xhigh" })
   assert.deepEqual(decide({ recommendation: recommendation("ADVANCED"), nativeEffort: "high" }), { kind: "preserve", reason: "ALREADY_MATCHING" })
   assert.deepEqual(decide({ recommendation: recommendation("TRIVIAL"), nativeModel: "claude-haiku-5-5", nativeEffort: "high" }), {
+    kind: "effort-only",
+    effort: "low",
+  })
+  assert.deepEqual(decide({ recommendation: recommendation("TRIVIAL"), nativeModel: "claude-haiku-4-5", nativeEffort: "high" }), {
     kind: "preserve",
-    reason: "EFFORT_ONLY_UNQUALIFIED",
+    reason: "NATIVE_MODEL_UNSUPPORTED",
   })
   assert.deepEqual(decide({ recommendation: recommendation("TRIVIAL"), enabledTargets: NONE, nativeEffort: "low" }), {
     kind: "preserve",

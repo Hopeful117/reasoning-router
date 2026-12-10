@@ -9,7 +9,10 @@ test("the effort-only target is exactly claude-opus-5-5", () => {
   assert.ok(!(ANTHROPIC_AUTO_TARGET.supportedEfforts as readonly string[]).includes("auto"))
 })
 
-test("decisions override only the exact model with a known non-max differing native effort", () => {
+test("decisions override only the qualified 5.5 models with a known non-max differing native effort", () => {
+  for (const model of ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"]) {
+    assert.deepEqual(decideAnthropicEffort({ target: "low", modelID: model, nativeEffort: "high" }), { kind: "override", effort: "low" })
+  }
   const model = "claude-opus-5-5"
   assert.deepEqual(decideAnthropicEffort({ target: "low", modelID: model, nativeEffort: "medium" }), { kind: "override", effort: "low" })
   assert.deepEqual(decideAnthropicEffort({ target: "xhigh", modelID: model, nativeEffort: "low" }), { kind: "override", effort: "xhigh" })
@@ -18,7 +21,7 @@ test("decisions override only the exact model with a known non-max differing nat
   for (const nativeEffort of [undefined, 3, "none", "LOW", null]) {
     assert.deepEqual(decideAnthropicEffort({ target: "low", modelID: model, nativeEffort }), { kind: "preserve", reason: "PRESERVE_NATIVE_EFFORT_UNKNOWN" })
   }
-  for (const modelID of ["claude-opus-5", "opus", "claude-opus-5-5[1m]", "claude-sonnet-5-5", undefined]) {
+  for (const modelID of ["claude-opus-5", "opus", "claude-opus-5-5[1m]", "claude-haiku-4-5", undefined]) {
     assert.deepEqual(decideAnthropicEffort({ target: "low", modelID, nativeEffort: "medium" }), { kind: "preserve", reason: "PRESERVE_UNSUPPORTED_MODEL" })
   }
 })

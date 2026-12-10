@@ -4,6 +4,9 @@ Notable changes to Reasoning Router will be documented here. The Claude Desktop 
 
 ## Unreleased
 
+- Claude Desktop effort-only fallback extended to native Sonnet 5.5 and Haiku 5.5 (owner decision, 2026-12-10; amends [Story 0014](docs/stories/0014-anthropic-model-effort-routing.md) D8). When a model switch is blocked or no target applies, AUTO now sets effort on native Opus, Sonnet, or Haiku 5.5 and preserves any other native model. Qualified with `npm run qualify:claude` (two new scenarios); provider acceptance is not verified by the local fake API.
+- [Story 0029](docs/stories/0029-option-selection-continuation.md) (Gate 2, uncommitted): a short choice of a numbered option the prior assistant message enumerated resolves to the prior request.
+
 - [Story 0022](docs/stories/0022-multidimensional-openai-routing.md): multidimensional OpenAI routing in the OpenCode adapter, an unreleased development capability.
   - OpenCode AUTO (effort only, exact Luna route, model preserved): effort follows reasoning demand; any engaged risk keeps at least `xhigh`; `max` stays reserved for the EXPERT projection. Breadth no longer raises effort.
   - OpenAI ADVISOR: the recommended model follows capability need (deliberation base, Sol 6.2 for engaged risk, Astra 6.2 for EXPERT) and effort follows demand on that model's scale, capped at `high`. New rationale text.

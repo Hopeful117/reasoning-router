@@ -1,5 +1,5 @@
 import {
-  ANTHROPIC_AUTO_TARGET,
+  ANTHROPIC_EFFORT_ONLY_MODELS,
   ANTHROPIC_EFFORTS,
   decideAnthropicEffort,
   isAnthropicEffort,
@@ -155,8 +155,8 @@ export type ProfileDecisionInput = {
 
 /**
  * Story 0014 Section 6 decision for one turn, taken once at its first main-loop step. Any doubt
- * preserves. A blocked model change falls back to the Story 0013 effort policy on native Opus 5.5
- * only; no other effort-only path is qualified (D8).
+ * preserves. A blocked model change falls back to the Story 0013 effort policy on the native Opus,
+ * Sonnet or Haiku 5.5 model (owner decision 2026-12-10; Story 0014 D8 amended). Other models preserve.
  */
 export function decideAnthropicProfile(input: ProfileDecisionInput): AnthropicProfileDecision {
   if (!isCatalogModel(input.nativeModel)) return { kind: "preserve", reason: "NATIVE_MODEL_UNSUPPORTED" }
@@ -184,7 +184,9 @@ function modelSwitchBlock(input: ProfileDecisionInput, model: AnthropicModelID):
 
 function effortOnly(input: ProfileDecisionInput, blocked: ModelSwitchBlock | undefined): AnthropicProfileDecision {
   const withBlock = blocked === undefined ? {} : { blocked }
-  if (input.nativeModel !== ANTHROPIC_AUTO_TARGET.modelID) return { kind: "preserve", reason: "EFFORT_ONLY_UNQUALIFIED", ...withBlock }
+  if (!(ANTHROPIC_EFFORT_ONLY_MODELS as readonly unknown[]).includes(input.nativeModel)) {
+    return { kind: "preserve", reason: "EFFORT_ONLY_UNQUALIFIED", ...withBlock }
+  }
   const decision = decideAnthropicEffort({
     target: input.recommendation.fallbackEffort,
     modelID: input.nativeModel,
