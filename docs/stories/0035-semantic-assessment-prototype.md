@@ -1,6 +1,6 @@
 # Story 0035 — Semantic assessment prototype (Claude Desktop, Gate 1)
 
-**Status:** PROPOSED — Gate 1 design only (2026-12-10). No implementation, real provider inference, model download, dependency change, installation, commit, push, merge or release is authorized. Stop for owner approval before Gate 2.
+**Status:** IMPLEMENTED LOCALLY, UNCOMMITTED (Gate 2, 2026-12-10). Typecheck, `npm test` 345/345 and `npm run qualify:claude` passed (validate, engine mod tests and all 36 scenarios) on Claude Code 2.1.335 with the fake API. Not committed, pushed, merged, installed or released; stopped for owner review. No real provider inference, live activation, HYBRID mode, or release is authorized.
 **Reference revision:** `origin/main` `49718c8` (PR #70, Story 0034 native qualification results).
 **Origin:** Story 0034 Section 16.8 (CONDITIONAL GO, Desktop host completion only), and Story 0033 D2–D8.
 **Related:** [ADR 0002](../decisions/0002-shared-task-intelligence-architecture.md), [Story 0033](0033-hybrid-semantic-assessment-feasibility.md) (Section 7 contract, D6 raising-only), [Story 0034](0034-native-semantic-runtime-feasibility.md), [Story 0014](0014-anthropic-model-effort-routing.md), [Story 0017](0017-context-aware-assessment.md).
@@ -200,3 +200,87 @@ A later, small proposal must define: explicit user consent; synthetic or separat
 - Desktop only. Claude Code 2.1.335 only. Fake-API evidence only.
 - Latency, cost, quota, cache and semantic quality are not measured.
 - Host behaviour listed in Section 9 is not established.
+
+## 16. Owner decisions and Gate 2 authorization (2026-12-10)
+
+Owner decisions, as stated in the owner's brief:
+
+- **O-1 (approved).** Story 0034 closed with CONDITIONAL GO; limitations preserved (Story 0034, Section 17).
+- **O-2 (approved).** SHADOW eligible only in AUTO and ADVISOR. MANUAL never performs semantic inference.
+- **O-3 (approved).** Await native completion before primary dispatch, requested deadline 2000 ms.
+- **O-4 (approved, with clarifications).** One auxiliary invocation per eligible turn; one in flight per session; twenty per session; circuit breaker after three consecutive qualifying failures; no plugin-level retries. The deadline is requested, not a guaranteed wall-clock bound. Deadline expiry is not cancellation. An invocation whose work may still be active blocks further auxiliary invocations in that session. Invocation limits are not billing limits.
+- **O-5 (approved).** Optional plugin configuration `semanticShadow`, disabled by default.
+- **O-6 (approved).** `claude-haiku-5-5`, effort `low`, requested maxTokens 256, no model substitution.
+- **O-7 (approved).** Semantic uncertainty limited to `AMBIGUOUS_OPERATION` and `INSUFFICIENT_EVIDENCE`.
+
+Required design corrections accepted:
+
+- **Comparison.** Dimension-level differences are kept separately (agreement, suggested increase, suggested decrease, deterministically blocked reduction, hypothetical profile difference, uncertainty). A single blocked-reduction code must not hide other differences. The hypothetical overlay never influences routing.
+- **Validation.** No rejection solely for a `fact` / `single` / non-empty-risk combination. Only structural invalidity and demonstrable contradictions are rejected; no speculative semantic restrictions in the pure validator.
+- **Lifecycle.** Duplicate callbacks, late results, session reset, interruption and mode changes are handled as stale or discarded results. Deadline expiry does not release the in-flight guard until the underlying work settles.
+
+**Gate 2 authorization (exact scope).** Implementation of Sections 4 to 9 and Section 10 qualification, in this worktree, on `story/0035-semantic-prototype-impl`, using only the local fake Messages API on `127.0.0.1`, a dummy key and synthetic inputs. No commit, push, merge, installation, release, real provider request, model download or new dependency. Stop for owner review before any of these.
+
+## 17. Implementation results (Gate 2, local, uncommitted)
+
+### 17.1 What was implemented
+
+- **Shared contract and validator** (`src/core/semantic-assessment.ts`): closed candidate of the five existing dimensions plus two uncertainty codes; strict structure (exact fields, enumerations, unique codes, size bounds); text parsing as a single JSON value with a 4096-character bound; pure dimension comparison and raising-only overlay. Listed in the architecture boundary test as a task module (no provider import).
+- **Claude Desktop adapter** (`src/adapters/claude-desktop/semantic-shadow.ts`): one `$.model.complete` call per eligible AUTO or ADVISOR main-loop turn; `claude-haiku-5-5`, `effort: low`, `maxTokens: 256`, `timeoutMs: 2000`; no plugin retries; closed outcomes; volatile lifecycle state (one-per-turn, in-flight guard, 20 per session, breaker after three qualifying failures or at once for a 404); profile comparison computed here, from the provider policy, on the raising-only overlay.
+- **Wiring** (`register.ts`, `turn-correlation.ts`): the callback runs after the deterministic assessment and before the primary decision is pinned. It is never called for MANUAL, subagent turns, or unadmitted turns. The result is stored on the turn summary and does not change the recommendation.
+- **Option** `semanticShadow` (default `false`) in the plugin manifest; off unless `true`.
+- **Observation**: `/reasoning-router status` shows the SHADOW state, counters, breaker, and the latest turn's comparison, labelled hypothetical. The native pane is not changed.
+
+### 17.2 Corrections to the Gate 1 design
+
+- The contradiction rule was reduced to one demonstrable case: a greeting or acknowledgement with a scope other than `single`. Factual requests with risks are accepted.
+- Profile comparison moved out of the core into the adapter. An architecture boundary test showed that a task module must not import provider policy (ADR 0002).
+- An HTTP 404 from the Messages API maps to `model_unavailable` (opens the breaker at once). Found in qualification: the fake 404 arrives as an unanswered result with status 404, not as a host rejection.
+- The breaker counts `host_unavailable` as a qualifying failure.
+- The mod validator rejects reading `$.model` as a value. The host call is made directly at the call site; a missing API throws synchronously and maps to `host_unavailable`.
+
+### 17.3 Validation
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit` | clean |
+| `npm test` | 345 pass, 0 fail (includes 10 new core tests and 12 new adapter tests) |
+| `npm run qualify:claude` (full) | QUALIFICATION PASSED: `claude plugin validate`, engine mod tests (12/12), and 36 scenarios, of which 28 pre-existing and 8 new Story 0035 |
+
+Negative controls: the SHADOW-success scenario asserts at least one auxiliary request, so the zero-count checks in OFF and MANUAL can fail. The same scenario includes a comparator sensitivity check (a one-field change to the primary serialization is detected).
+
+### 17.4 Evidence (fake API, headless SDK sessions, synthetic inputs only)
+
+| Scenario | Plugin invocations | Fake-API auxiliary requests | Recorded values |
+|---|---|---|---|
+| OFF | 0 | 0 | status reports SHADOW off |
+| MANUAL with SHADOW configured | 0 | 0 | mode MANUAL |
+| AUTO success (two eligible turns) | 2 | 2 | model `claude-haiku-5-5`; requested maxTokens 256 serialized as `max_tokens` 2304; effort `low` |
+| Malformed output, four turns | 3, then breaker | 3 | breaker open (failures); all turns still reached the primary request |
+| Slow completion (fake delay 3500 ms) | 1 | 1 | first primary request 2014 ms after the auxiliary request; the turn did not wait for the completion |
+| HTTP 500 | 1 | 3 | one plugin invocation produced three fake-API requests (host-generated, not plugin retries) |
+| Rejected model (404) | 1 | 1 | model_unavailable; primary request still dispatched |
+| Mode change AUTO to MANUAL | 1 | 1 | no auxiliary request after switching to MANUAL |
+
+Primary routing: in the AUTO-success scenario, the serialized primary requests equal those of the same session with SHADOW off, excluding metadata and the temporary directory. The steps include a prompt with a deterministic data-loss risk and a candidate that suggests lowering demand and removing the risk. The effective routing is therefore unchanged. The removal is recorded as a blocked reduction by the unit-tested comparison; the status line for that turn was not separately asserted in qualification. The same equality holds in each failure scenario against its own SHADOW-off baseline.
+
+Serialized budget: requested 256 gave serialized `max_tokens` 2304. The earlier probe showed requested 16 giving 2064. The difference is a constant 2048, so the serialized budget equals the request plus 2048 on this runtime. Whether that headroom is billed, and whether it is a cap on output, is not established.
+
+### 17.5 Limitations
+
+- Fake-API and headless SDK evidence only. The Desktop app's runtime, rendering and event order are not qualified.
+- Not claimed: provider acceptance, real cost, quota consumption, cache behaviour, cancellation, semantic quality.
+- The 2014 ms gap does not distinguish the plugin timer from the host's own `timeoutMs`; the deadline is requested, not guaranteed.
+- Deadline expiry is not cancellation. The in-flight guard holds until the underlying work settles, so the 3500 ms fake completion blocks further auxiliary calls in that session. A session reset does not release it.
+- Interruption, duplicate callbacks, late-result isolation, session reset, subagent pass-through and the 20-invocation limit are covered by unit tests only, not by the Desktop harness.
+- Invocation limits are not billing limits. A timeout does not guarantee that the request stopped or was not billed.
+- Semantic quality has not been measured. The candidate result is a fixed fake response, not model output.
+
+### 17.6 Remaining live-activation blockers
+
+The Story 0034 blockers still apply, plus: the 2048 budget headroom and its billing effect; reported usage versus serialized budget; host-generated retries on 500; entitlement of `claude-haiku-5-5` on each account; whether the host accepts `effort: low` for Haiku in production; cancellation of an in-flight completion; latency of the awaited call on real providers.
+
+### 17.7 Proposed Story 0036 (live semantic evaluation; not authorized)
+
+Minimal scope: a separate, owner-approved provider-backed evaluation on synthetic inputs only, with explicit user consent for prompt transmission to the provider; a fixed maximum of auxiliary invocations; a cost cap and quota statement; reported-usage and serialized-budget comparison; latency p50 and p95 against the deadline; semantic accuracy against labelled cases; incorrect capability reductions (must be zero under the raising-only rule); false-escalation rate; and stop conditions (breaker trip, any floor violation, cost above cap, any unexplained request). No live evaluation is authorized by this Story.
+

@@ -50,7 +50,8 @@ function harness(options?: unknown) {
       close: async ({ id }) => void closed.push(id),
       toast: async (text) => void toasts.push(text),
     },
-    clock: { now: async () => clock.now },
+    model: { complete: async () => ({ isAnswered: false, reason: "unanswered" }) },
+  clock: { now: async () => clock.now },
   }
   register(on, options)
   const call = (event: string, e: unknown, next: (e: unknown) => unknown = async (x) => x) => {

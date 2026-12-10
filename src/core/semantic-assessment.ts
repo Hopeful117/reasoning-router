@@ -1,0 +1,159 @@
+/**
+ * Story 0035 Increment A: provider-independent semantic candidate contract, pure validator and
+ * shadow comparison (ADR 0002; Story 0033 Section 7). The candidate reuses the existing
+ * `TaskAssessment` enumerations and carries no free text, no model, no effort and no context
+ * dependency. Semantic output is untrusted: nothing here changes the deterministic assessment or
+ * the routing decision. The comparison only describes differences.
+ */
+import type { ReasoningDemand, TaskAssessment, TaskRisk, TaskScope, TaskType } from "./task-assessment.ts"
+
+export type SemanticUncertainty = "AMBIGUOUS_OPERATION" | "INSUFFICIENT_EVIDENCE"
+
+export type SemanticCandidate = {
+  taskType: TaskType
+  reasoningDemand: ReasoningDemand
+  scope: TaskScope
+  risks: TaskRisk[]
+  uncertainty: SemanticUncertainty[]
+}
+
+export type SemanticRejection =
+  | "malformed"
+  | "unknown_field"
+  | "unknown_value"
+  | "duplicate_code"
+  | "too_large"
+  | "contradiction"
+
+export type SemanticValidation = { ok: true; value: SemanticCandidate } | { ok: false; reason: SemanticRejection }
+
+/** Exhaustive records: adding an enumeration member without listing it here is a compile error. */
+const TASK_TYPES: Record<TaskType, true> = {
+  greeting: true, acknowledgement: true, fact: true, transform: true, explain: true, implement: true,
+  debug: true, design: true, audit: true, compare: true, verify: true, unknown: true,
+}
+const DEMANDS: Record<ReasoningDemand, true> = { minimal: true, low: true, moderate: true, high: true, very_high: true }
+const SCOPES: Record<TaskScope, true> = { single: true, multistep: true, multicomponent: true }
+const RISKS: Record<TaskRisk, true> = { security: true, data_loss: true, correctness: true, concurrency: true, distributed: true }
+const UNCERTAINTY: Record<SemanticUncertainty, true> = { AMBIGUOUS_OPERATION: true, INSUFFICIENT_EVIDENCE: true }
+
+const FIELDS: readonly string[] = ["reasoningDemand", "risks", "scope", "taskType", "uncertainty"]
+const MAX_RISKS = Object.keys(RISKS).length
+const MAX_UNCERTAINTY = Object.keys(UNCERTAINTY).length
+/** Upper bound for the raw text the adapter will parse; a candidate is far smaller. */
+export const MAX_SEMANTIC_TEXT_CHARS = 4096
+
+const TRIVIAL_TASKS: ReadonlySet<string> = new Set(["greeting", "acknowledgement"])
+
+function member<T extends string>(record: Record<T, true>, value: unknown): value is T {
+  return typeof value === "string" && Object.prototype.hasOwnProperty.call(record, value)
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+}
+
+/** Strict structural validation of an untrusted candidate. Schema validity is not semantic correctness. */
+export function validateSemanticCandidate(raw: unknown): SemanticValidation {
+  if (!isPlainObject(raw)) return { ok: false, reason: "malformed" }
+  const keys = Object.keys(raw)
+  if (keys.some((key) => !FIELDS.includes(key))) return { ok: false, reason: "unknown_field" }
+  if (FIELDS.some((key) => !keys.includes(key))) return { ok: false, reason: "malformed" }
+
+  const { taskType, reasoningDemand, scope, risks, uncertainty } = raw
+  if (!member(TASK_TYPES, taskType) || !member(DEMANDS, reasoningDemand) || !member(SCOPES, scope)) {
+    return { ok: false, reason: "unknown_value" }
+  }
+  if (!Array.isArray(risks) || !Array.isArray(uncertainty)) return { ok: false, reason: "malformed" }
+  if (risks.length > MAX_RISKS || uncertainty.length > MAX_UNCERTAINTY) return { ok: false, reason: "too_large" }
+  if (!risks.every((risk) => member(RISKS, risk)) || !uncertainty.every((code) => member(UNCERTAINTY, code))) {
+    return { ok: false, reason: "unknown_value" }
+  }
+  if (new Set(risks).size !== risks.length || new Set(uncertainty).size !== uncertainty.length) {
+    return { ok: false, reason: "duplicate_code" }
+  }
+  // The only demonstrable contradiction: a greeting or acknowledgement is a single, trivial exchange.
+  // A factual question with a real risk is NOT rejected here; risk and fact are independent.
+  if (TRIVIAL_TASKS.has(taskType) && scope !== "single") return { ok: false, reason: "contradiction" }
+
+  return {
+    ok: true,
+    value: {
+      taskType,
+      reasoningDemand,
+      scope,
+      risks: [...risks] as TaskRisk[],
+      uncertainty: [...uncertainty] as SemanticUncertainty[],
+    },
+  }
+}
+
+/** Parses model text as a single JSON value, then validates it. Text is untrusted until this returns ok. */
+export function parseSemanticCandidate(text: unknown): SemanticValidation {
+  if (typeof text !== "string" || text.length > MAX_SEMANTIC_TEXT_CHARS) return { ok: false, reason: "too_large" }
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(text)
+  } catch {
+    return { ok: false, reason: "malformed" }
+  }
+  return validateSemanticCandidate(parsed)
+}
+
+const ORDER_SCOPE: Record<TaskScope, number> = { single: 0, multistep: 1, multicomponent: 2 }
+const ORDER_DEMAND: Record<ReasoningDemand, number> = { minimal: 0, low: 1, moderate: 2, high: 3, very_high: 4 }
+
+export type Direction = "agree" | "raise" | "lower"
+
+/**
+ * Dimension-level comparison, provider-independent. Every field stays separate so one difference
+ * never hides another. `risks`: `raise` means the candidate adds risks; `blocked` means it would
+ * remove deterministic risks (a floor, Story 0033 D6); both may occur together. Profile differences
+ * need provider policy and are computed by the adapter, not here (ADR 0002).
+ */
+export type DimensionComparison = {
+  taskType: "agree" | "differs"
+  reasoningDemand: Direction
+  scope: Direction
+  risks: "agree" | "raise" | "blocked" | "raise_and_blocked"
+  uncertainty: "none" | "suggested"
+}
+
+/**
+ * Raising-only overlay of a candidate onto a deterministic assessment. It keeps the deterministic
+ * status, confidence, level, context dependency, inputs and abstentions; it may only raise demand
+ * and scope and add risks. Used for a hypothetical recommendation only.
+ */
+export function overlayCandidate(deterministic: TaskAssessment, candidate: SemanticCandidate): TaskAssessment {
+  if (deterministic.status !== "assessed" || deterministic.reasoningDemand === undefined) return deterministic
+  const demand = ORDER_DEMAND[candidate.reasoningDemand] > ORDER_DEMAND[deterministic.reasoningDemand]
+    ? candidate.reasoningDemand
+    : deterministic.reasoningDemand
+  const scope = ORDER_SCOPE[candidate.scope] > ORDER_SCOPE[deterministic.scope] ? candidate.scope : deterministic.scope
+  const risks = [...new Set([...deterministic.risks, ...candidate.risks])]
+  return { ...deterministic, reasoningDemand: demand, scope, risks }
+}
+
+function direction(candidate: number, deterministic: number): Direction {
+  if (candidate === deterministic) return "agree"
+  return candidate > deterministic ? "raise" : "lower"
+}
+
+/**
+ * Pure dimension comparison. Returns undefined when the deterministic assessment has no reasoning
+ * demand to compare (uncertain). Never changes either input.
+ */
+export function compareDimensions(deterministic: TaskAssessment, candidate: SemanticCandidate): DimensionComparison | undefined {
+  if (deterministic.status !== "assessed" || deterministic.reasoningDemand === undefined) return undefined
+  const detRisks = new Set<string>(deterministic.risks)
+  const candRisks = new Set<string>(candidate.risks)
+  const added = candidate.risks.some((risk) => !detRisks.has(risk))
+  const removed = deterministic.risks.some((risk) => !candRisks.has(risk))
+  return {
+    taskType: candidate.taskType === deterministic.taskType ? "agree" : "differs",
+    reasoningDemand: direction(ORDER_DEMAND[candidate.reasoningDemand], ORDER_DEMAND[deterministic.reasoningDemand]),
+    scope: direction(ORDER_SCOPE[candidate.scope], ORDER_SCOPE[deterministic.scope]),
+    risks: added && removed ? "raise_and_blocked" : added ? "raise" : removed ? "blocked" : "agree",
+    uncertainty: candidate.uncertainty.length > 0 ? "suggested" : "none",
+  }
+}

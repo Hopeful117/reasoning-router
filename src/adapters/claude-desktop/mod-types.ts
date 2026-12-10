@@ -28,6 +28,10 @@ export type ModApi = {
   clock: {
     now(): Promise<number>
   }
+  /** Story 0035: declared by the host; read only for an eligible SHADOW turn. Called at the call site. */
+  model: {
+    complete(args: { model: string; effort: string; prompt: string; maxTokens: number; timeoutMs: number }): Promise<unknown>
+  }
   /** Story 0017: declared on 2.1.330; read once per eligible AUTO or ADVISOR turn. */
   session?: {
     messages(args: { last: number }): Promise<unknown>

@@ -103,7 +103,8 @@ function harness(transcript: { rows: unknown[] | (() => Promise<unknown>) }) {
       close: async () => undefined,
       toast: async () => undefined,
     },
-    clock: { now: async () => 1_000_000 },
+    model: { complete: async () => ({ isAnswered: false, reason: "unanswered" }) },
+  clock: { now: async () => 1_000_000 },
     session: {
       messages: async (args) => {
         reads.push(args)
