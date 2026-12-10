@@ -330,6 +330,31 @@ function enumeratedOptionCount(text: string): number {
   return count >= 2 ? count : 0
 }
 
+/**
+ * Story 0030 D1/D2: a short request that names the action the prior assistant message proposed
+ * ("proceed with the proposed correction", "apply the proposed fix", "applique la correction
+ * proposée", "on part sur cette approche"). Narrow on purpose: a proposal noun and a proposal word or
+ * deictic determiner, optionally after an approval verb, in a request of at most 10 words.
+ */
+const PROPOSAL_NOUN = String.raw`(?:correction|fix|approach|solution|approche|plan|option|change|modification|patch|version|proposition|idee)`
+const PROPOSAL_ADJ = String.raw`(?:proposed|proposee?|suggested|suggeree?|recommended|recommandee?)`
+const PROPOSAL_REFERENCE_RE = new RegExp(String.raw`\b(?:(?:the|la|le|les|this|that|cette|cet|ce)\s+)?${PROPOSAL_ADJ}\s+${PROPOSAL_NOUN}\b|\b(?:la|le|cette|cet|ce)\s+${PROPOSAL_NOUN}\s+${PROPOSAL_ADJ}\b|\b(?:proceed with|proceed|apply|go ahead with|go with|let'?s go with|we go with|i'?ll go with|on part sur|applique|appliquer|proc[eé]der avec|vas-y avec|prends|je prends|on prend)\s+(?:the|this|that|cette|cet|ce|la|le)\s+${PROPOSAL_NOUN}\b`, "u")
+/** The nearest assistant message proposes something (a proposal word, not merely a question). */
+const ASSISTANT_PROPOSES_RE = /\b(?:propose|proposes|proposed|suggest|suggests|suggested|recommend|recommends|recommended|je propose|je suggere|je recommande|proposition|suggestion|recommandation)\b/u
+const PROPOSAL_MAX_WORDS = 10
+
+/** Story 0030 D1/D2: the request names the proposed action of the nearest assistant message. */
+function isProposalReference(request: string, consulted: readonly ContextMessage[]): boolean {
+  if (request.trim().split(/\s+/u).length > PROPOSAL_MAX_WORDS) return false
+  const folded = normalize(request).replace(/[,;:]/gu, " ").replace(/\s+/gu, " ").trim()
+    .normalize("NFD").replace(/\p{M}/gu, "")
+  if (!PROPOSAL_REFERENCE_RE.test(folded)) return false
+  const nearestAssistant = [...consulted].reverse().find((m) => m.role === "assistant")
+  if (!nearestAssistant) return false
+  const assistant = nearestAssistant.text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()
+  return ASSISTANT_PROPOSES_RE.test(assistant) || enumeratedOptionCount(nearestAssistant.text) > 0
+}
+
 /** Story 0029 D1: the request selects an option the nearest assistant message enumerated. */
 function isOptionSelection(request: string, consulted: readonly ContextMessage[]): boolean {
   const selected = selectedOptionNumber(request)
@@ -845,7 +870,7 @@ function classifyWithTrace(input: ClassificationInput, trace: Trace): Classifica
     })
   }
   // Story 0029 D1: a short choice of an option the prior assistant message enumerated is a reference.
-  const optionReference = !incomplete && isOptionSelection(request, consulted)
+  const optionReference = !incomplete && (isOptionSelection(request, consulted) || isProposalReference(request, consulted))
   const hasReference = current.intent === "continue" || optionReference
     || (current.intent === "unknown"
       && (/\b(it|that|those|same|previous|above|cela|ca|ceci|precedent|precedente)\b/u.test(current.text)
