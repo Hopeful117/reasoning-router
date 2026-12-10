@@ -11,13 +11,13 @@ Notable changes to Reasoning Router will be documented here. The Claude Desktop 
   - OpenAI ADVISOR: the recommended model follows capability need (deliberation base, Sol 6.2 for engaged risk, Astra 6.2 for EXPERT) and effort follows demand on that model's scale, capped at `high`. New rationale text.
   - On the V1.2 calibration and Story 0012 corpora, 12 of 115 classified records change AUTO effort and 12 change ADVISOR profile; no task with an engaged risk gets a lower AUTO effort. OpenCode runtime behavior is not qualified. The Claude Desktop plugin is unchanged (its bundle is byte-identical to 0.4.0).
 
-## Claude Desktop plugin 0.6.3 — prepared, not published
+## Claude Desktop plugin 0.6.3 — 2026-12-10
 
 Bundles the Claude Desktop AUTO change of [Story 0029](docs/stories/0029-option-selection-continuation.md) (owner decision, extends Story 0014 D8). Routing for the other platforms is unchanged by this entry.
 
 - Effort-only fallback now covers native Opus, Sonnet and Haiku 5.5 when a model switch is blocked or no target applies; other native models still preserve the request.
 - Qualified with `npm run qualify:claude` (two new scenarios for native Sonnet 5.5 and Haiku 5.5) on Claude Code 2.1.335 with a local fake API. Provider acceptance of effort on these models is not verified.
-- Not yet tagged, published or installed; the Desktop runtime check is still owner-led.
+- Release record: tag `claude-desktop-v0.6.3` and GitHub release published (merge `b19b81c`, PR #61). Installation into Claude Desktop and the owner-led runtime check are still pending.
 
 ## Claude Desktop plugin 0.6.2 — 2026-12-10
 
