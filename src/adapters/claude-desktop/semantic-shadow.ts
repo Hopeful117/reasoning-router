@@ -19,8 +19,10 @@ import {
   compareDimensions,
   overlayCandidate,
   parseSemanticCandidate,
+  resolveUncertainty,
   type DimensionComparison,
   type SemanticCandidate,
+  type UncertaintyResolution,
 } from "../../core/semantic-assessment.ts"
 import type { TaskAssessment } from "../../core/task-assessment.ts"
 import type { ContextMessage } from "../../core/classification.ts"
@@ -54,7 +56,8 @@ export type SemanticOutcome =
  * recommendation with the raising-only overlay's; it is information only and never applied.
  */
 export type ShadowComparison =
-  | { kind: "not_compared" }
+  /** Story 0039: a hypothetical resolution of an uncertain deterministic result (SHADOW only). */
+  | { kind: "not_compared"; resolution?: UncertaintyResolution }
   | ({ kind: "compared"; profile: "agree" | "differs" | "unavailable" } & DimensionComparison)
 
 /** Reported usage of one auxiliary response (numbers only; the host's own counts). */
@@ -105,9 +108,9 @@ const SEMANTIC_FIELDS = `{"taskType": one of [greeting, acknowledgement, fact, t
 "uncertainty": an array of zero or more of [AMBIGUOUS_OPERATION, INSUFFICIENT_EVIDENCE]}`
 
 /** Adapter-side comparison: core dimensions plus the provider-policy profile of the hypothetical overlay. */
-export function compareShadow(assessment: TaskAssessment, candidate: SemanticCandidate): ShadowComparison {
+export function compareShadow(assessment: TaskAssessment, candidate: SemanticCandidate, priorEntries = 0): ShadowComparison {
   const dimensions = compareDimensions(assessment, candidate)
-  if (dimensions === undefined) return { kind: "not_compared" }
+  if (dimensions === undefined) return { kind: "not_compared", resolution: resolveUncertainty(assessment, candidate, priorEntries) }
   const base = recommendAnthropicProfile(assessment)
   const hypothetical = recommendAnthropicProfile(overlayCandidate(assessment, candidate))
   let profile: "agree" | "differs" | "unavailable" = "unavailable"
@@ -311,7 +314,8 @@ export class SemanticShadow {
     if (!parsed.ok) return this.failed("invalid")
     this.failures = 0
     this.count("candidate")
-    return { outcome: "candidate", comparison: compareShadow(input.assessment, parsed.value) }
+    const priorEntries = input.messages?.filter((m) => m.role !== "tool").length ?? 0
+    return { outcome: "candidate", comparison: compareShadow(input.assessment, parsed.value, priorEntries) }
   }
 
   private failed(outcome: SemanticOutcome): SemanticTurnSummary {
@@ -348,11 +352,26 @@ function describeUsage(usage: SemanticUsage): string {
   return `input ${usage.inputTokens}, output ${usage.outputTokens}, cache read ${usage.cacheReadTokens}, cache creation ${usage.cacheCreationTokens}`
 }
 
+/** Story 0039: finite codes only; no request or candidate text. */
+function describeResolution(comparison: ShadowComparison | undefined): string {
+  const resolution = comparison?.kind === "not_compared" ? comparison.resolution : undefined
+  if (resolution === undefined) return ""
+  if (resolution.kind === "proposed") {
+    const risks = resolution.risks.map((r) => r.risk)
+    const withheld = risks.length > 0 ? ` (risks not admitted, no trusted task: ${risks.join(", ")})` : ""
+    return ` Resolution proposal (hypothetical, not applied): task ${resolution.taskType}, demand ${resolution.reasoningDemand}, scope ${resolution.scope}; risks unverified${withheld}; no profile.`
+  }
+  if (resolution.kind === "blocked") return ` Resolution: blocked (${resolution.reason}).`
+  return ` Resolution: not proposed (${resolution.reason}).`
+}
+
 /** Latest turn's SHADOW comparison, labelled as hypothetical. */
 export function describeSemanticTurn(summary: SemanticTurnSummary | undefined): string | undefined {
   if (summary === undefined) return undefined
   const usage = summary.usage === undefined ? "" : ` Usage: ${describeUsage(summary.usage)}.`
-  if (summary.comparison === undefined || summary.comparison.kind !== "compared") return `Latest turn semantic SHADOW: ${summary.outcome} (not compared).${usage}`
+  if (summary.comparison === undefined || summary.comparison.kind !== "compared") {
+    return `Latest turn semantic SHADOW: ${summary.outcome} (not compared).${describeResolution(summary.comparison)}${usage}`
+  }
   const c = summary.comparison
   // Story 0038: non-admitted candidate risks stay visible as finite codes; they are never applied.
   const notAdmitted = c.risksNotAdmitted.length > 0 ? ` (not admitted: ${c.risksNotAdmitted.join(", ")})` : ""
