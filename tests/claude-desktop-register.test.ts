@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import { register } from "../src/adapters/claude-desktop/register.ts"
 import { bandDetail } from "../src/adapters/claude-desktop/band.ts"
-import { describeSummary, parseCommand, statusText } from "../src/adapters/claude-desktop/mode-commands.ts"
+import { describeSummary, parseCommand, requestedProfileText, statusText } from "../src/adapters/claude-desktop/mode-commands.ts"
 import type { ModApi, On } from "../src/adapters/claude-desktop/mod-types.ts"
 
 // Story 0021: a COMPLEX task whose high reasoning demand keeps a `high` target effort.
@@ -16,13 +16,20 @@ Object.assign(globalThis, { h: (type: unknown, props: Record<string, unknown> | 
 }) })
 
 function harness(options?: unknown) {
+  // Hooks are keyed by event, and by component for `ui.render` (AbovePrompt and Pane are separate hooks).
   const hooks = new Map<string, (...args: unknown[]) => unknown>()
   const on = ((event: string, matcherOrHook: unknown, maybeHook?: unknown) => {
-    hooks.set(event, (maybeHook ?? matcherOrHook) as (...args: unknown[]) => unknown)
+    const matcher = maybeHook === undefined ? undefined : (matcherOrHook as { component?: string })
+    const key = event === "ui.render" && matcher?.component !== undefined ? `ui.render:${matcher.component}` : event
+    hooks.set(key, (maybeHook ?? matcherOrHook) as (...args: unknown[]) => unknown)
   }) as unknown as On
   const state = new Map<string, unknown>()
   const clock = { now: 1_000_000 }
   const commands: unknown[] = []
+  const opened: { id: string; closeOnEscape?: boolean }[] = []
+  const closed: string[] = []
+  const toasts: string[] = []
+  const openResult: { isPlaced: boolean } = { isPlaced: true }
   const $: ModApi = {
     state: {
       get: async (ref) => (state.has(ref.key) ? { value: state.get(ref.key), version: 1 } : { version: 0 }),
@@ -32,13 +39,23 @@ function harness(options?: unknown) {
       },
     },
     command: { register: async (spec) => void commands.push(spec) },
-    ui: { resolve: () => ({ Box: "Box", Text: "Text", Button: "Button" }) },
+    ui: {
+      resolve: () => ({ Box: "Box", Text: "Text", Button: "Button" }),
+      open: async (spec) => {
+        opened.push(spec)
+        return openResult
+      },
+      close: async ({ id }) => void closed.push(id),
+      toast: async (text) => void toasts.push(text),
+    },
     clock: { now: async () => clock.now },
   }
   register(on, options)
   const call = (event: string, e: unknown, next: (e: unknown) => unknown = async (x) => x) => {
-    const hook = hooks.get(event)
-    assert.ok(hook, event)
+    const component = (e as { component?: unknown } | null)?.component
+    const key = event === "ui.render" && typeof component === "string" ? `ui.render:${component}` : event
+    const hook = hooks.get(key)
+    assert.ok(hook, key)
     return hook($, e, next)
   }
   /** Runs a turn.step hook and returns the event the engine would have sent. */
@@ -73,7 +90,7 @@ function harness(options?: unknown) {
     await call("turn.start", { text, turnId })
     return result
   }
-  return { hooks, state, commands, call, step, submit, submitQueued, clock }
+  return { hooks, state, commands, call, step, submit, submitQueued, clock, opened, closed, toasts, openResult }
 }
 
 const stepEvent = (overrides: Record<string, unknown> = {}) => ({
@@ -96,11 +113,12 @@ test("registers exactly the Story 0013 hooks, the Story 0017 compaction observer
     "turn.complete",
     "turn.start",
     "turn.step",
-    "ui.render",
+    "ui.render:AbovePrompt",
+    "ui.render:Pane",
   ])
   await h.call("session.start", { cwd: "/", surface: null, isInteractive: false })
   assert.deepEqual(h.commands, [
-    { name: "reasoning-router", description: "Reasoning Router mode: manual, advisor, auto, status, or probe", argumentHint: "[status|manual|advisor|auto|probe|observe on|observe off]" },
+    { name: "reasoning-router", description: "Reasoning Router mode: manual, advisor, auto, status, probe, or panel", argumentHint: "[status|manual|advisor|auto|probe|panel|observe on|observe off]" },
   ])
 })
 
@@ -295,9 +313,13 @@ test("the band shows mode and decision, yields to surveys, and its buttons chang
   const [title, detail, ...buttons] = tree.children as Element[]
   assert.deepEqual(title?.children, ["Reasoning Router · MANUAL"])
   assert.deepEqual(detail?.children, ["native settings preserved"])
-  assert.deepEqual(buttons.map((b) => b.props?.label), ["Manual ✓", "Advisor", "Auto"])
+  assert.deepEqual(buttons.map((b) => b.props?.label), ["Manual ✓", "Advisor", "Auto", "Panel ▸"])
   await (buttons[2]?.props?.onPress as () => Promise<void>)()
   assert.equal(h.state.get("mode"), "auto")
+  assert.equal(h.opened.length, 0, "a mode button does not open the pane")
+  await (buttons[3]?.props?.onPress as () => Promise<void>)()
+  assert.deepEqual(h.opened, [{ id: "reasoning-router", title: "Reasoning Router", closeOnEscape: true }])
+  assert.equal(h.state.get("mode"), "auto", "the panel button changes no mode")
 
   const passed = { component: "AbovePrompt", props: { hasSurvey: true } }
   assert.equal(await h.call("ui.render", passed, async (x) => x), passed)
@@ -343,4 +365,64 @@ test("wording separates requested from effective effort and never includes promp
   assert.equal(bandDetail({ mode: "auto", summary: null, probe: null, isProbeArmed: true }), "probe armed: next prompt will not be sent")
   assert.deepEqual(parseCommand(""), { kind: "status" })
   assert.deepEqual(parseCommand(undefined), { kind: "usage" })
+})
+
+// Story 0025 Increment A: native pane, panel control, and session disposal.
+function strings(node: unknown): string[] {
+  if (typeof node === "string") return [node]
+  if (Array.isArray(node)) return node.flatMap(strings)
+  if (typeof node === "object" && node !== null) {
+    const el = node as { props?: Record<string, unknown> | null; children?: unknown[] }
+    return [...Object.values(el.props ?? {}).filter((v): v is string => typeof v === "string"), ...strings(el.children ?? [])]
+  }
+  return []
+}
+
+test("the pane opens from the band or the command, reports a waiting surface, and closes on session end", async () => {
+  const h = harness()
+  const tree = (await h.call("ui.render", { component: "AbovePrompt", props: { hasSurvey: false } })) as Element
+  const panel = (tree.children as Element[]).at(-1)
+  await (panel?.props?.onPress as () => Promise<void>)()
+  assert.equal(h.opened.length, 1)
+  h.openResult.isPlaced = false
+  await (panel?.props?.onPress as () => Promise<void>)()
+  assert.deepEqual(h.toasts, ["Reasoning Router panel is waiting for a Claude Desktop surface; it opens when one attaches."])
+  const commanded = (await h.call("command.run", { command: "reasoning-router", args: "panel" })) as { text: string }
+  assert.match(commanded.text, /waiting for a Claude Desktop surface/)
+  assert.equal(h.state.get("mode"), undefined, "opening the pane changes no mode")
+  await h.call("session.end", { reason: "other", sessionId: "s1", resume: false }, async (x) => x)
+  assert.deepEqual(h.closed, ["reasoning-router"])
+})
+
+test("the pane shows the latest requested profile without any prompt text, and the check can fail", async () => {
+  const h = harness()
+  const MARKER = "PROMPT-MARKER-7731"
+  await h.call("command.run", { command: "reasoning-router", args: "auto" })
+  await h.submitQueued(`${COMPLEX} ${MARKER}`)
+  await h.step(stepEvent())
+  const pane = (await h.call("ui.render", { component: "Pane", requestId: "reasoning-router", props: {} })) as Element
+  const shown = strings(pane)
+  assert.ok(shown.some((line) => line.startsWith("Latest turn: ")), "the pane shows the latest turn")
+  assert.ok(shown.every((line) => !line.includes(MARKER)), "no prompt text reaches the pane")
+  // Negative control: the same check must flag a prompt string that a pane might carry.
+  assert.ok(strings({ children: [MARKER] }).some((line) => line.includes(MARKER)), "the check can detect the marker")
+})
+
+test("the requested profile is labelled as a request, and ADVISOR text is a recommendation", () => {
+  const base = {
+    eligibility: "ELIGIBLE" as const,
+    level: "COMPLEX" as const,
+    confidence: "HIGH" as const,
+    recommendedModel: "claude-sonnet-5-5" as const,
+    recommendedEffort: "high" as const,
+    stepsSeen: 1,
+    stepsOverridden: 1,
+    modeAtStart: "auto" as const,
+  }
+  assert.equal(requestedProfileText({ ...base, decision: "PROFILE", requestedModel: "claude-sonnet-5-5", requestedEffort: "high" }), "requested Sonnet 5.5 / high")
+  assert.equal(
+    requestedProfileText({ ...base, decision: "EFFORT_ONLY", requestedEffort: "high", nativeModel: "claude-opus-5-5" }),
+    "requested effort high on native Opus 5.5",
+  )
+  assert.equal(requestedProfileText({ ...base, modeAtStart: "advisor" }), "recommends Sonnet 5.5 / high (not applied)")
 })

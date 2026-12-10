@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import { describeObserved, describeSessionObservation, describeSummary, statusText } from "../src/adapters/claude-desktop/mode-commands.ts"
 import { bandDetail } from "../src/adapters/claude-desktop/band.ts"
+import { renderPane } from "../src/adapters/claude-desktop/panel.ts"
 import { TurnCorrelator, type RoutingConfig } from "../src/adapters/claude-desktop/turn-correlation.ts"
 import type { ReasoningMode } from "../src/core/mode-policy.ts"
 
@@ -152,8 +153,14 @@ test("the display labels recommended, requested, and observed separately, and cl
   assert.match(line, /observed: /)
   assert.equal(describeSummary(summary), describeSummary(summary, false), "unchanged text when observation is off")
   assert.equal(/saved|savings|success|quality/i.test(describeObserved({ ...summary, ended: "answer" })), false)
-  assert.match(bandDetail({ mode: "auto", summary, probe: null, isProbeArmed: false, observing: true }), /observed: /)
+  // Story 0025: the band carries only the requested profile; observed facts are shown in the pane.
   assert.doesNotMatch(bandDetail({ mode: "auto", summary, probe: null, isProbeArmed: false }), /observed: /)
+  const pane = renderPane(
+    (type, props, ...children) => ({ type, props, children }),
+    { Box: "Box", Text: "Text", Button: "Button" },
+    { mode: "auto", summary, config: ALL, observing: true },
+  )
+  assert.match(JSON.stringify(pane), /observed: /)
 })
 
 test("the status block shows every count with its denominator and no savings figure", () => {

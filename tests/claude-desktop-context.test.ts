@@ -97,7 +97,12 @@ function harness(transcript: { rows: unknown[] | (() => Promise<unknown>) }) {
       set: async (ref, value) => void state.set(ref.key, value),
     },
     command: { register: async () => undefined },
-    ui: { resolve: () => ({ Box: "Box", Text: "Text", Button: "Button" }) },
+    ui: {
+      resolve: () => ({ Box: "Box", Text: "Text", Button: "Button" }),
+      open: async () => ({ isPlaced: true }),
+      close: async () => undefined,
+      toast: async () => undefined,
+    },
     clock: { now: async () => 1_000_000 },
     session: {
       messages: async (args) => {
