@@ -354,5 +354,7 @@ export function describeSemanticTurn(summary: SemanticTurnSummary | undefined): 
   const usage = summary.usage === undefined ? "" : ` Usage: ${describeUsage(summary.usage)}.`
   if (summary.comparison === undefined || summary.comparison.kind !== "compared") return `Latest turn semantic SHADOW: ${summary.outcome} (not compared).${usage}`
   const c = summary.comparison
-  return `Latest turn semantic SHADOW (hypothetical, not applied): demand ${c.reasoningDemand}, scope ${c.scope}, risks ${c.risks}, task type ${c.taskType}, uncertainty ${c.uncertainty}, profile ${c.profile}.${usage}`
+  // Story 0038: non-admitted candidate risks stay visible as finite codes; they are never applied.
+  const notAdmitted = c.risksNotAdmitted.length > 0 ? ` (not admitted: ${c.risksNotAdmitted.join(", ")})` : ""
+  return `Latest turn semantic SHADOW (hypothetical, not applied): demand ${c.reasoningDemand}, scope ${c.scope}, risks ${c.risks}${notAdmitted}, task type ${c.taskType}, uncertainty ${c.uncertainty}, profile ${c.profile}.${usage}`
 }

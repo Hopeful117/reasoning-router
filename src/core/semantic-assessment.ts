@@ -115,14 +115,56 @@ export type DimensionComparison = {
   taskType: "agree" | "differs"
   reasoningDemand: Direction
   scope: Direction
+  /** Describes the admitted additions only; a candidate-only risk that was not admitted is listed in `risksNotAdmitted`. */
   risks: "agree" | "raise" | "blocked" | "raise_and_blocked"
+  /** Story 0038: candidate risks that were proposed but not admitted. Kept visible, never applied. */
+  risksNotAdmitted: TaskRisk[]
   uncertainty: "none" | "suggested"
+}
+
+/**
+ * Story 0038 §6: the task types that may admit a candidate-only risk. Keyed by the deterministic task
+ * type, which is trusted; the candidate's own task type is never used to admit a risk.
+ */
+const ADMISSION_TASKS: Record<TaskRisk, ReadonlySet<string>> = {
+  security: new Set(["implement", "design", "debug", "audit", "verify"]),
+  data_loss: new Set(["implement", "design", "debug", "audit", "verify", "transform"]),
+  correctness: new Set(["debug", "audit", "verify"]),
+  concurrency: new Set(["implement", "design", "debug"]),
+  distributed: new Set(["implement", "design", "debug"]),
+}
+
+/** Finite admission outcomes for one proposed risk (Story 0038 AC8). */
+export type RiskAdmissionOutcome = "ALREADY_ESTABLISHED" | "ADMITTED" | "NOT_ADMITTED_TASK_GATE"
+export type RiskAdmission = { risk: TaskRisk; outcome: RiskAdmissionOutcome }
+
+/**
+ * Pure admission of a validated candidate's risks over an assessed deterministic result. Deterministic
+ * risks are a floor and are never removed. A candidate-only risk is admitted only when the deterministic
+ * task type (and, for `distributed`, a non-single scope) engages it. Every proposed risk gets an outcome.
+ */
+export function admitSemanticRisks(deterministic: TaskAssessment, candidate: SemanticCandidate): RiskAdmission[] {
+  const floor = new Set<string>(deterministic.risks)
+  const seen = new Set<string>()
+  const outcomes: RiskAdmission[] = []
+  for (const risk of candidate.risks) {
+    if (seen.has(risk)) continue
+    seen.add(risk)
+    if (floor.has(risk)) {
+      outcomes.push({ risk, outcome: "ALREADY_ESTABLISHED" })
+      continue
+    }
+    const taskAllowed = deterministic.taskType !== undefined && ADMISSION_TASKS[risk].has(deterministic.taskType)
+    const scopeAllowed = risk !== "distributed" || deterministic.scope !== "single"
+    outcomes.push({ risk, outcome: taskAllowed && scopeAllowed ? "ADMITTED" : "NOT_ADMITTED_TASK_GATE" })
+  }
+  return outcomes
 }
 
 /**
  * Raising-only overlay of a candidate onto a deterministic assessment. It keeps the deterministic
  * status, confidence, level, context dependency, inputs and abstentions; it may only raise demand
- * and scope and add risks. Used for a hypothetical recommendation only.
+ * and scope, and add the risks admitted by `admitSemanticRisks`. Used for a hypothetical recommendation only.
  */
 export function overlayCandidate(deterministic: TaskAssessment, candidate: SemanticCandidate): TaskAssessment {
   if (deterministic.status !== "assessed" || deterministic.reasoningDemand === undefined) return deterministic
@@ -130,7 +172,8 @@ export function overlayCandidate(deterministic: TaskAssessment, candidate: Seman
     ? candidate.reasoningDemand
     : deterministic.reasoningDemand
   const scope = ORDER_SCOPE[candidate.scope] > ORDER_SCOPE[deterministic.scope] ? candidate.scope : deterministic.scope
-  const risks = [...new Set([...deterministic.risks, ...candidate.risks])]
+  const admitted = admitSemanticRisks(deterministic, candidate).filter((o) => o.outcome === "ADMITTED").map((o) => o.risk)
+  const risks = [...new Set([...deterministic.risks, ...admitted])]
   return { ...deterministic, reasoningDemand: demand, scope, risks }
 }
 
@@ -145,15 +188,16 @@ function direction(candidate: number, deterministic: number): Direction {
  */
 export function compareDimensions(deterministic: TaskAssessment, candidate: SemanticCandidate): DimensionComparison | undefined {
   if (deterministic.status !== "assessed" || deterministic.reasoningDemand === undefined) return undefined
-  const detRisks = new Set<string>(deterministic.risks)
   const candRisks = new Set<string>(candidate.risks)
-  const added = candidate.risks.some((risk) => !detRisks.has(risk))
+  const outcomes = admitSemanticRisks(deterministic, candidate)
+  const added = outcomes.some((o) => o.outcome === "ADMITTED")
   const removed = deterministic.risks.some((risk) => !candRisks.has(risk))
   return {
     taskType: candidate.taskType === deterministic.taskType ? "agree" : "differs",
     reasoningDemand: direction(ORDER_DEMAND[candidate.reasoningDemand], ORDER_DEMAND[deterministic.reasoningDemand]),
     scope: direction(ORDER_SCOPE[candidate.scope], ORDER_SCOPE[deterministic.scope]),
     risks: added && removed ? "raise_and_blocked" : added ? "raise" : removed ? "blocked" : "agree",
+    risksNotAdmitted: outcomes.filter((o) => o.outcome === "NOT_ADMITTED_TASK_GATE").map((o) => o.risk),
     uncertainty: candidate.uncertainty.length > 0 ? "suggested" : "none",
   }
 }
