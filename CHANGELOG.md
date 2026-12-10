@@ -9,6 +9,12 @@ Notable changes to Reasoning Router will be documented here. The Claude Desktop 
   - OpenAI ADVISOR: the recommended model follows capability need (deliberation base, Sol 6.2 for engaged risk, Astra 6.2 for EXPERT) and effort follows demand on that model's scale, capped at `high`. New rationale text.
   - On the V1.2 calibration and Story 0012 corpora, 12 of 115 classified records change AUTO effort and 12 change ADVISOR profile; no task with an engaged risk gets a lower AUTO effort. OpenCode runtime behavior is not qualified. The Claude Desktop plugin is unchanged (its bundle is byte-identical to 0.4.0).
 
+## Claude Desktop plugin 0.5.1 — candidate (not yet released)
+
+- New `/reasoning-router help` lists every subcommand, including `observe on|off`, with one line each. It is display-only: no inference, no state change, and no routing change.
+- An invalid argument now points to `help`.
+- No routing policy, classifier, guard, `userConfig`, or OpenCode change.
+
 ## Claude Desktop plugin 0.5.0 — release candidate (not yet released)
 
 Bundles [Story 0023](docs/stories/0023-routing-observability.md) (PR #48, merge commit `9fd5609`): opt-in, volatile routing observation for the current session. Routing is unchanged.

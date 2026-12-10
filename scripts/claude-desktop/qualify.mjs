@@ -385,6 +385,15 @@ const SCENARIOS = [
     },
   },
   {
+    // Display-only help: lists every subcommand and never reaches the Messages API.
+    name: "help lists the subcommands without inference",
+    steps: [{ send: "/reasoning-router help" }],
+    check: (out, ok) => {
+      ok(messageRequests(out[0].requests).length === 0, "no Messages API request for help")
+      ok(/observe on\|off/.test(out[0].text) && /help/.test(out[0].text), "help lists observe and help")
+    },
+  },
+  {
     // Story 0023 lifecycle: /clear ends the session, so the volatile observation is cleared with the mode reset.
     name: "0023 /clear clears the session observation and resets to MANUAL",
     steps: [{ send: "/reasoning-router observe on" }, { send: "/clear" }, { send: "/reasoning-router status" }],

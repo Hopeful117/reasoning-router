@@ -6,6 +6,7 @@ import {
   COMMAND_NAME,
   PROBE_ARMED_TEXT,
   PROBE_DROP_REASON,
+  HELP_TEXT,
   USAGE_TEXT,
   modeChangedText,
   parseCommand,
@@ -116,6 +117,7 @@ export const register = (on: On, options?: unknown) => {
       const text = statusText(await readMode($), await readLatest($), await readProbe($), config, correlator.observation)
       return { text, isTextDisplayOnly: true }
     }
+    if (action.kind === "help") return { text: HELP_TEXT, isTextDisplayOnly: true }
     return { text: USAGE_TEXT, isTextDisplayOnly: true }
   })
 
