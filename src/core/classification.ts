@@ -283,6 +283,28 @@ const REQUEST_MARKER = /\b(?:please|can you|could you|would you|peux-tu|pouvez-v
 const APPROVAL_ONLY = /^(?:(?:yes|yeah|yep|sure|oui|ouais)[\s,.!;:]*)?(?:(?:please|s'il te plait|s'il vous plait|stp)[\s,.!;:]*)?(?:go ahead|go for it|go on|proceed|do it|let's do it|lets do it|let's go|make it so|yes|yeah|yep|sure|oui|ouais|vas-y|vas y|allez-y|allez y|fais-le|fais le|faites-le|faites le|lance|lance-toi|lancez|procede|procedez|on y va|c'est parti|go)(?:[\s,.!;:]+(?:please|now|then|maintenant|stp|s'il te plait|s'il vous plait))?[\s,.!;:]*$/u
 /** Story 0017: anaphoric references to steps or items of the prior task. */
 const ANAPHOR = /\b(?:the (?:first|second|third|next|last|final|remaining|other|following|previous) (?:steps?|ones?|items?|parts?|points?|tasks?|phases?)|the rest|la suite|le reste|(?:la |l')(?:premiere|deuxieme|seconde|troisieme|prochaine|derniere) (?:etapes?|partie|tache|phase)|les (?:etapes|taches) (?:suivantes|restantes))\b/u
+/**
+ * Story 0040 P1: lexical reference words for an unrecognised operation. A pronoun or demonstrative in
+ * the first group counts only when clause-final, or a demonstrative directly followed by a noun.
+ * Relative or object pronouns mid-clause ("the dashboards show spikes that don't match", "reach it from
+ * home") have an antecedent in the request, so they are not references. The other words keep their
+ * prior behaviour.
+ */
+const PRONOUN_REFERENCE = /\b(it|that|those|cela|ca|ceci)\b/gu
+const OTHER_REFERENCE = /\b(?:same|previous|above|precedent|precedente)\b/u
+const CLAUSE_FINAL_TAIL = /^(?:\s+(?:too|again|now|also|as well|aussi|encore|maintenant))?\s*(?:[.!?,;:]|$)/u
+const DEMONSTRATIVE_NOUN_TAIL = /^\s+(?:file|files|fichier|fichiers|change|changes|changement|changements|pr|pull request|branch|function|fonction|endpoint|bug|code|tests?|error|erreur|patch|diff|story|module|script|service|config|feature|issue)\b/u
+/** Story 0040 guard: a pronoun that starts a further action ("do that and then…") still points at a referent. */
+const CONTINUATION_TAIL = /^\s+(?:and|then|or|but|et|puis|ou)\b/u
+function hasLexicalReference(text: string): boolean {
+  if (OTHER_REFERENCE.test(text)) return true
+  for (const match of text.matchAll(PRONOUN_REFERENCE)) {
+    const tail = text.slice(match.index + match[0].length)
+    if (CLAUSE_FINAL_TAIL.test(tail) || CONTINUATION_TAIL.test(tail)) return true
+    if (match[1] !== "it" && DEMONSTRATIVE_NOUN_TAIL.test(tail)) return true
+  }
+  return false
+}
 /** Story 0017 D3: a request-final pronoun object, or a French imperative clitic, pointing at the prior task. */
 const TRAILING_REFERENCE = /(?:\b(?:it|that|them|those|this)(?:\s+(?:too|as well|again|now|also))?\s*[.!?]*$|-(?:le|la|les)\b)/u
 /** Signals a resolved prior user task contributes to a follow-up (inheritance) or a reference (floors). */
@@ -873,7 +895,7 @@ function classifyWithTrace(input: ClassificationInput, trace: Trace): Classifica
   const optionReference = !incomplete && (isOptionSelection(request, consulted) || isProposalReference(request, consulted))
   const hasReference = current.intent === "continue" || optionReference
     || (current.intent === "unknown"
-      && (/\b(it|that|those|same|previous|above|cela|ca|ceci|precedent|precedente)\b/u.test(current.text)
+      && (hasLexicalReference(current.text)
         || ANAPHOR.test(current.text)))
   let resolved = false
   if (hasReference) {
