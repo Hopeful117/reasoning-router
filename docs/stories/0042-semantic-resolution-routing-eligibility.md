@@ -1,6 +1,6 @@
 # Story 0042 — Semantic resolution and routing eligibility (Gate 1)
 
-**Status:** Gate 2 implemented (option A) on branch `story/0042-semantic-routing-eligibility`; PR open, not merged. No provider inference, install or release. See §10.
+**Status:** ACCEPTED by the owner within the documented Option A scope. Gate 2 implemented and merged (PR #80, merge commit `a2030e7`, head `5e42aa8`, CI `validate` passed). Routing unchanged. No provider inference, install or release. See §10. (Earlier status lines in this document are retained as history.)
 **Base:** `origin/main` at `779eae204cf8ba1ac103ba5aae5df70ab6f49d09` (PR #78 merged Story 0041).
 **Scope:** Whether and under which conditions a Story 0039 class-A resolution proposal may become eligible for a hypothetical routing recommendation, without trusting unverified semantic risks. No effective routing change in this Story.
 
@@ -92,3 +92,17 @@ Implemented (option A, offline, no inference, no commit):
 Validation (observed in this worktree): `npm run typecheck` pass; `npm test` 416/416 pass; `npm run build` pass; `npm run qualify:claude` PASSED (Claude Code 2.1.335, offline fake API).
 
 Not done: no §5 offline report on the Story 0036 dataset (the option A acceptance criterion 1 routing-identity check on the full offline set is covered only by I2/I7 fixtures, not by a dataset replay). No Desktop runtime check. Routing value unmeasured.
+
+### 10.1 Owner acceptance (recorded after merge)
+
+- **Merge:** owner authorized a merge commit for PR #80 provided the head stayed `5e42aa82b75ca4607d95bc667fd52b8d76a8ac4a`, CI stayed green, and no unexpected change appeared. All three held at merge time. Merged as `a2030e7` (merge commit). Source branch `story/0042-semantic-routing-eligibility` kept.
+- **Acceptance:** the owner accepts Story 0042 within the Option A implementation and validation scope.
+- **Limitations preserved:**
+  - No complete Story 0036 dataset replay.
+  - Routing identity verified only through targeted fixtures (I2, I7), not a full offline replay.
+  - No Desktop runtime qualification.
+  - No provider-observed routing value.
+  - Story 0038 under-admission cases remain.
+  - Story 0039 C1 discrepancy remains unresolved.
+  - Option C is unimplemented; it is the only future route to routing eligibility and requires labelled evidence.
+- **Stale wording:** the earlier statements "Gate 2 not approved", "PR open, not merged" and "uncommitted" describe the state at their time and are superseded by this record.
