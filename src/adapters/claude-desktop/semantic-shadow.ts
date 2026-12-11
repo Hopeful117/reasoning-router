@@ -379,7 +379,7 @@ function describeResolution(comparison: ShadowComparison | undefined): string {
   if (resolution.kind === "proposed") {
     const risks = resolution.risks.map((r) => r.risk)
     const withheld = risks.length > 0 ? ` (risks not admitted, no trusted task: ${risks.join(", ")})` : ""
-    return ` Resolution proposal (hypothetical, not applied): task ${resolution.taskType}, demand ${resolution.reasoningDemand}, scope ${resolution.scope}; risks unverified${withheld}; no profile.`
+    return ` Resolution proposal (hypothetical, not applied): task ${resolution.taskType}, demand ${resolution.reasoningDemand}, scope ${resolution.scope}; risks unverified${withheld}; no profile; no routing consumer.`
   }
   if (resolution.kind === "blocked") return ` Resolution: blocked (${resolution.reason}).`
   return ` Resolution: not proposed (${resolution.reason}).`

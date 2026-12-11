@@ -1,6 +1,6 @@
 # Story 0042 — Semantic resolution and routing eligibility (Gate 1)
 
-**Status:** Gate 1 proposal. No production code changed. **Gate 2 not approved.** No provider inference, commit, push, merge, install or release.
+**Status:** Gate 2 implemented (option A) on branch `story/0042-semantic-routing-eligibility`; PR open, not merged. No provider inference, install or release. See §10.
 **Base:** `origin/main` at `779eae204cf8ba1ac103ba5aae5df70ab6f49d09` (PR #78 merged Story 0041).
 **Scope:** Whether and under which conditions a Story 0039 class-A resolution proposal may become eligible for a hypothetical routing recommendation, without trusting unverified semantic risks. No effective routing change in this Story.
 
@@ -82,4 +82,13 @@ A class-A proposal gives a plausible task type and demand, but:
 
 ## 10. Gate 2 record
 
-Not started.
+Owner approval: "ok pour gate 2", taken as approval of the recommended decisions D1–D4 (option A; B rejected; C the only future route; I1–I8 as baseline).
+
+Implemented (option A, offline, no inference, no commit):
+- `src/core/semantic-assessment.ts`: a resolution carries `routingConsumer: "none"`. No other output changed.
+- `src/adapters/claude-desktop/semantic-shadow.ts`: the status line adds "no routing consumer".
+- `tests/core/story-0042-routing-eligibility.test.ts` (new, 9 tests): I1–I8 each have a test, plus a negative control that injects a risk-free profile and must be detected.
+
+Validation (observed in this worktree): `npm run typecheck` pass; `npm test` 416/416 pass; `npm run build` pass; `npm run qualify:claude` PASSED (Claude Code 2.1.335, offline fake API).
+
+Not done: no §5 offline report on the Story 0036 dataset (the option A acceptance criterion 1 routing-identity check on the full offline set is covered only by I2/I7 fixtures, not by a dataset replay). No Desktop runtime check. Routing value unmeasured.
