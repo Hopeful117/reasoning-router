@@ -1,6 +1,7 @@
 # Story 0037 — Conversation context reliability (Claude Desktop)
 
-**Status:** Gate 1 approved by the owner with `R = 12` (§12 item 2). Gate 2 implemented, committed (`858553c`), and merged in PR #74 (merge commit `6446199fa999ac66e29c51f7cf54634da6511027`, 2026-12-10). **Acceptance by the owner is pending**; the defaults applied (§16.1) are not yet accepted. Validation was inference-free (unit tests and the fake-API qualification). Live effect is unmeasured. (Earlier text in this file, "not committed", was accurate before the commit and is kept as history.)
+**Status:** **ACCEPTED by the owner** within its documented implementation and validation scope, including the defaults applied (§16.1). Gate 1 approved with `R = 12` (§12 item 2). Gate 2 implemented, committed (`858553c`), and merged in PR #74 (merge commit `6446199fa999ac66e29c51f7cf54634da6511027`). Limitations preserved: live effect of context correction is unmeasured; native `uuid` availability is unverified; the complete native negative control was not repeated.
+**Earlier status (history):** "Acceptance by the owner is pending; the defaults applied (§16.1) are not yet accepted." Validation was inference-free (unit tests and the fake-API qualification). Live effect is unmeasured. (Earlier text in this file, "not committed", was accurate before the commit and is kept as history.)
 **Base:** `origin/main` at `cb46426593d39df7b18b829e64cb5b5736485696` (PR #73 merged Story 0036).
 **Owner decisions:** see §12. Gate 2 (implementation) requires explicit owner approval.
 

@@ -1,6 +1,7 @@
 # Story 0041 — Selective semantic activation (SHADOW, Gate 1)
 
-**Status:** Gate 1 proposal. No production code changed. **Gate 2 not approved.** No provider inference, commit, push, merge, install or release.
+**Status:** **ACCEPTED by the owner** within its documented implementation and validation scope. Gate 2 approved with D2 included (D1, D3, D4 at defaults). Committed (`6a1cfa4`) and merged in PR #78 (merge commit `779eae204cf8ba1ac103ba5aae5df70ab6f49d09`). Limitations preserved: R1 and F-R4 are skipped under D2 (admitted `data_loss` risk); no measured call share or savings; no live or provider-observed evidence; no pre-dispatch budget ledger.
+**Earlier status (history):** "Gate 1 proposal. No production code changed. Gate 2 not approved."
 **Base:** `origin/main` at `1aaa271ebce8bcc5a63df9cfda24d7b2fa40718f` (PR #77 merged Story 0040).
 **Branch:** `story/0041-selective-semantic-activation` (in the session worktree; no commits beyond base).
 
