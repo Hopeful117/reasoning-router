@@ -60,10 +60,10 @@ test("U7-style follow-up with a prior turn is class B: not resolved (decision 1)
   assert.deepEqual(resolveUncertainty(det, candidate(), 2), { kind: "not_eligible", reason: "CONTEXT_DEPENDENT" })
 })
 
-test("U3 (class C): a lexical false context requirement is not resolved", () => {
+test("U3 (class C, corrected by Story 0040): the relative pronoun no longer creates a context requirement", () => {
   const det = uncertainFrom(EN_CONTEXT_REQUIRED)
-  assert.deepEqual(det.uncertaintyReasons, ["CONTEXT_REQUIRED"])
-  assert.deepEqual(resolveUncertainty(det, candidate(), 0), { kind: "not_eligible", reason: "NOT_RECOGNITION_ONLY" })
+  assert.deepEqual(det.uncertaintyReasons, ["INSUFFICIENT_EVIDENCE"])
+  assert.equal(det.contextDependency, "none")
 })
 
 test("a deterministic result that is assessed is not resolved (it is compared instead)", () => {
