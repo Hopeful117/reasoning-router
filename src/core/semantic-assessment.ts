@@ -218,6 +218,8 @@ export type UncertaintyResolution =
       scope: TaskScope
       risks: UnverifiedRiskOutcome[]
       risksVerified: false
+      /** Story 0042 D1 (option A): a resolution has no routing consumer; it never yields a level, confidence or profile. */
+      routingConsumer: "none"
     }
 
 /**
@@ -247,5 +249,6 @@ export function resolveUncertainty(deterministic: TaskAssessment, candidate: Sem
     scope: candidate.scope,
     risks: [...new Set(candidate.risks)].map((risk) => ({ risk, outcome: "NOT_ADMITTED_NO_TRUSTED_TASK" as const })),
     risksVerified: false,
+    routingConsumer: "none",
   }
 }
