@@ -24,6 +24,7 @@ import {
   type SemanticCandidate,
   type UncertaintyResolution,
 } from "../../core/semantic-assessment.ts"
+import { decideSemanticActivation, type SkipReason } from "../../core/semantic-activation.ts"
 import type { TaskAssessment } from "../../core/task-assessment.ts"
 import type { ContextMessage } from "../../core/classification.ts"
 
@@ -50,6 +51,8 @@ export type SemanticOutcome =
   | "skipped_limit_reached"
   | "skipped_duplicate_turn"
   | "skipped_not_enabled"
+  /** Story 0041: the shared activation policy judged no useful semantic contribution (no call, no breaker effect). */
+  | "skipped_policy"
 
 /**
  * Dimension differences plus the hypothetical profile difference. `profile` compares the deterministic
@@ -71,6 +74,8 @@ export type SemanticUsage = {
 /** Finite, prompt-free summary carried on the turn summary. */
 export type SemanticTurnSummary = {
   outcome: SemanticOutcome
+  /** Story 0041: finite skip reason, present only for `skipped_policy`. */
+  policyReason?: SkipReason
   comparison?: ShadowComparison
   /** Reported usage of this turn's response, when the host returned one. */
   usage?: SemanticUsage
@@ -172,6 +177,7 @@ export class SemanticShadow {
   /** Set while the underlying host work may still be active; deliberately not cleared by reset. */
   private inFlight = false
   private readonly counts = new Map<SemanticOutcome, number>()
+  private readonly policySkips = new Map<SkipReason, number>()
   /** Reported usage summed over every response of this session, including late ones. */
   private usageTotal: SemanticUsage = ZERO_USAGE
   private usageResponses = 0
@@ -184,6 +190,7 @@ export class SemanticShadow {
     breakerReason: "failures" | "model_unavailable" | undefined
     inFlight: boolean
     counts: ReadonlyMap<SemanticOutcome, number>
+    policySkips: ReadonlyMap<SkipReason, number>
     usage: SemanticUsage
     usageResponses: number
   } {
@@ -194,6 +201,7 @@ export class SemanticShadow {
       breakerReason: this.breakerReason,
       inFlight: this.inFlight,
       counts: this.counts,
+      policySkips: this.policySkips,
       usage: this.usageTotal,
       usageResponses: this.usageResponses,
     }
@@ -208,6 +216,7 @@ export class SemanticShadow {
     this.breakerReason = undefined
     this.lastTurnId = undefined
     this.counts.clear()
+    this.policySkips.clear()
     this.usageTotal = ZERO_USAGE
     this.usageResponses = 0
   }
@@ -226,6 +235,12 @@ export class SemanticShadow {
     this.counts.set(outcome, (this.counts.get(outcome) ?? 0) + 1)
   }
 
+  private skipPolicy(reason: SkipReason): SemanticTurnSummary {
+    this.count("skipped_policy")
+    this.policySkips.set(reason, (this.policySkips.get(reason) ?? 0) + 1)
+    return { outcome: "skipped_policy", policyReason: reason }
+  }
+
   private skip(outcome: SemanticOutcome): SemanticTurnSummary {
     this.count(outcome)
     return { outcome }
@@ -235,6 +250,9 @@ export class SemanticShadow {
   async run(input: ShadowInput, complete: CompleteCall): Promise<SemanticTurnSummary> {
     if (this.lastTurnId === input.turnId) return this.skip("skipped_duplicate_turn")
     this.lastTurnId = input.turnId
+    // Story 0041: usefulness first. A policy skip makes no call and does not touch limits or the breaker.
+    const activation = decideSemanticActivation(input.assessment)
+    if (activation.kind === "skip") return this.skipPolicy(activation.reason)
     if (this.breakerOpen) return this.skip("skipped_breaker_open")
     if (this.inFlight) return this.skip("skipped_in_flight")
     if (this.invocations >= SEMANTIC_INVOCATION_LIMIT) return this.skip("skipped_limit_reached")
@@ -337,13 +355,15 @@ export class SemanticShadow {
 /** Status line for the session's SHADOW state. Finite codes and counts only. */
 export function describeSemanticState(enabled: boolean, shadow: SemanticShadow): string {
   if (!enabled) return "Semantic SHADOW: off (default). No auxiliary model call is made."
-  const { invocations, remaining, breakerOpen, breakerReason, inFlight, counts, usage, usageResponses } = shadow.state
+  const { invocations, remaining, breakerOpen, breakerReason, inFlight, counts, policySkips, usage, usageResponses } = shadow.state
   const breaker = breakerOpen ? `open (${breakerReason})` : "closed"
   const outcomes = [...counts].map(([outcome, n]) => `${outcome} ${n}`).join(", ") || "none yet"
+  const policy = [...policySkips].map(([reason, n]) => `${reason} ${n}`).join(", ") || "none"
   return [
     `Semantic SHADOW: on. Hypothetical comparison only; routing is unchanged.`,
     `Invocations ${invocations} of ${SEMANTIC_INVOCATION_LIMIT} (${remaining} remaining); breaker ${breaker}; ${inFlight ? "one invocation still in flight" : "none in flight"}.`,
     `Outcomes: ${outcomes}.`,
+    `Policy skips (no call made): ${policy}.`,
     `Reported auxiliary usage (${usageResponses} responses): ${describeUsage(usage)}.`,
   ].join("\n")
 }
@@ -370,7 +390,8 @@ export function describeSemanticTurn(summary: SemanticTurnSummary | undefined): 
   if (summary === undefined) return undefined
   const usage = summary.usage === undefined ? "" : ` Usage: ${describeUsage(summary.usage)}.`
   if (summary.comparison === undefined || summary.comparison.kind !== "compared") {
-    return `Latest turn semantic SHADOW: ${summary.outcome} (not compared).${describeResolution(summary.comparison)}${usage}`
+    const policy = summary.policyReason === undefined ? "" : ` (${summary.policyReason})`
+    return `Latest turn semantic SHADOW: ${summary.outcome}${policy} (not compared).${describeResolution(summary.comparison)}${usage}`
   }
   const c = summary.comparison
   // Story 0038: non-admitted candidate risks stay visible as finite codes; they are never applied.

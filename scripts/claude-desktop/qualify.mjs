@@ -529,8 +529,9 @@ const primarySerialized = (outputs) => outputs.map((step) => primaryOf(step.requ
 const SHADOW_OPTIONS = { ...ALL_TARGETS, semanticShadow: true }
 const SHADOW_STEPS = [
   { send: "/reasoning-router auto" },
-  { send: "SEM_OK Refactor the authentication middleware." },
-  { send: "SEM_LOWER Delete the user data table and rebuild it." },
+  // Story 0041: prompts are chosen so the shared activation policy invokes (assessed debug or implement, no risk).
+  { send: "SEM_OK Debug why the login retry loops forever." },
+  { send: "SEM_LOWER Implement a retry counter for the upload client." },
   { send: "/reasoning-router status" },
 ]
 /** A scenario whose primary requests must match the SHADOW-off baseline for the same steps and API. */
@@ -560,7 +561,7 @@ const SHADOW_SCENARIOS = [
   {
     name: "Story 0035 MANUAL with SHADOW configured: no auxiliary request",
     options: SHADOW_OPTIONS,
-    steps: [{ send: "SEM_OK Refactor the authentication middleware." }, { send: "/reasoning-router status" }],
+    steps: [{ send: "SEM_OK Debug why the login retry loops forever." }, { send: "/reasoning-router status" }],
     check: (out, ok) => {
       ok(out.every((step) => auxOf(step.requests).length === 0), "zero auxiliary requests in MANUAL")
       ok(/Reasoning Router mode: MANUAL/.test(out[1].text), "mode is MANUAL")
@@ -583,10 +584,10 @@ const SHADOW_SCENARIOS = [
   sameAsBaseline("Story 0035 SHADOW malformed output: breaker opens after three failures", {
     steps: [
       { send: "/reasoning-router auto" },
-      { send: "SEM_MALFORMED Refactor the authentication middleware." },
-      { send: "SEM_MALFORMED Refactor the billing middleware." },
-      { send: "SEM_MALFORMED Refactor the search middleware." },
-      { send: "SEM_OK Refactor the cache middleware." },
+      { send: "SEM_MALFORMED Debug why the login retry loops forever." },
+      { send: "SEM_MALFORMED Debug why the billing report drifts from the ledger." },
+      { send: "SEM_MALFORMED Debug why the search results are duplicated." },
+      { send: "SEM_OK Debug why the cache misses after a deploy." },
       { send: "/reasoning-router status" },
     ],
   }, (out, ok) => {
@@ -596,7 +597,7 @@ const SHADOW_SCENARIOS = [
     ok(/breaker open \(failures\)/.test(out[5].text), "status shows the breaker open")
   }),
   sameAsBaseline("Story 0035 SHADOW deadline: primary is not held for a slow completion", {
-    steps: [{ send: "/reasoning-router auto" }, { send: "SEM_SLOW Refactor the authentication middleware." }, { send: "/reasoning-router status" }],
+    steps: [{ send: "/reasoning-router auto" }, { send: "SEM_SLOW Debug why the login retry loops forever." }, { send: "/reasoning-router status" }],
   }, (out, ok) => {
     const aux = auxOf(out[1].requests)
     const primary = primaryOf(out[1].requests)
@@ -611,14 +612,14 @@ const SHADOW_SCENARIOS = [
     ok(/timeout/.test(out[2].text), "status records a timeout outcome")
   }),
   sameAsBaseline("Story 0035 SHADOW HTTP error: fallback to primary routing", {
-    steps: [{ send: "/reasoning-router auto" }, { send: "SEM_ERROR Refactor the authentication middleware." }, { send: "/reasoning-router status" }],
+    steps: [{ send: "/reasoning-router auto" }, { send: "SEM_ERROR Debug why the login retry loops forever." }, { send: "/reasoning-router status" }],
   }, (out, ok) => {
     console.log(`      evidence: auxiliary requests for one invocation ${auxOf(out[1].requests).length}`)
     ok(primaryOf(out[1].requests).length > 0, "primary request still dispatched")
     ok(/api_error/.test(out[2].text), "status records an api_error outcome")
   }),
   sameAsBaseline("Story 0035 SHADOW rejected model: breaker opens, primary unchanged", {
-    steps: [{ send: "/reasoning-router auto" }, { send: "SEM_OK Refactor the authentication middleware." }, { send: "/reasoning-router status" }],
+    steps: [{ send: "/reasoning-router auto" }, { send: "SEM_OK Debug why the login retry loops forever." }, { send: "/reasoning-router status" }],
     api: { unavailableModels: [HAIKU] },
     baselineApi: { unavailableModels: [HAIKU] },
   }, (out, ok) => {
@@ -629,13 +630,21 @@ const SHADOW_SCENARIOS = [
   sameAsBaseline("Story 0035 SHADOW mode change: no auxiliary request after MANUAL", {
     steps: [
       { send: "/reasoning-router auto" },
-      { send: "SEM_OK Refactor the authentication middleware." },
+      { send: "SEM_OK Debug why the login retry loops forever." },
       { send: "/reasoning-router manual" },
-      { send: "SEM_OK Refactor the billing middleware." },
+      { send: "SEM_OK Debug why the billing report drifts from the ledger." },
     ],
   }, (out, ok) => {
     ok(auxOf(out[1].requests).length === 1, "one auxiliary request while AUTO")
     ok(auxOf(out[3].requests).length === 0, "no auxiliary request after switching to MANUAL")
+  }),
+  sameAsBaseline("Story 0041 SHADOW policy skip: a greeting makes no auxiliary request and reaches the primary", {
+    // No fake-API marker: the marker text is part of the request and would change the deterministic assessment.
+    steps: [{ send: "/reasoning-router auto" }, { send: "Hello!" }, { send: "/reasoning-router status" }],
+  }, (out, ok) => {
+    ok(auxOf(out[1].requests).length === 0, "no auxiliary request for a policy-skipped greeting")
+    ok(primaryOf(out[1].requests).length > 0, "primary request still dispatched")
+    ok(/Policy skips \(no call made\): SKIP_GREETING_OR_ACK 1/.test(out[2].text), "status names the policy skip with its finite code")
   }),
 ]
 const SEMANTIC_SLOW_MS_FOR_CHECK = 3500
