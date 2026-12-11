@@ -15,6 +15,7 @@ const TASK = new Set([
   "src/core/language-gate.ts",
   "src/core/task-assessment.ts",
   "src/core/semantic-assessment.ts",
+  "src/core/semantic-activation.ts",
 ])
 const NEUTRAL = new Set(["src/core/mode-policy.ts", "src/core/routing-observation.ts"])
 const OPENAI_POLICY = new Set([

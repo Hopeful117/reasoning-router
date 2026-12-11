@@ -16,7 +16,7 @@ import {
 import { TurnCorrelator } from "../src/adapters/claude-desktop/turn-correlation.ts"
 import { assessTask } from "../src/core/task-assessment.ts"
 
-const assessment = assessTask({ request: { text: "Refactor the authentication middleware." } })
+const assessment = assessTask({ request: { text: "Debug why the nightly report drifts from the ledger." } })
 const CANDIDATE = JSON.stringify({
   taskType: "implement",
   reasoningDemand: "high",
@@ -42,7 +42,7 @@ function fakeComplete(script: Array<() => Promise<unknown>>): { call: CompleteCa
 }
 
 const ok = (value: unknown) => () => Promise.resolve(value)
-const turn = (turnId: string) => ({ turnId, text: "Refactor the authentication middleware.", messages: undefined, assessment })
+const turn = (turnId: string) => ({ turnId, text: "Debug why the nightly report drifts from the ledger.", messages: undefined, assessment })
 
 test("a successful invocation sends the approved request options and returns a validated comparison", async () => {
   const shadow = new SemanticShadow()
