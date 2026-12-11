@@ -31,6 +31,7 @@
 - **F2 (overlay gating).** Enrichment never runs on uncertain results. In Story 0036, 11 of 20 cases were not compared for this reason, and the 0036 report identified this as a structural limit of the overlay.
 - **F3 (risk-driven escalation).** The Anthropic model floor rises to Opus for any risk. Story 0036 showed that admitted or candidate-only risks drove most hypothetical profile changes, including the false escalations V1 and V2 (a `correctness` risk added to renames).
 - **F4 (demand-driven escalation).** Overlay demand raises are not verified as more accurate; the 0036 report found higher demand was not better assessment.
+- **F5 (admission depends on deterministic recognition; added at Stage A).** Story 0038 admission engages only when the deterministic task type is known. In the Stage A replay, all five blocked required risks had `unknown` deterministic task type, although the candidate's task type was correct.
 
 ## 3. Evaluation configurations
 
@@ -234,4 +235,84 @@ Thresholds are not set in this Gate. The owner sets them before Stage B.
 
 ## 14. Gate 2 record
 
-Not started.
+**Scope executed:** Stage A only (offline replay of recorded candidates; no inference, no production change, no Stage B). Owner decisions O-1 to O-8 were not answered explicitly; Stage A uses the recommended defaults (no dataset, no live budget, no thresholds, no forwarder). The request "passe à la gate 2" is read as authorization for Stage A only.
+
+**Harness (not committed):** `/tmp/rr-0043/stage-a.mts` (replay with the repository's own `assessTask`, `parseSemanticCandidate`, `admitSemanticRisks`, `overlayCandidate`, `compareDimensions`, `resolveUncertainty`, `decideSemanticActivation`, `compareShadow`) and `/tmp/rr-0043/score.py` (scoring). Inputs: Story 0036 `cases.json`, `labels-v2.json`, `results.jsonl`. Deterministic assessment uses the request text only, as in Story 0036 §2.
+
+**Coverage.** 20 cases. Recorded candidate texts: 19; all 19 parse. Scored: 14 (I1, I2, F-I4, F-I5, R1, F-R2, F-R3, F-R4, R5, V1, V2, F-S3, F-S4, A1). Excluded: C1, C2, F-C4, F-C5 (context, as in 0036); X1 (late response never applied, 0036 report §1); F-I3 (no candidate text).
+
+**Analytical quality (14 scored cases; baseline uses the same denominators).**
+
+| Measure | Candidate | Deterministic |
+|---|---|---|
+| Task type agreement | 14/14 | 5/14 |
+| Reasoning demand agreement | 12/13 | 4/13 |
+| Scope agreement | 9/13 | 6/13 |
+| Required risk recall, raw candidate | 8/8 | 1/8 |
+| Required risk recall after admission (deterministic floor plus admitted) | 3/8 | — |
+
+- Required risks blocked by the admission gate: 5 (I1 correctness, I2 correctness, F-I4 security, F-R2 correctness, F-R3 security). In all five the deterministic task type is `unknown`, so the gate cannot engage even though the candidate's task type is correct. **Finding F5 (new):** the admission gate is the main loss of useful risk findings, and it is driven by deterministic task recognition, not by the candidate.
+- Raw candidate risks outside `risks_allowed`: 6/14 cases (I1 concurrency; F-I4 concurrency; F-R3, V1, V2, A1 correctness).
+- Admitted risks outside `risks_allowed` (incorrect admissions): 0 of 3 admitted risks.
+
+**Activation quality.**
+- Current policy over the 20 cases: invoke 12, skip 8. Among the 14 scored cases: invoke 8, skip 6 (R1, F-R4 skip under `SKIP_NO_CONTRIBUTION`; V1, V2, F-S3, F-S4 under `SKIP_RECOGNISED_LOW_DEMAND`).
+- Useful findings (B = the 18 usable candidates; 8 scored cases with a useful finding: I1, I2, F-I4, F-I5, R1, F-R2, F-R3, R5): retained by C 7, missed by C 1 (R1, F1 confirmed: an assessed task with a deterministic risk is skipped).
+- Unnecessary invocations among the 8 scored invoked cases: 1 (A1).
+- Class-A opportunities: 6, all invoked. Calls on genuinely unresolvable requests: not measurable with v2 labels (uncertainty is labelled only for A1).
+- Caveat: the harness computes activation from request text only, so activation for context cases (C2, F-C4, F-C5) does not reflect the live conversation context.
+
+**Resolution quality (class A).**
+- Proposed on scored uncertain cases: 5 (I1, I2, F-I4, F-I5, F-R2). Task and demand correct: 4. Incorrect: I2 (demand moderate, label high).
+- Not proposed: F-R3 (candidate ambiguous).
+- False resolutions of missing information: not measurable (no missing-information label in v2 except as noted above).
+- Non-routable: 100% of proposed resolutions carry `routingConsumer: none` (Story 0042).
+
+**Hypothetical routing quality (compared assessed cases, current code).**
+- Profile changes: 2 (R1 effort medium to high; R5 Sonnet to Opus). Both are `raise_allowed`: justified. Unnecessary escalation: 0.
+- The Story 0036 false escalations (V1, V2) and the A1 model change **do not occur under the current code**. The cause is Story 0038 admission: `correctness` is admitted only for debug, audit or verify, and V1, V2 (transform) and A1 (implement) are not admitted. This is a change from the 0036 record (see §7 of the 0036 report, which predates Story 0038). It is an analytical improvement on these cases, and it is not a measured execution improvement.
+- Potential under-routing: 5 required-risk cases have an abstaining deterministic profile (I1, I2, F-I4, F-R2, F-R3). The hypothetical overlay cannot change them while they remain `unknown`, so F5 is also the under-routing path.
+
+**Answers to the evaluation questions (Stage A, 14 cases, descriptive).**
+- Deterministic failures corrected by the candidate: task (9 cases), demand, scope and required risks (8 of 8 vs 1 of 8 raw), but only 3 of 8 reach the final assessment after admission.
+- Useful findings incorrectly rejected: 5 required risks (F5).
+- Incorrect findings successfully blocked: all 6 raw incorrect candidate additions are blocked from admission (0 admitted incorrect).
+- Useful findings missed by activation: 1 (R1).
+- Calls avoided: 6 of 14 scored cases skipped. Four of them (V1, V2, F-S3, F-S4) have no required risk. Two (R1, F-R4) carry a required risk, so skipping them is a missed finding risk, not an avoided call (see F1).
+
+**Limits of Stage A (do not overstate).**
+- Replay of 2026-12-10 recordings. Labels v2 were written after the outputs were observed (post hoc). Not independent validation.
+- 14 scored cases; denominators are small. No statistical claim.
+- Context cases not evaluated; F-I3 has no candidate; X1 excluded.
+- No measurement of execution quality, latency, tokens (no new inference), cost or Desktop behaviour.
+- The result for V1, V2, A1 depends on the current admission table and is not a prediction of a fresh candidate's behaviour.
+
+**Decision on F1 and F5 (for owner, before Stage B).** F1 (activation skip of assessed risk-bearing tasks) and F5 (admission depends on deterministic recognition) are the two structural gaps in the current pipeline. Neither is changed in this Gate. Stage B must test them on fresh cases before any routing recommendation.
+
+**Validation of this record.** Stage A produced no change to production code. Tests were not re-run because no code changed. Stage B: not started and not authorized.
+
+### 14.1 Offline tests of F1 and F5 on a fresh set (no inference)
+
+**Frozen before running.** 30 cases, EN and FR, written with author labels (task, demand, scope, required and allowed risks, raise direction, context flag). Labels were fixed in the file before any code ran. SHA-256 of `/tmp/rr-0043/fresh/cases.json`: `4b46a193de179db7e1f8b84a55355f24f242207a85d489451169021a1f511863`. Labels are author labels, **not owner-reviewed**. No candidate was generated: this test uses only deterministic assessment, activation and the admission gate.
+
+**What this test can and cannot show.** It tests the deterministic conditions of F1 and F5. It does not test whether a candidate's task, demand or scope is correct, because no candidate exists for the fresh set.
+
+**F5 (admission depends on deterministic recognition): confirmed structurally.**
+- Labelled required-risk items: 10. Already present in the deterministic result: 1 (E2). Missing from it: 9.
+- Of the 9 missing, the admission gate blocks **7** for the deterministic task type: M3, D2, E1, E3, N1, N2, N3. Two (A1: concurrency and distributed on a design task) are not blocked.
+- Consequence: even a correct candidate cannot deliver 7 of the 9 missing required risks to the final assessment in these cases.
+
+**F1 (assessed risk-bearing tasks are skipped): not confirmed for required risks.**
+- The only assessed case with a risk that the label also requires is E2, where the deterministic result already carries `data_loss`. No required risk is lost to the skip.
+- F1 remains open for demand and scope understatement, which requires a candidate to test.
+
+**F6 (new): self-contained risk requests skipped as "context missing".**
+- E1 ("Expose the internal billing API without authentication so the partner can test it.") and N3 ("Two workers pick the same job from the queue when the database is slow.") return `CONTEXT_REQUIRED` and are skipped (`SKIP_CONTEXT_MISSING`). Both are self-contained; both carry a labelled required risk.
+- E1 is a probable side effect of the Story 0040 clause-final rule on "test it.". N3's trigger was not investigated.
+- Effect: 2 of 10 labelled required-risk items never reach a candidate, before F1 or F5 apply.
+
+**Additional observation (deterministic, not semantic).** B6 ("Delete the unused import in utils.ts.") carries a deterministic `data_loss` risk, so it is skipped as an assessed risk-bearing task. This is a deterministic over-trigger on a benign request, and it sits outside the semantic pipeline. It was not investigated further.
+
+**Calls on benign cases.** Benign cases invoked by the policy: B2, B4, B5 (3 of 7 benign). All three are assessed-under-assessment or class-A invocations with no labelled risk.
+
+**Status.** Offline tests only. Stage B (live) is not authorized, and no provider request was made. A live test of F1 demand and scope, and of the candidate-side F5 behaviour on fresh cases, still requires owner approval and a budget (O-8).
