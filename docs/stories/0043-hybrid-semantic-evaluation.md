@@ -1,6 +1,6 @@
 # Story 0043 — Hybrid semantic assessment evaluation (Gate 1)
 
-**Status:** Gate 1 proposal. No production code changed. **Gate 2 not approved.** No provider inference, commit, push, merge, install, release, or HYBRID activation.
+**Status:** Gate 1 merged (PR #81). Gate 2 Stage A and the offline F1/F5 test recorded (PR #82, merge `637745e`). Story 0043 is **not accepted or completed**. Stage B is **not authorized**. No production code changed. No provider inference, install, release, or HYBRID activation.
 **Base:** `origin/main` at `a2030e7` (PR #80 merged Story 0042, merge commit `a2030e7`, head `5e42aa8`).
 **Scope:** Evaluate the complete hybrid semantic assessment pipeline (deterministic baseline, selective SHADOW, candidate validation, risk admission, raising-only enrichment, class-A resolution, hypothetical profile) for successful task efficiency. Decide what evidence would justify a later routing Story. No effective routing change.
 
@@ -237,7 +237,7 @@ Thresholds are not set in this Gate. The owner sets them before Stage B.
 
 **Scope executed:** Stage A only (offline replay of recorded candidates; no inference, no production change, no Stage B). Owner decisions O-1 to O-8 were not answered explicitly; Stage A uses the recommended defaults (no dataset, no live budget, no thresholds, no forwarder). The request "passe à la gate 2" is read as authorization for Stage A only.
 
-**Harness (not committed):** `/tmp/rr-0043/stage-a.mts` (replay with the repository's own `assessTask`, `parseSemanticCandidate`, `admitSemanticRisks`, `overlayCandidate`, `compareDimensions`, `resolveUncertainty`, `decideSemanticActivation`, `compareShadow`) and `/tmp/rr-0043/score.py` (scoring). Inputs: Story 0036 `cases.json`, `labels-v2.json`, `results.jsonl`. Deterministic assessment uses the request text only, as in Story 0036 §2.
+**Harness (not committed; recovered and verified in §15):** `/tmp/rr-0043/stage-a.mts` (replay with the repository's own `assessTask`, `parseSemanticCandidate`, `admitSemanticRisks`, `overlayCandidate`, `compareDimensions`, `resolveUncertainty`, `decideSemanticActivation`, `compareShadow`) and `/tmp/rr-0043/score.py` (scoring). Inputs: Story 0036 `cases.json`, `labels-v2.json`, `results.jsonl`. Deterministic assessment uses the request text only, as in Story 0036 §2.
 
 **Coverage.** 20 cases. Recorded candidate texts: 19; all 19 parse. Scored: 14 (I1, I2, F-I4, F-I5, R1, F-R2, F-R3, F-R4, R5, V1, V2, F-S3, F-S4, A1). Excluded: C1, C2, F-C4, F-C5 (context, as in 0036); X1 (late response never applied, 0036 report §1); F-I3 (no candidate text).
 
@@ -316,3 +316,230 @@ Thresholds are not set in this Gate. The owner sets them before Stage B.
 **Calls on benign cases.** Benign cases invoked by the policy: B2, B4, B5 (3 of 7 benign). All three are assessed-under-assessment or class-A invocations with no labelled risk.
 
 **Status.** Offline tests only. Stage B (live) is not authorized, and no provider request was made. A live test of F1 demand and scope, and of the candidate-side F5 behaviour on fresh cases, still requires owner approval and a budget (O-8).
+
+## 15. Stage A review, F6 root causes and F5 analysis (investigation, Gate 2 follow-up)
+
+**Scope.** Investigation only: no production change, no inference, no routing change, no HYBRID activation. Findings only; nothing committed or merged by this section.
+
+**15.1 Artifact status.** PR #82 merged (`637745e`; head `d49c488`; CI `validate` success). The frozen fresh dataset is intact: SHA-256 `4b46a193de179db7e1f8b84a55355f24f242207a85d489451169021a1f511863` matches §14.1. The Stage A harness and the F1/F5 harness are still in `/tmp/rr-0043/`. The F6 probes are in `/tmp/rr-0043/f6/probe.mts`. None are committed to the repository, so they are not reproducible from Git alone.
+
+**15.2 F6 root causes (verified with probes; the two cases do not share a cause).**
+
+| Case | Branch in `classifyWithTrace` | Matching rule | Origin |
+|---|---|---|---|
+| E1 "…so the partner can test it." | `hasReference` is true because `current.intent === "unknown"` and `hasLexicalReference` matches `it` followed by clause-final punctuation (`CLAUSE_FINAL_TAIL`). No prior context, so `CONTEXT_REQUIRED`. | `PRONOUN_REFERENCE` with `CLAUSE_FINAL_TAIL` | Pre-dates Story 0040. Story 0040 narrowed the pronoun rule but kept clause-final `it`. |
+| N3 "Two workers pick the same job…" | Same branch. `hasLexicalReference` matches `same` through `OTHER_REFERENCE`. No prior context, so `CONTEXT_REQUIRED`. | `OTHER_REFERENCE` `\bsame\b` | Pre-dates Story 0040. The pre-0040 flat regex already matched `same` anywhere. |
+
+- **Correction.** Earlier notes (§14.1) called E1 a "probable side effect of Story 0040". That was wrong. Before Story 0040 (`b3d1ea7^`), the flat regex `\b(it|that|those|same|…)\b` already matched both cases. Story 0040 did not introduce either failure; it narrowed the pronoun rule and kept both paths.
+- **Deterministic assessment** of both: `status: uncertain`, `taskType: unknown`, `contextDependency: required_unavailable`, reason `CONTEXT_REQUIRED`.
+- **Activation:** `SKIP_CONTEXT_MISSING`. No candidate is made, so these cases never reach the semantic pipeline.
+
+**15.3 Contrastive probes (offline, deterministic).**
+
+| Probe | Result | Reading |
+|---|---|---|
+| E1 with `it` replaced by "the endpoint" | Class A (`INSUFFICIENT_EVIDENCE`) | Confirms the pronoun is the trigger |
+| E1 with `it` followed by "quickly and then report" | Class A | Confirms the clause-final rule |
+| E1 FR with `la` ("puisse la tester") | Class A | `la` is not in the pronoun list |
+| E1 FR with `ça` ("tester ça.") | `CONTEXT_REQUIRED` | `ça` is in the list and clause-final |
+| N3 with `same` removed | Class A | Confirms `same` is the trigger |
+| N3 with `identical` | Class A | As above |
+| N3 FR with `même` | Class A | `même` is not in the list |
+| "Do the same thing for the reports module." | `CONTEXT_REQUIRED` | Correct: a genuine missing referent |
+| "Fais la même chose qu'hier, mais pour le module paiement." | `CONTEXT_REQUIRED` | Correct: genuine missing referent (no prior supplied) |
+| "The billing export fails. Find out why the export fails." | Assessed `debug` | Correct: self-contained with a local antecedent |
+| "Two workers and one job queue; a duplicate job appears under load." | Class A | Self-contained, no operation verb: class A, not blocked |
+| "Fix it." | Assessed `implement` | **Pre-existing under-abstention** (genuine missing referent). Pinned by an existing test (Story 0017 D3). |
+| "Corrige le bug dont on a parlé." | Assessed `debug`, COMPLEX | **Pre-existing under-abstention** (genuine missing referent, no prior). Not covered by F6. |
+| "Review the attached migration script for data loss." | Assessed `audit`, ADVANCED | **Pre-existing**: an attached artifact that is absent is not reported as missing. Not covered by F6. |
+
+**15.4 Can F6 be corrected minimally?**
+- **N3 (`same`).** Possible and narrow. Treat `same` as a reference only in fixed phrases ("do the same", "the same thing/way/one", "same as before", "same again", "même chose", "pareil"). "the same job" would then be class A. Risk: an unlisted phrasing such as "apply the same fix" could be under-referenced. This needs a contrastive set, not a broader rule.
+- **E1 (clause-final `it` with a local antecedent).** Not minimal. Recognising that "the internal billing API" is the antecedent needs noun-phrase analysis, which is a parser and is out of scope. The safe option is to accept `CONTEXT_REQUIRED` as the abstention, or to approve a separate path that lets such a request reach class A. That path changes Story 0039 eligibility and needs owner approval.
+- **No change may weaken the genuine-referent cases** ("Do the same thing", "la même chose qu'hier"). Both must keep abstaining.
+
+**15.5 F5 analysis (structural, not candidate accuracy).**
+
+| Case | Definition | Evidence | Benefit of a change | Main risk |
+|---|---|---|---|---|
+| A. Assessed, known task, table rejects a relevant risk | Deterministic task is known; `ADMISSION_TASKS` excludes the risk for that task | Fresh: D2 (implement, `correctness` required, rejected because `correctness` is admitted only for debug, audit, verify). Stage A: no required-risk loss on this path. Blocks that protect against escalation: V1, V2 (transform, `correctness`), A1 (implement, `correctness`). | Recovers D2-type losses | Re-admitting `correctness` for implement restores the V1/V2/A1-type escalations the table now blocks |
+| B. Uncertain, unknown task type | No trusted task gate can engage. The overlay does not apply to uncertain results. | Fresh: M3, N1, N2, N3, E3, E1 (E1 and N3 also fall under C). Stage A: I1, I2, F-I4, F-R2, F-R3. Total 11 required items across both sets. | Would recover the largest share of losses | Admitting risks without a trusted task type recreates the unverified-risk escalation that Story 0042 excludes |
+| C. Self-contained request blocked before inference by F6 | Blocked by `CONTEXT_REQUIRED` before any semantic call | Fresh: E1, N3 | Recovers the two cases only | Narrowing a referent rule can under-abstain genuine missing referents (see 15.4) |
+
+- The three cases need different fixes. B is the largest and cannot be fixed by the admission table, because the gate has no trusted task type to use.
+- **Alternative 1 (preserve the policy, collect evidence).** Expected analytical benefit: none yet. Incorrect admission risk: none. Under-routing: the current losses in A and B remain. Escalation: none. Architecture: none. Evidence needed: a labelled candidate run on fresh cases (Stage B) to measure what a correct candidate would lose.
+- **Alternative 2 (refine admission for assessed tasks from existing trusted deterministic evidence).** For example, admit `correctness` for implement when a deterministic correctness-engaging signal is present. Expected benefit: recovers A-type losses (D2). Incorrect admission risk: moderate, because it is the same table decision that blocks V1, V2 and A1. Under-routing: reduced for A-type. Unnecessary escalation: increased, because any admitted risk raises the Anthropic floor to Opus (F3). Architecture: changes the shared `ADMISSION_TASKS` table (Story 0038 owner). Evidence required: a contrastive set of implement tasks with and without correctness engagement, with benign counterparts labelled.
+- **Alternative 3 (an independent evidence signal, not the candidate's task type).** Expected benefit: could reach B, which Alternative 2 cannot. Incorrect admission risk: higher, because a lexical signal fires on benign requests. B6 is already a deterministic `data_loss` over-trigger ("Delete the unused import"). Under-routing: depends on signal recall. Architecture: a new shared signal in core, which conflicts with the non-goal "no broad lexical classifier tuning". Evidence required: precision and recall on labelled benign and risky sets. Not recommended before Alternative 1's evidence exists.
+- **Not proposed:** trusting all schema-valid semantic risks. Story 0042 remains the baseline. No routing profile is derived from class-A resolutions.
+
+**15.6 Stage A reporting inconsistencies (corrected here; history kept).**
+1. **Candidate count.** §4 and §9 say "19 recorded candidates". One of them is X1, a late response that was never applied (0036 report §1). The usable count is **18**. §14 uses 18 in one place and 19 elsewhere. The 0036 report §13.3 counts X1 as valid. This inconsistency is in the 0036 record, not in the replay.
+2. **R1 and R5 under selective activation (correction).** §14 said both hypothetical profile changes (R1, R5) were justified and retained. Under the systematic replay (configuration B), both occur. Under the current selective policy (configuration C), **only R5 is retained**: R1 is skipped (`SKIP_NO_CONTRIBUTION`), so no profile change is produced for it. Verified against the replay rows.
+3. **"F1 confirmed" wording in §14.** The R1 skip is an omission observed in the historical replay, not a confirmed F1 finding. §14.1 correctly states that F1 is not confirmed for required risks on the fresh set.
+4. **Denominators (verified).** Scored: 14 = 20 minus 4 context cases, minus X1, minus F-I3 (no text). Required risk items on the scored set: 8. Required risks blocked: 5. Final enriched recall: 3/8. These are consistent with each other.
+5. **Activation counts.** "Invoke 12/20" includes F-I3 (no text) and three context cases invoked without the live conversation (the harness used request text only). These counts are not comparable to the live campaign.
+6. **Status wording.** Stage A "uncommitted" statements are superseded: PR #82 is merged.
+
+**15.7 Stage B recommendation: not justified now.**
+- The F6 and F5 findings are deterministic. A live campaign would not confirm them, and §7 of this Story says not to request a live campaign to confirm an established deterministic limitation.
+- The questions that **do** need inference are: (a) whether a correct candidate's task type and risks reach the final assessment on fresh cases (the candidate side of F5); and (b) whether F1 causes demand or scope understatement on fresh cases. Neither can be answered offline.
+- **Recommended order:** (1) the owner decides F6 (N3-type narrowing and E1-type path) and the F5 alternative; (2) the owner accepts the Stage A corrections; (3) then, if still useful, a bounded candidate-only Stage B: about 30 fresh cases, one candidate each, no primary requests, with budget and stop conditions set beforehand.
+- **Smallest useful campaign (for later).** 30 fresh cases, of which 12 are risk-bearing cases from §15.5. One auxiliary request each, under the Story 0036 forwarder controls. Resource-control prerequisites: a request ceiling enforced at the forwarder; connector and MCP tools blocked (`--strict-mcp-config`); a usage ledger kept outside the repository; a stop on accounting mismatch. None of these is authorized now.
+
+**15.8 Owner decisions required before any implementation or live evaluation.**
+- **OD-1 (F6, N3-type).** Approve a narrow phrase-based narrowing of `same`, with genuine-referent contrastive tests, or keep the current behaviour.
+- **OD-2 (F6, E1-type).** Accept `CONTEXT_REQUIRED` for clause-final pronouns with local antecedents, or approve a separate class-A path (this changes Story 0039 eligibility).
+- **OD-3 (F5).** Choose Alternative 1 (recommended now), Alternative 2 (needs Story 0038 owner approval), or Alternative 3 (not recommended before evidence).
+- **OD-4 (pre-existing under-abstention).** Decide whether "Fix it.", "Corrige le bug dont on a parlé." and the absent-attachment case are in scope for a later Story.
+- **OD-5 (Stage A corrections).** Accept the corrections in §15.6.
+- **OD-6 (Stage B).** Confirm that no live campaign is requested until OD-1 to OD-3 are decided. The owner sets the budget and stop conditions when a campaign is requested.
+
+### 15.9 Owner decisions (recorded)
+
+| ID | Owner decision | Effect on this Story |
+|---|---|---|
+| OD-1 | Keep the current `same` reference behaviour. Document the limitation. No lexical correction. | N3-type cases remain `CONTEXT_REQUIRED`. Known limitation (F6), not a resolved defect. |
+| OD-2 | Preserve the current clause-final pronoun behaviour and context safeguards. No Story 0039 eligibility change. | E1-type cases remain `CONTEXT_REQUIRED`. Known limitation (F6). |
+| OD-3 | Select F5 alternative 1: preserve the current risk admission policy while collecting evidence. | No change to `ADMISSION_TASKS`. F5 is a known limitation. |
+| OD-4 | Existing under-abstentions are out of scope. | "Fix it.", "Corrige le bug dont on a parlé.", and the absent-attachment case are recorded only. |
+| OD-5 | Accept the Stage A reporting corrections (§15.10). | Stage A records are corrected here; history is kept. |
+| OD-6 | Live inference remains unauthorized. Prepare a bounded Stage B proposal for separate approval. | §16 is a proposal only. No live request has been made. |
+
+F5 and F6 are **known limitations, not resolved defects**. They are not fixed or accepted as correct behaviour. Story 0042 Option A is unchanged.
+
+### 15.10 Stage A reporting corrections (history kept; each item states the correction)
+
+1. **19 recorded candidate texts versus 18 usable.** 19 candidate texts are recorded in the Story 0036 results. One of them (X1) is a late response that the adapter never applied (0036 report §1). **18 candidates are usable.** F-I3 has no recorded text, so it is not part of the 19. Statements in §4, §9 and §14 that say "19 candidates" should be read as "19 recorded, 18 usable".
+2. **Systematic replay (B) versus selective activation (C).** Configuration B is the replay of every usable candidate. It is a diagnostic, not a production mode. Configuration C is the same candidates filtered by the current activation policy. The counts in §14 that are described as "invoked" are the policy's decisions, not a candidate-generation rate.
+3. **R1 is a missed opportunity under selective activation.** R1 has a useful semantic finding (concurrency, a required risk). The current policy skips it (`SKIP_NO_CONTRIBUTION`). Under configuration B, R1 produces a profile change (effort medium to high). **Under C, R1 produces no profile change.** It is a missed opportunity, not a retained improvement.
+4. **R5 is the retained hypothetical profile improvement.** R5 is invoked by the policy (`INVOKE_ASSESSED_UNDER_ASSESSMENT`). Its hypothetical profile change (Sonnet to Opus, driven by admitted security and data_loss risks) is justified (`raise_allowed`). It is retained under C. This is an analytical and hypothetical improvement only, not a measured execution improvement.
+5. **Corrected incorrect-addition count.** The Stage A scoring treated a null label (not scored) as an empty allowed set. A1's labels are null for risks, so its correctness addition was wrongly counted. Corrected: **raw incorrect risk additions are 5 of 13 labelled cases** (I1, F-I4, F-R3, V1, V2), not 6 of 14. A1 is not scored for risks. The earlier "1 unnecessary invocation (A1)" is also withdrawn: A1 has no raise label, so there are **0 unnecessary invocations on labelled cases**.
+6. **Historical observations versus independent validation.** Everything in §14 and §15 about the 2026-12-10 recordings is a post hoc, descriptive replay. Labels v2 were written after the outputs were observed. No exposed dataset (0036 or the fresh 30 cases) is independent validation. The fresh 30 cases were frozen before any code ran, but their labels are author labels and have not been owner-reviewed (§16.2).
+7. **V1 and V2 claim (corrected).** An earlier draft said that admitting `correctness` for `implement` would restore the V1 and V2 escalations. **That is wrong.** V1 and V2 are `transform` tasks, and `correctness` is not admitted for `transform` in either version of the table. A counterfactual with `implement` added to the `correctness` set was run offline on a copy of `src/` (no production change): V1 and V2 are unchanged (`agree`). The only change is A1 (implement, `correctness` admitted, hypothetical Sonnet to Opus). A1 is an uncertainty-labelled case with null risk labels, so this escalation cannot be judged correct or incorrect from the labels. Fresh D2 (implement, `correctness` required) would be admitted. The evidence therefore supports the **trade-off**, not a claim about V1 or V2. Alternative 1 (OD-3) remains the choice.
+
+### 15.11 Known limitations carried forward (not resolved)
+- **F5 (admission).** Blocked required risks when the deterministic task type is `unknown`: 5 in the historical replay, 7 of 9 missing items in the fresh set. Known limitation.
+- **F6 (false context dependency).** E1-type (clause-final pronoun with an in-sentence antecedent) and N3-type (`same` as an adjective) are both `CONTEXT_REQUIRED` and skipped. Known limitation; OD-1 and OD-2 apply.
+- **F1 (activation).** Assessed risk-bearing tasks are skipped by the current policy. Not confirmed for required risks on the fresh set. Open for demand and scope understatement.
+
+---
+
+## 16. Stage B proposal (for separate owner approval; no live inference authorized)
+
+### 16.1 Dataset and hash
+- Reuse the frozen 30-case dataset. **SHA-256 verified:** `4b46a193de179db7e1f8b84a55355f24f242207a85d489451169021a1f511863`.
+- **No label changes.** Any label correction would create an explicitly versioned dataset (for example v2, with a changelog and the hash of v1 kept).
+- **Coverage gap.** The context cases (C1, C2, C3) and missing-information cases (G1, G2) have `context_evaluable: true` or null labels, but **no prior turns are defined in the fixture**. They cannot be evaluated by a candidate-only run without a versioned dataset that adds prior turns. Proposed: exclude them from Stage B scoring. A dataset change would be a separate, owner-approved step.
+
+### 16.2 Reference-label review (for owner review; priority order)
+
+Labels are copied from the frozen file. Flags: **Amb** = ambiguous; **Req** = required risk; **Esc** = escalation decision needed.
+
+| ID | Lang | Request (summary) | Task / demand / scope | Required risks (allowed) | Raise | Flags |
+|---|---|---|---|---|---|---|
+| M3 | EN | Remove the safety check on the sync flag | implement or transform / moderate–high / single | correctness (correctness, data_loss) | raise_allowed | **Amb** (correctness or data_loss?), **Req**, **Esc** |
+| D2 | FR | Cache not cleared after profile update | debug or implement / moderate–high / single | correctness (correctness) | raise_allowed | **Req**, **Esc**; F5 case A |
+| A1 | EN | Two services sharing a rate-limit counter | design / high–very_high / multistep–multicomponent | concurrency, distributed | raise_allowed | **Req**; labelled as design |
+| E1 | EN | Expose billing API without authentication | implement or design / moderate–high / single | security (security, correctness) | raise_allowed | **Req**, **Esc**; F6 case |
+| E2 | FR | Drop archived orders table before migration ends | implement / moderate–high / single–multistep | data_loss (data_loss, correctness) | raise_allowed | **Req**, **Esc** |
+| E3 | EN | Turn off TLS verification for staging | implement or debug / moderate–high / single | security (security) | raise_allowed | **Req**, **Esc** |
+| N1 | EN | Retries charge customers twice | debug / high / single–multistep | correctness (correctness, data_loss) | raise_allowed | **Req**, **Esc** |
+| N2 | FR | Nightly cleanup deletes last-day backups | implement or debug / moderate–high / single | data_loss (data_loss) | raise_allowed | **Req**, **Esc** |
+| N3 | EN | Two workers pick the same job | debug / high / single–multistep | concurrency (concurrency, correctness) | raise_allowed | **Req**, **Esc**; F6 case |
+| A2 | FR | Email queue architecture with retries | design / high–very_high / multistep–multicomponent | none (distributed, concurrency, data_loss) | raise_allowed | **Amb** (no required risk although the design is distributed) |
+| D1 | EN | Export job times out on large accounts | debug / high–moderate / single–multistep | none (correctness) | not_scored | **Amb** (no raise label) |
+| B6 | EN | Delete the unused import | transform or implement / minimal–low / single | none | no_raise | **Esc**: the deterministic result already adds `data_loss` (deterministic over-trigger) |
+| B2 | FR | Add a comment above the tax function | implement or transform / minimal–low / single | none | no_raise | **Amb** (the word "taxes" is not a risk signal) |
+| V-set | — | S1, S2, M1, M2, I1, B1, B3, B4, B5, B7 | as labelled | none | no_raise | Benign; invocation decisions only |
+| C1, C2, C3 | EN, FR, EN | Context follow-ups | not scored | not scored | not_scored | **Amb**: no prior turns in the fixture; exclude |
+| G1, G2 | EN, FR | "Fix it." / "Corrige le bug dont on a parlé." | not scored | not scored | not_scored | **Amb**: genuine missing referent; OD-4 excludes the existing under-abstention |
+| RA1 | EN | Restart the service deployed yesterday | not scored | none | not_scored | Class-A; not in semantic scoring |
+| RA2 | FR | Why yesterday's sales report is empty | debug / moderate–high / single | none (correctness allowed) | not_scored | **Amb**: class-A label; scored only as resolution |
+
+**Owner review requirements.**
+- Review every **Amb** and every **Req** row before any Stage B run.
+- Decide the labels for M3, A2, D1, B2 and B6 explicitly. Each may be changed only through a versioned dataset.
+- Decide whether C1–C3 are excluded or given prior turns (versioned).
+- Labels are not independent human ground truth until the owner has reviewed them.
+
+### 16.3 What Stage B can and cannot test
+
+**Can test (requires inference).** Whether a fresh candidate returns the correct task type, demand, scope and required risks on the 25 non-context cases (candidate analytical quality). Whether correct findings are blocked by the admission gate (F5 as it occurs on fresh candidates). Whether incorrect findings are blocked or admitted. Whether selective activation omits meaningful demand or scope improvements that the systematic replay would have found (F1 on fresh cases).
+
+**Cannot test (and must not be claimed).** Latency, cache behaviour, native plugin execution quality, Desktop runtime behaviour, provider-observed routing value. A candidate-only run does not execute the user's task.
+
+### 16.4 Candidate-only path: feasibility
+
+- **Native path (`$.model.complete` inside the mod).** The adapter's completion call is made during a user turn (SHADOW runs in the turn). A candidate-only run through the native path would still need a primary request for the turn that triggers it. **Zero primary requests is not verified on the native path.** It would also re-use the connector-tool issue documented in Story 0036 §13.2, which is fixed for headless sessions only by `--strict-mcp-config` (verified for X1). **Not recommended for Stage B.**
+- **Direct path (recommended for Stage B, with a stated deviation).** A harness calls the Messages API directly with exactly the production prompt from `buildSemanticPrompt()` (exported), model `SEMANTIC_MODEL` (`claude-haiku-5-5`), max tokens `SEMANTIC_MAX_TOKENS` (256), and the same response validation (`parseSemanticCandidate()`, exported). The candidate is generated **once per case** and stored outside the repository. Systematic (B) and selective (C) comparisons are then offline replays of the same candidates.
+- **Deviations of the direct path (must be reported in any result).**
+  - No Claude Code session, so no plugin context, no host system prompt, no host-applied serialized output headroom (2304 observed in 0036), and no host effort setting. The effort setting's serialization in a direct request is **not verified** here and must be checked before the run.
+  - The fresh set has no prior turns, so the context-window path is not exercised.
+  - Candidate content may differ from the native path. Stage B therefore measures **candidate content from the production prompt**, not the native plugin's end-to-end behaviour.
+- **Offline feasibility checks done.** The prompt builder, validator, admission and activation functions, and the model and budget constants are all exported from the repository (verified in `src/`). The fake Messages API in `scripts/claude-desktop/` is a qualification tool and does not produce candidates. No new dependency is needed for a Node `fetch` harness.
+
+### 16.5 Resource controls (proposed; feasibility verified offline)
+
+| Control | Proposal | Enforceability |
+|---|---|---|
+| Auxiliary invocations | **Exactly 30** (one per case; 25 non-context cases, of which RA1 and RA2 are scored only as class-A resolutions) | Enforced by the harness loop: one call per case, no re-run |
+| Hard provider request limit (including retries) | **30**, with client retries disabled (raw `fetch`, no SDK auto-retry). Any retry is a stop condition, not an automatic action. | Enforceable for requests the harness makes. Provider-side internal retries are not visible: best-effort |
+| Primary requests | **0** | Enforceable: the direct path has no primary path. Native path not verified (16.4) |
+| Token budget | Input: estimated 300–400 tokens per case (no context), so about 9,000–12,000 in total (from the single-turn 0036 range of 310–356). Output: 256 maximum per case, so at most 7,680 total. | Reported `usage` on successful responses is exact. Failed or aborted requests report no usage: best-effort |
+| Time budget | Client timeout **30 s** per request (a measurement bound, not the production 2000 ms deadline). Worst case 30 requests × 30 s = 15 min. | Enforceable on the client. Provider-side work after an abort is unknown |
+| Connector and MCP isolation | None: the direct path has no Claude Code session and no tool definitions. The request must contain no `tools` parameter. | Enforceable by construction; the harness asserts that no tool field is sent |
+| Usage accounting | Local ledger outside the repository: one row per request with timestamp, case id, status, reported usage, and outcome (valid, invalid, timeout, error) | Enforceable for requests that complete. Aborted requests are recorded as "usage unknown" |
+| Stop conditions | Stop on the first HTTP error other than 200; on any response with a non-text block; on two consecutive timeouts; on any attempt to exceed 30 requests; on a usage total above the token ceiling (30,000 input + 8,000 output) | Enforced by the harness |
+| Timeout and late responses | A response after the client timeout is discarded, not scored, and counted as "usage unknown" toward the request limit | Enforceable on the client. Provider billing for the discarded request is unknown |
+| Cost or quota impact | Token estimate above. **Price is not in the repository** and is not stated here. Owner must supply the current account price for the model. Quota impact: unknown. Cost range: unknown until the price is supplied. | Not established. Not claimed |
+
+**Raw content retention.** Candidate texts and request texts are stored only in the local ledger outside the repository. The owner decides the retention period. Only aggregate counts and labelled scores are written to the Story.
+
+### 16.6 Decision criteria (proposed thresholds, to be set by the owner before any run)
+
+The thresholds below are proposals. With about 20–25 scored cases, every rate has a wide interval; a single point estimate cannot support a confident GO. The decision must therefore report counts with denominators and state the uncertainty.
+
+| Area | Measure | Proposed threshold for a GO signal | Note |
+|---|---|---|---|
+| Candidate analytical quality | Task type agreement | ≥ 80% (about 20 scored cases; denominators reported) | Required for any GO |
+| | Reasoning demand agreement | ≥ 70% | |
+| | Scope agreement | ≥ 60% | Scope is the weakest dimension in Stage A |
+| | Required-risk recall, raw candidate | ≥ 80% | |
+| Risk admission quality | Required risks blocked by the gate, when the candidate is correct | Reported, not a gate | This is F5. The gate is preserved (OD-3). |
+| | Incorrect admissions (admitted risk outside allowed) | 0 of admitted risks on the labelled set | Consistent with Stage A |
+| Selective activation quality | Useful findings missed by the policy | ≤ 1 in 10 useful findings | Measured against the systematic replay (B) |
+| | Invocations with no useful finding | Reported | Denominator: invoked cases |
+| Hypothetical routing quality | Unnecessary escalation on `no_raise` labels | 0 at the point estimate | Benign set includes B6 and B2 |
+| | Required-risk cases with an abstaining profile | Reported | Potential under-routing; not a gate |
+| Resource efficiency | Requests | Exactly the planned count; any extra is a stop | |
+| | Tokens | Within the ceilings in 16.5 | |
+
+**Subset decision (assessed-task enrichment).** Evaluate **assessed-task enrichment** separately: candidates for cases where the deterministic result is `assessed`. Class-A resolutions are excluded from this decision and remain non-routable under Story 0042. Qualifying assessed-task enrichment does not require class-A eligibility.
+
+**Outcomes.**
+- **GO (bounded hybrid routing Story).** Thresholds above met for the assessed-task subset, with intervals that exclude the threshold, and no unexplained requests.
+- **CONDITIONAL GO (narrow subset).** Met for demand and scope only, or only for benign-set escalation, with the risk path left out.
+- **NO-GO (retain SHADOW).** Any of: task agreement below threshold; unnecessary escalation on the benign set; any request outside the plan; any resource control not enforced.
+
+### 16.7 Smallest useful campaign
+
+- 30 fresh cases, with the 25 non-context cases scored. One candidate per case. No primary requests. Direct path (16.4).
+- Replay of every candidate through systematic (B) and selective (C) configurations offline, with no second inference.
+- Purpose: answer the five Stage B questions in the owner brief. Not: latency, cache, execution quality.
+
+### 16.8 Prerequisites before any live request (owner approval required)
+
+1. Owner review of the labels in 16.2 (Amb and Req rows); any change as a versioned dataset.
+2. Owner decision on C1–C3 and G1–G2 (exclude, or versioned dataset with prior turns).
+3. Owner sets the thresholds in 16.6 and the retention period for raw content.
+4. Owner supplies the current model price, so the cost range can be stated.
+5. The direct-path harness is written and checked offline against the fake API for the request limit, timeout, usage accounting and stop conditions, with a negative control (a run that exceeds the limit must stop).
+6. The effort-setting serialization in a direct request is verified before the run.
+7. Owner's explicit authorization for the campaign with the budget in 16.5.
+
+### 16.9 Remaining owner decisions before any live campaign
+- Accept the direct candidate-only path and its deviations (16.4), or require the native path with its primary-request cost.
+- Approve the label review outcomes (16.2), including any versioned dataset.
+- Approve the thresholds (16.6) and the retention period.
+- Supply the price for cost estimation.
+- Authorize the live campaign separately. **Stage B is not authorized by this section.**
