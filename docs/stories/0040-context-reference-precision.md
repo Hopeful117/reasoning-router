@@ -1,6 +1,7 @@
 # Story 0040 — Context reference precision (deterministic, Gate 1)
 
-**Status:** Gate 1 proposal. No production code changed. **Gate 2 not approved.** No provider inference, commit, push, merge, install or release.
+**Status:** **ACCEPTED by the owner** within its documented validation scope. Gate 1 proposal; Gate 2 approved for P1 (D1), then the continuation guard. Committed (`b3d1ea7`) and merged in PR #77 (merge commit `1aaa271ebce8bcc5a63df9cfda24d7b2fa40718f`). Observed: no assessed transitions; no routing change in the 29 routing cases. Limitations preserved: the continuation guard may retain false context requirements for some self-contained requests; recognised operations with unresolved targets remain governed by Story 0017 D3 (`Fix it.` stays assessed); live effectiveness is unmeasured.
+**Earlier status (history):** "Gate 1 proposal. No production code changed. Gate 2 not approved."
 **Base:** `origin/main` at `6542b3dfde299305dd5c9220401827539efc2403` (PR #76 merged Story 0039).
 **Branch:** `story/0040-context-reference-precision` (worktree `story-0040-context-precision`, no commits beyond base).
 **Origin:** Story 0039 decision 4 (approved as a future proposal). Related: Story 0017 D3 (explicit operation plus reference), Story 0036 dataset.

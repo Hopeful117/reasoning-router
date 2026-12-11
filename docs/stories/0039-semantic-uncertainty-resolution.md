@@ -1,6 +1,7 @@
 # Story 0039 — Semantic uncertainty resolution (SHADOW, Gate 1)
 
-**Status:** Gate 1 proposal; defaults for decisions 1–5 recorded (§11). **Gate 2 approved by the owner** and implemented locally (§14), **not committed**. Owner acceptance is pending. No provider inference, commit, push, merge, install or release.
+**Status:** **ACCEPTED by the owner** within its documented implementation and validation scope. Gate 2 approved and implemented (§14); committed (`c476ad5`) and merged in PR #76 (merge commit `6542b3dfde299305dd5c9220401827539efc2403`). Resolution is class A only, produces hypothetical proposals with unverified risks and no profile, and carries no routing effect. Class B remains excluded. The C1 reproduction discrepancy remains unresolved.
+**Earlier status (history):** "Gate 2 approved by the owner and implemented locally (§14), not committed. Owner acceptance is pending." No provider inference, commit, push, merge, install or release.
 **Base:** `origin/main` at `2c93341eb6f5ff2e9c61c4cb8166dad4188974cf` (PR #75 merged Story 0038).
 **Branch:** `story/0039-semantic-uncertainty-resolution` (no commits beyond base).
 
