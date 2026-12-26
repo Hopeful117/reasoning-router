@@ -9,7 +9,7 @@ import { buildSemanticPrompt, type CompleteArgs } from "../src/adapters/claude-d
 import { assertSubscriptionSignIn, claudeComplete, parseOutput, signedInEnvironment, type HostReply } from "../scripts/semantic-evaluation/claude-host.ts"
 import { replay } from "../scripts/semantic-evaluation/replay.ts"
 import {
-  assertLiveAuthorized, assertOutsideRepository, classify, LIMITS, LIVE_AUTHORIZATION, loadCases, MAX_TOKENS, readCandidates, readLedger,
+  assertLiveAuthorized, assertOutsideRepository, classify, DATASET_SHA256, LIMITS, LIVE_AUTHORIZATION, loadCases, MAX_TOKENS, readCandidates, readLedger,
   runCampaign, selectCases, sha256, type CampaignOptions, type CaseLabel, type EvaluationCase, type Limits,
 } from "../scripts/semantic-evaluation/stage-b.ts"
 
@@ -86,7 +86,7 @@ test("the call ceiling blocks the next call before it starts", async (t) => {
 test("limits can be lowered but never raised", async (t) => {
   const { calls, run } = setup(t, ok)
   await assert.rejects(run(casesOf(1), { maxCalls: 26 }), /maxCalls=26/)
-  await assert.rejects(run(casesOf(1), { maxOutputTokens: 8_001 }), /maxOutputTokens/)
+  await assert.rejects(run(casesOf(1), { maxOutputTokens: 60_001 }), /maxOutputTokens/)
   assert.equal(calls.length, 0)
 })
 
@@ -177,9 +177,9 @@ test("live use needs a recorded authorization that matches the dataset and the l
   assert.throws(() => assertLiveAuthorized("b", 25, authorization), /another dataset/)
   assert.throws(() => assertLiveAuthorized("a", 26, authorization), /above the recorded/)
   assert.doesNotThrow(() => assertLiveAuthorized("a", 25, authorization))
-  assert.equal(LIVE_AUTHORIZATION, null, "recording an authorization must update this test on purpose")
+  assert.deepEqual([LIVE_AUTHORIZATION?.datasetSha256, LIVE_AUTHORIZATION?.maxCalls], [DATASET_SHA256, 25], "changing the authorization must update this test on purpose")
   const { calls, run } = setup(t, ok)
-  await assert.rejects(run(casesOf(1), {}, { target: "live" }), /not authorized/)
+  await assert.rejects(run(casesOf(1), {}, { target: "live" }), /another dataset/)
   assert.equal(calls.length, 0)
 })
 

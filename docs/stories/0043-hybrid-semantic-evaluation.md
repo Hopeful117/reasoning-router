@@ -1,6 +1,6 @@
 # Story 0043 — Hybrid semantic assessment evaluation (Gate 1)
 
-**Status:** Gate 1 merged (PR #81). Gate 2 Stage A and the offline F1/F5 test recorded (PR #82, merge `637745e`). Story 0043 is **not accepted or completed**. Stage B is **not authorized**; its harness and label review are prepared (§17). No production code changed. No provider inference, install, release, or HYBRID activation.
+**Status:** Gate 1 merged (PR #81). Gate 2 Stage A and the offline F1/F5 test recorded (PR #82, merge `637745e`). Story 0043 is **not accepted or completed**. Stage B is **authorized for one campaign and not run yet** (§17.6); its harness and label review are prepared (§17). No production code changed. No provider inference, install, release, or HYBRID activation.
 **Base:** `origin/main` at `a2030e7` (PR #80 merged Story 0042, merge commit `a2030e7`, head `5e42aa8`).
 **Scope:** Evaluate the complete hybrid semantic assessment pipeline (deterministic baseline, selective SHADOW, candidate validation, risk admission, raising-only enrichment, class-A resolution, hypothetical profile) for successful task efficiency. Decide what evidence would justify a later routing Story. No effective routing change.
 
@@ -544,10 +544,10 @@ The thresholds below are proposals. With about 20–25 scored cases, every rate 
 - Supply the price for cost estimation.
 - Authorize the live campaign separately. **Stage B is not authorized by this section.**
 
-## 17. Stage B preparation (no live inference; not authorized)
+## 17. Stage B preparation (authorized for one campaign; no live inference yet)
 
 ### 17.1 Status
-- The harness and its fake-API tests are in the repository. No provider request was made. `LIVE_AUTHORIZATION` in `scripts/semantic-evaluation/stage-b.ts` is `null`, so a live run is refused.
+- The harness and its fake-API tests are in the repository. No provider request was made. `LIVE_AUTHORIZATION` in `scripts/semantic-evaluation/stage-b.ts` records the owner's authorization (§17.6).
 - The owner answered the [label review](0043-label-review.md) on 2026-12-26 and accepted every recommendation. The campaign uses dataset **v2**, SHA-256 `b6ea7ca3188393c6725c34e299251c615ec332b48db46dea3efd200f33ebe6aa`: three labels changed (M3, A2, N2), and required-risk items go from 10 to 9. v1 (`4b46a193de179db7e1f8b84a55355f24f242207a85d489451169021a1f511863`) is kept. Both files stay outside Git.
 - C1–C3 and G1–G2 are excluded, by the same decision.
 - On 2026-12-26 the owner approved the thresholds of §16.6 and a seven-day retention of raw content after the campaign (§17.5).
@@ -575,7 +575,7 @@ npm run evaluate:stage-b -- replay --cases <cases.json> --out <dir>
 
 **Plan.** 25 calls, one per selected case. This replaces the "exactly 30" of §16.5: the five excluded cases cannot be scored.
 
-**Limits checked before each call.** 25 calls; 30,000 input and 8,000 output tokens. A run can lower them but not raise them. A call whose usage is unknown is charged at its full reservation (400 input, 2,304 output). Output can pass its ceiling by at most the last call.
+**Limits checked before each call.** 25 calls; 30,000 input and 60,000 output tokens. A run can lower them but not raise them. A call whose usage is unknown is charged at its full reservation (400 input, 2,304 output). Output can pass its ceiling by at most the last call.
 
 **The limit counts calls, not provider requests.** On a server or rate-limit error, Claude Code retries inside one call: up to three requests were observed against the fake, and `CLAUDE_CODE_MAX_RETRIES=0` did not change that for the error tested. A retry that succeeds is not visible to the harness. The strict 30-request ceiling of §16.5 is no longer guaranteed. The owner accepted this on 2026-12-26.
 
@@ -590,7 +590,7 @@ npm run evaluate:stage-b -- replay --cases <cases.json> --out <dir>
 ### 17.3 Corrections to §16
 
 1. **Output budget: 2,304, not 256.** The plugin asks for 256 and Claude Code sends `max_tokens: 2304` (observed with 2.1.358 against the local fake), with `output_config.effort: "low"` and no `thinking` field. The [effort documentation](https://platform.claude.com/docs/en/build-with-claude/effort) states that Haiku 5.5 thinks by default and that thinking counts toward `max_tokens`.
-2. **The 8,000 output ceiling may end the campaign early.** It was set for 256-token replies and leaves an average of 320 tokens per call, thinking included. Real thinking use is unknown. The ceiling is unchanged; 60,000 would cover 25 calls at the full budget (57,600).
+2. **Output ceiling: 60,000, not 8,000.** The old value was set for 256-token replies and left 320 tokens per call on average, thinking included. The new one covers 25 calls at the full budget (57,600). Approved by the owner on 2026-12-26.
 3. **Thinking blocks are accepted.** Claude Code returns only the text, so §16.5's stop on non-text blocks does not apply.
 4. **Cost (prerequisite 4 of §16.8).** Calls [count toward the plan's usage limits](https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan). No API credit is used. If the account has extra usage enabled and its plan limit is reached, calls could be billed there; the harness cannot see that.
 
@@ -608,5 +608,5 @@ npm run evaluate:stage-b -- replay --cases <cases.json> --out <dir>
 - **Retention.** Raw candidates are deleted seven days after the campaign. Aggregate results and labels are kept. Deletion is manual.
 - **Consequence: this dataset cannot produce a full GO.** §16.6 asks for intervals that exclude the threshold. With 9 required-risk items, even 9 of 9 gives a 95% Wilson lower bound of about 70%, below the 80% threshold. Stage B can still support a NO-GO or a CONDITIONAL GO on demand and scope. A full GO needs more required-risk cases.
 
-### 17.6 Remaining owner decision
-Authorize the campaign explicitly, and decide whether to keep the 8,000 output ceiling (§17.3, item 2). The authorization is then recorded in `LIVE_AUTHORIZATION` through a reviewed change. **It is not given by this section.**
+### 17.6 Owner authorization
+On 2026-12-26 the owner authorized **one** live campaign: at most 25 Haiku calls with their Pro subscription, dataset v2, and an output ceiling raised from 8,000 to 60,000 tokens. It is recorded in `LIVE_AUTHORIZATION`. The campaign has not run yet. The authorization covers nothing else: no second campaign, no HYBRID activation, no release.

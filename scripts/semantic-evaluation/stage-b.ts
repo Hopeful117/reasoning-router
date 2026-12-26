@@ -43,8 +43,13 @@ export const HOST_HEADROOM_TOKENS = 2048
 export const MAX_TOKENS = SEMANTIC_MAX_TOKENS + HOST_HEADROOM_TOKENS
 
 export type LiveAuthorization = { datasetSha256: string; maxCalls: number; approvedOn: string; reference: string }
-/** Null: Stage B is not authorized. Only the owner's explicit approval may be recorded here. */
-export const LIVE_AUTHORIZATION: LiveAuthorization | null = null
+/** Null would mean that Stage B is not authorized. Only the owner's explicit approval may be recorded here. */
+export const LIVE_AUTHORIZATION: LiveAuthorization | null = {
+  datasetSha256: DATASET_SHA256,
+  maxCalls: 25,
+  approvedOn: "2026-12-26",
+  reference: "Story 0043 §17.6: one campaign",
+}
 
 export type Limits = {
   maxCalls: number
@@ -58,7 +63,7 @@ export const LIMITS: Readonly<Limits> = {
   maxCalls: 25,
   timeoutMs: 30_000,
   maxInputTokens: 30_000,
-  maxOutputTokens: 8_000,
+  maxOutputTokens: 60_000,
   maxConsecutiveTimeouts: 2,
 }
 /** Input tokens charged to the budget when a call's real usage is unknown (§16.5 estimate, upper end). */
