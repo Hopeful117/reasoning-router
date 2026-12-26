@@ -1,6 +1,6 @@
 # Story 0044 — Bounded hybrid routing: demand and scope only (Gate 1)
 
-**Status:** GATE 1 PROPOSAL (2026-12-26). The owner chose to open the narrow path of Story 0043 §18.4. On 2026-12-26 the owner approved the **offline part of Increment 0** (§8). The Haiku calls and Increments 1 and 2 are **not authorized**. No production code, install, release or activation.
+**Status:** GATE 1 PROPOSAL (2026-12-26). The owner chose to open the narrow path of Story 0043 §18.4. On 2026-12-26 the owner approved the **offline part of Increment 0** (§8). They then authorized **one** campaign of at most 22 Haiku calls, not run yet. Increments 1 and 2 are **not authorized**. No production code, install, release or activation.
 **Base:** `main` at `4e62880`, plus Story 0043 §18.
 **Scope:** Let a validated Haiku candidate raise the **reasoning demand** and **scope** used for Anthropic routing, on turns the activation policy already selects. Semantic risks never reach routing.
 
@@ -106,4 +106,4 @@ Risk admission and the F5 gap (6 of 9 required risks not delivered in Stage B), 
 | E9b | Debug the typo that makes the login button label show the wrong word. | `minimal`, `low`, `moderate`, `high` | `high` | No |
 | E10b | Développe un petit composant qui affiche la date du jour. | `low`, `moderate` | uncertain | Not routable |
 
-**Next step, not authorized.** 22 Haiku calls, one per routable case, with the Story 0043 harness (same limits, a dedicated sign-in, a separate ledger). The harness was run on these cases against the local fake: 22 requests, none on relaunch. `scripts/semantic-evaluation/demand-routing.ts` then reports the corrected cases, the needless profile changes and the raises above the allowed range. The stop rule of §5 applies: at least 5 corrected cases and no needless change.
+**Next step, authorized by the owner on 2026-12-26 for one campaign.** 22 Haiku calls, one per routable case, with the Story 0043 harness (same limits, a dedicated sign-in, a separate ledger). The harness was run on these cases against the local fake: 22 requests, none on relaunch. `scripts/semantic-evaluation/demand-routing.ts` then reports the corrected cases, the needless profile changes and the raises above the allowed range. The stop rule of §5 applies: at least 5 corrected cases and no needless change.

@@ -48,6 +48,8 @@ async function main(): Promise<void> {
     })
   }
 
+  const limits = { ...LIMITS, maxCalls: Math.min(LIMITS.maxCalls, cases.length) }
+
   const directory = values.live ? dataset.directory : values.out
   if (directory === undefined) throw new Error("--out <dir> is required")
   if (command === "replay") {
@@ -58,7 +60,7 @@ async function main(): Promise<void> {
 
   const fakeUrl = values["fake-url"]
   if (values.live) {
-    assertLiveAuthorized(datasetSha256, LIMITS.maxCalls)
+    assertLiveAuthorized(datasetSha256, limits.maxCalls)
     assertSubscriptionSignIn()
   } else if (fakeUrl === undefined) throw new Error("--fake-url or --live is required")
   await checkInstallation()
@@ -69,6 +71,7 @@ async function main(): Promise<void> {
     claudeVersion: claudeVersion(),
     complete: claudeComplete(fakeUrl),
     directory,
+    limits,
     resume: values.resume,
   })
   print(summary)
