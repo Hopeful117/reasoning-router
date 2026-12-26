@@ -9,7 +9,7 @@ Notable changes to Reasoning Router will be documented here. The Claude Desktop 
   - OpenAI ADVISOR: the recommended model follows capability need (deliberation base, Sol 6.2 for engaged risk, Astra 6.2 for EXPERT) and effort follows demand on that model's scale, capped at `high`. New rationale text.
   - On the V1.2 calibration and Story 0012 corpora, 12 of 115 classified records change AUTO effort and 12 change ADVISOR profile; no task with an engaged risk gets a lower AUTO effort. OpenCode runtime behavior is not qualified. The Claude Desktop plugin is unchanged (its bundle is byte-identical to 0.4.0).
 
-## Claude Desktop plugin 0.7.0 — prepared, not published
+## Claude Desktop plugin 0.7.0 — 2026-12-26
 
 Bundles Stories 0035 to 0042 (PRs #72 to #80). It fixes conversation context lost before short follow-ups such as "ok, do it", and adds an experimental semantic comparison that is off by default and never changes routing.
 
@@ -21,7 +21,7 @@ Bundles Stories 0035 to 0042 (PRs #72 to #80). It fixes conversation context los
   - The comparison is never applied to routing. The Story 0036 live evaluation concluded NO-GO for integration on the design it tested; the later corrections have not been evaluated live.
   - When it is off, no auxiliary call is made. `/reasoning-router status` shows one additional line saying so.
 - Qualified with `npm run qualify:claude` on Claude Code 2.1.335 (reference) and 2.1.358 (local fake API, no paid inference). The live effect of the context fix, the row shapes returned by the Desktop app, and Desktop rendering are not verified.
-- Not yet tagged, published or installed.
+- Release record: tag `claude-desktop-v0.7.0` and [GitHub release](https://github.com/Hopeful117/reasoning-router/releases/tag/claude-desktop-v0.7.0) published (merge `ca881c4`, PR #85). Rebuilt from a clean clone of that commit and requalified on Claude Code 2.1.335. Installation into Claude Desktop and an owner-led runtime check are not recorded in this repository.
 
 ## Claude Desktop plugin 0.6.4 — 2026-12-10
 
