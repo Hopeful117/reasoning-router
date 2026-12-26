@@ -86,6 +86,8 @@ This confirms the rules on the cases they were written for. It does not reduce t
 
 **Story 0036 cases (real Haiku answers).** Derived from the recorded risks and codes in Stories 0036, 0038 and 0043, because the raw answers are not in the repository. Delivered required risks go from 3 to 6 of 8: I1, I2 and F-I4 are gained; F-R2 (`correctness` on `implement`) and F-R3 (declared ambiguous) stay blocked. Two costs: an extra `concurrency` on I1 and F-I4, and **"Fix it." (A1) gets `correctness` again** through rule B, the hypothetical escalation that Story 0038 removed.
 
+**A real false alert that no rule here removes.** Reported by the Story 0044 campaign (PR #88) from its aggregate report: E9b ("Debug the typo that makes the login button label show the wrong word.") is wrongly escalated once admitted risks are applied. The current table already admits that risk, because the task is `debug`; the exact risk is not known. A, B, C and the guard all leave `debug` unchanged, so they keep the error.
+
 ## 5. Overfitting
 
 - The rules and the 40 new cases have the same author, who knew the 25 Stage B cases and the rules in mind. Agreement between them is weak evidence.
