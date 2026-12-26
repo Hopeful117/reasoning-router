@@ -43,13 +43,8 @@ export const HOST_HEADROOM_TOKENS = 2048
 export const MAX_TOKENS = SEMANTIC_MAX_TOKENS + HOST_HEADROOM_TOKENS
 
 export type LiveAuthorization = { datasetSha256: string; maxCalls: number; approvedOn: string; reference: string }
-/** Null would mean that Stage B is not authorized. Only the owner's explicit approval may be recorded here. */
-export const LIVE_AUTHORIZATION: LiveAuthorization | null = {
-  datasetSha256: DATASET_SHA256,
-  maxCalls: 25,
-  approvedOn: "2026-12-26",
-  reference: "Story 0043 §17.6: one campaign",
-}
+/** Null: no live campaign is authorized. Only the owner's explicit approval may be recorded here. The one of 2026-12-26 is used (Story 0043 §18). */
+export const LIVE_AUTHORIZATION: LiveAuthorization | null = null
 
 export type Limits = {
   maxCalls: number

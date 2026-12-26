@@ -9,7 +9,7 @@ import { buildSemanticPrompt, type CompleteArgs } from "../src/adapters/claude-d
 import { assertSubscriptionSignIn, claudeComplete, parseOutput, signedInEnvironment, type HostReply } from "../scripts/semantic-evaluation/claude-host.ts"
 import { replay } from "../scripts/semantic-evaluation/replay.ts"
 import {
-  assertLiveAuthorized, assertOutsideRepository, classify, DATASET_SHA256, LIMITS, LIVE_AUTHORIZATION, loadCases, MAX_TOKENS, readCandidates, readLedger,
+  assertLiveAuthorized, assertOutsideRepository, classify, LIMITS, LIVE_AUTHORIZATION, loadCases, MAX_TOKENS, readCandidates, readLedger,
   runCampaign, selectCases, sha256, type CampaignOptions, type CaseLabel, type EvaluationCase, type Limits,
 } from "../scripts/semantic-evaluation/stage-b.ts"
 
@@ -177,9 +177,9 @@ test("live use needs a recorded authorization that matches the dataset and the l
   assert.throws(() => assertLiveAuthorized("b", 25, authorization), /another dataset/)
   assert.throws(() => assertLiveAuthorized("a", 26, authorization), /above the recorded/)
   assert.doesNotThrow(() => assertLiveAuthorized("a", 25, authorization))
-  assert.deepEqual([LIVE_AUTHORIZATION?.datasetSha256, LIVE_AUTHORIZATION?.maxCalls], [DATASET_SHA256, 25], "changing the authorization must update this test on purpose")
+  assert.equal(LIVE_AUTHORIZATION, null, "recording an authorization must update this test on purpose")
   const { calls, run } = setup(t, ok)
-  await assert.rejects(run(casesOf(1), {}, { target: "live" }), /another dataset/)
+  await assert.rejects(run(casesOf(1), {}, { target: "live" }), /not authorized/)
   assert.equal(calls.length, 0)
 })
 
