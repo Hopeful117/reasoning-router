@@ -1,6 +1,6 @@
 # Story 0043 — Hybrid semantic assessment evaluation (Gate 1)
 
-**Status:** Gate 1 merged (PR #81). Gate 2 Stage A and the offline F1/F5 test recorded (PR #82, merge `637745e`). Story 0043 is **not accepted or completed**. Stage B **ran once on 2026-12-26** (25 Haiku calls, §18): no GO; recommendation to retain SHADOW, **owner decision pending**. No production code changed. No install, release, or HYBRID activation.
+**Status:** Gate 1 merged (PR #81). Gate 2 Stage A and the offline F1/F5 test recorded (PR #82, merge `637745e`). Story 0043 is **not accepted or completed**. Stage B **ran once on 2026-12-26** (25 Haiku calls, §18): no GO; the owner opened the narrow demand-and-scope path as [Story 0044](0044-bounded-demand-routing.md). No production code changed. No install, release, or HYBRID activation.
 **Base:** `origin/main` at `a2030e7` (PR #80 merged Story 0042, merge commit `a2030e7`, head `5e42aa8`).
 **Scope:** Evaluate the complete hybrid semantic assessment pipeline (deterministic baseline, selective SHADOW, candidate validation, risk admission, raising-only enrichment, class-A resolution, hypothetical profile) for successful task efficiency. Decide what evidence would justify a later routing Story. No effective routing change.
 
@@ -657,4 +657,4 @@ Intervals are 95% Wilson intervals.
 ### 18.5 After the campaign
 - Raw candidates are deleted by **2027-01-02** (§17.5). Deletion is manual, on the owner's machine.
 - Before any future campaign, the sign-in check must ignore user settings and accept only a `claude.ai` sign-in.
-- **Owner decision pending:** retain SHADOW, or open the narrow demand-and-scope path.
+- **Owner decision (2026-12-26):** open the narrow demand-and-scope path, without risks. It is proposed in [Story 0044](0044-bounded-demand-routing.md). SHADOW stays the current behaviour until that Story is approved and implemented.
