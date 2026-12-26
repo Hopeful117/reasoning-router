@@ -1,10 +1,13 @@
 /**
- * Story 0043 Stage B: candidate-only campaign over the Messages API. Evaluation tooling, never bundled.
+ * Story 0043 Stage B: candidate-only campaign through Claude Code. Evaluation tooling, never bundled.
  *
- * One request per selected case, sequential, no retry, no primary request, no tool. Every limit is
- * checked before a request is sent, and every dispatch is written to the ledger before it leaves, so a
- * crash or a second launch cannot reset the count. Live runs stay refused while `LIVE_AUTHORIZATION`
- * is null; recording an authorization is a reviewed change to this file.
+ * One call per selected case, sequential, never repeated. Every limit is checked before a call, and every
+ * dispatch is written to the ledger before it starts, so a crash or a second launch cannot reset the
+ * count. Live runs stay refused while `LIVE_AUTHORIZATION` is null; recording an authorization is a
+ * reviewed change to this file.
+ *
+ * The limit counts calls. Claude Code may send up to three provider requests for one call when the
+ * provider fails, and a retry that succeeds is not visible here (accepted by the owner, 2026-12-26).
  */
 import { createHash } from "node:crypto"
 import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, realpathSync, rmSync, writeSync } from "node:fs"
@@ -16,9 +19,11 @@ import {
   SEMANTIC_EFFORT,
   SEMANTIC_MAX_TOKENS,
   SEMANTIC_MODEL,
+  type CompleteArgs,
   type SemanticUsage,
 } from "../../src/adapters/claude-desktop/semantic-shadow.ts"
 import { parseSemanticCandidate } from "../../src/core/semantic-assessment.ts"
+import type { Complete, HostReply } from "./claude-host.ts"
 
 const REPOSITORY = resolve(import.meta.dirname, "../..")
 
@@ -27,39 +32,36 @@ export const DATASET_SHA256 = "b6ea7ca3188393c6725c34e299251c615ec332b48db46dea3
 /** §16.1: no prior turns exist for these cases, so a candidate-only run cannot evaluate them. */
 export const EXCLUDED_CASES: readonly string[] = ["C1", "C2", "C3", "G1", "G2"]
 
-export const LIVE_ORIGIN = "https://api.anthropic.com"
-export const API_VERSION = "2026-10-21"
 /** The live ledger has one fixed place, so relaunching with another directory cannot reset the budget. */
 export const LIVE_DIRECTORY = join(homedir(), ".reasoning-router", "story-0043-stage-b")
 
 /**
- * Claude Code serializes the plugin's 256-token request as 2304 (Story 0035; observed again on 2.1.358).
- * Haiku 5.5 thinks by default and thinking counts toward `max_tokens`, so 256 could truncate candidates
- * that the native path would return.
+ * Claude Code adds 2048 tokens to the plugin's 256 (Story 0035; observed again on 2.1.358). Haiku 5.5
+ * thinks by default and thinking counts toward this budget.
  */
 export const HOST_HEADROOM_TOKENS = 2048
 export const MAX_TOKENS = SEMANTIC_MAX_TOKENS + HOST_HEADROOM_TOKENS
 
-export type LiveAuthorization = { datasetSha256: string; maxRequests: number; approvedOn: string; reference: string }
+export type LiveAuthorization = { datasetSha256: string; maxCalls: number; approvedOn: string; reference: string }
 /** Null: Stage B is not authorized. Only the owner's explicit approval may be recorded here. */
 export const LIVE_AUTHORIZATION: LiveAuthorization | null = null
 
 export type Limits = {
-  maxRequests: number
+  maxCalls: number
   timeoutMs: number
   maxInputTokens: number
   maxOutputTokens: number
   maxConsecutiveTimeouts: number
 }
-/** §16.5. These are also upper bounds: a run may lower them, never raise them. */
+/** §16.5 and the owner decision of 2026-12-26 (25 calls). These are also upper bounds: a run may lower them, never raise them. */
 export const LIMITS: Readonly<Limits> = {
-  maxRequests: 30,
+  maxCalls: 25,
   timeoutMs: 30_000,
   maxInputTokens: 30_000,
   maxOutputTokens: 8_000,
   maxConsecutiveTimeouts: 2,
 }
-/** Input tokens charged to the budget when a request's real usage is unknown (§16.5 estimate, upper end). */
+/** Input tokens charged to the budget when a call's real usage is unknown (§16.5 estimate, upper end). */
 export const RESERVED_INPUT_TOKENS = 400
 
 export type CaseLabel = {
@@ -74,11 +76,14 @@ export type CaseLabel = {
 export type EvaluationCase = { id: string; cat: string; lang: string; request: string; label: CaseLabel }
 
 export type StopReason =
-  | "request_ceiling" | "token_ceiling" | "http_error" | "redirect" | "network_error" | "unreadable_response"
-  | "consecutive_timeouts" | "unexpected_block" | "refusal" | "model_mismatch" | "usage_missing"
+  | "call_ceiling" | "token_ceiling" | "api_error" | "empty_reply" | "host_failure" | "primary_turn"
+  | "unexpected_credential" | "consecutive_timeouts" | "usage_missing"
 export type Outcome = "valid" | "invalid" | "truncated" | "timeout" | StopReason
 
-type CampaignRow = { type: "campaign"; datasetSha256: string; model: string; maxTokens: number; origin: string; at: string }
+/** `live` is the signed-in Claude Code account; `fake` is a loopback server or a test double. */
+export type Target = "live" | "fake"
+
+type CampaignRow = { type: "campaign"; datasetSha256: string; model: string; maxTokens: number; target: Target; claudeVersion: string; at: string }
 type DispatchRow = { type: "dispatch"; seq: number; caseId: string; at: string }
 export type ResultRow = {
   type: "result"
@@ -87,9 +92,6 @@ export type ResultRow = {
   ms: number
   usage: SemanticUsage | null
   httpStatus?: number
-  requestId?: string
-  stopReason?: string
-  errorType?: string
   rejection?: string
 }
 type StopRow = { type: "stop"; reason: StopReason; at: string }
@@ -100,7 +102,7 @@ export type CampaignSummary = {
   dispatched: number
   neverSent: string[]
   outcomes: Record<string, number>
-  /** Reported usage, plus the full reservation for every request whose usage is unknown. */
+  /** Reported usage, plus the full reservation for every call whose usage is unknown. */
   chargedInputTokens: number
   chargedOutputTokens: number
   usageUnknown: number
@@ -124,28 +126,15 @@ export function selectCases(cases: readonly EvaluationCase[]): EvaluationCase[] 
   return cases.filter((c) => !EXCLUDED_CASES.includes(c.id))
 }
 
-/** The production prompt, model and effort, with the output budget the host serializes. */
-export function buildRequestBody(request: string) {
-  return {
-    model: SEMANTIC_MODEL,
-    max_tokens: MAX_TOKENS,
-    output_config: { effort: SEMANTIC_EFFORT },
-    messages: [{ role: "user", content: buildSemanticPrompt(request, undefined) }],
-  }
+/** The arguments the production adapter passes, except the deadline: 30 s is a measurement bound (§16.5). */
+export function completeArgs(request: string, timeoutMs: number = LIMITS.timeoutMs): CompleteArgs {
+  return { model: SEMANTIC_MODEL, effort: SEMANTIC_EFFORT, prompt: buildSemanticPrompt(request, undefined), maxTokens: SEMANTIC_MAX_TOKENS, timeoutMs }
 }
 
-/** Either a loopback fake, or the live origin with a matching recorded authorization. */
-export function assertOriginAllowed(
-  origin: string,
-  datasetSha256: string,
-  maxRequests: number,
-  authorization: LiveAuthorization | null = LIVE_AUTHORIZATION,
-): void {
-  if (/^http:\/\/127\.0\.0\.1:\d+$/.test(origin)) return
-  if (origin !== LIVE_ORIGIN) throw new Error(`refusing origin ${origin}: only a 127.0.0.1 fake or ${LIVE_ORIGIN}`)
+export function assertLiveAuthorized(datasetSha256: string, maxCalls: number, authorization: LiveAuthorization | null = LIVE_AUTHORIZATION): void {
   if (authorization === null) throw new Error("Stage B is not authorized: LIVE_AUTHORIZATION is null")
   if (authorization.datasetSha256 !== datasetSha256) throw new Error("the recorded authorization names another dataset")
-  if (maxRequests > authorization.maxRequests) throw new Error("request limit above the recorded authorization")
+  if (maxCalls > authorization.maxCalls) throw new Error("call limit above the recorded authorization")
 }
 
 function assertLimits(limits: Limits): void {
@@ -229,9 +218,9 @@ export function summarize(rows: readonly LedgerRow[], planned: readonly string[]
 export type CampaignOptions = {
   cases: readonly EvaluationCase[]
   datasetSha256: string
-  origin: string
-  apiKey: string
-  workspaceId?: string
+  target: Target
+  claudeVersion: string
+  complete: Complete
   directory: string
   limits?: Limits
   /** Continue a stopped campaign: cases already sent are never sent again and still count. */
@@ -244,9 +233,8 @@ const CONTINUE: ReadonlySet<Outcome> = new Set(["valid", "invalid", "truncated",
 export async function runCampaign(options: CampaignOptions): Promise<CampaignSummary> {
   const limits = options.limits ?? LIMITS
   assertLimits(limits)
-  assertOriginAllowed(options.origin, options.datasetSha256, limits.maxRequests)
+  if (options.target === "live") assertLiveAuthorized(options.datasetSha256, limits.maxCalls)
   assertOutsideRepository(options.directory)
-  if (options.apiKey === "") throw new Error("missing API key")
   mkdirSync(options.directory, { recursive: true, mode: 0o700 })
 
   // An exclusive lock keeps two concurrent runs from sharing one budget.
@@ -270,7 +258,8 @@ async function run(options: CampaignOptions, limits: Limits): Promise<CampaignSu
   }
 
   const header: Omit<CampaignRow, "at"> = {
-    type: "campaign", datasetSha256: options.datasetSha256, model: SEMANTIC_MODEL, maxTokens: MAX_TOKENS, origin: options.origin,
+    type: "campaign", datasetSha256: options.datasetSha256, model: SEMANTIC_MODEL, maxTokens: MAX_TOKENS,
+    target: options.target, claudeVersion: options.claudeVersion,
   }
   const previous = rows[0]
   if (previous === undefined) {
@@ -278,7 +267,7 @@ async function run(options: CampaignOptions, limits: Limits): Promise<CampaignSu
   } else {
     if (options.resume !== true) throw new Error("a campaign already exists here; resuming it must be explicit")
     if (previous.type !== "campaign" || (Object.keys(header) as (keyof typeof header)[]).some((key) => previous[key] !== header[key])) {
-      throw new Error("the existing campaign used another dataset, model, budget or origin")
+      throw new Error("the existing campaign used another dataset, model, budget, target or Claude Code version")
     }
   }
 
@@ -286,7 +275,7 @@ async function run(options: CampaignOptions, limits: Limits): Promise<CampaignSu
   for (const evaluationCase of options.cases) {
     const { dispatched, chargedInputTokens, chargedOutputTokens } = summarize(rows, planned)
     if (rows.some((row) => row.type === "dispatch" && row.caseId === evaluationCase.id)) continue
-    if (dispatched >= limits.maxRequests) return stop("request_ceiling")
+    if (dispatched >= limits.maxCalls) return stop("call_ceiling")
     if (chargedInputTokens >= limits.maxInputTokens || chargedOutputTokens >= limits.maxOutputTokens) return stop("token_ceiling")
 
     write({ type: "dispatch", seq: dispatched + 1, caseId: evaluationCase.id, at: new Date().toISOString() })
@@ -301,71 +290,41 @@ async function run(options: CampaignOptions, limits: Limits): Promise<CampaignSu
   return summarize(rows, planned)
 }
 
-type ApiMessage = { model?: unknown; stop_reason?: unknown; usage?: unknown; content?: unknown; error?: { type?: unknown } }
+type HostResult = { isAnswered?: unknown; text?: unknown; reason?: unknown; status?: unknown; usage?: unknown }
 
-/** Sends one request. The deadline covers the body, so a stalled response is discarded as a timeout. */
+/** Makes one call and classifies its reply. */
 async function send(
   evaluationCase: EvaluationCase,
   options: CampaignOptions,
   timeoutMs: number,
 ): Promise<{ result: ResultRow; text?: string }> {
   const started = performance.now()
-  const signal = AbortSignal.timeout(timeoutMs)
-  const details: Partial<ResultRow> = {}
-  const end = (outcome: Outcome, usage: SemanticUsage | null = null, text?: string) => ({
-    result: { type: "result" as const, caseId: evaluationCase.id, outcome, ms: Math.round(performance.now() - started), usage, ...details },
-    ...(text === undefined ? {} : { text }),
-  })
+  const reply = await options.complete(completeArgs(evaluationCase.request, timeoutMs))
+  const { text, ...rest } = classify(reply, options.target)
+  const result: ResultRow = { type: "result", caseId: evaluationCase.id, ms: Math.round(performance.now() - started), ...rest }
+  return text === undefined ? { result } : { result, text }
+}
 
-  let response: Response
-  let raw: string
-  try {
-    response = await fetch(`${options.origin}/v1/messages`, {
-      method: "POST",
-      redirect: "manual",
-      signal,
-      headers: {
-        "content-type": "application/json",
-        "anthropic-version": API_VERSION,
-        authorization: `Bearer ${options.apiKey}`,
-        ...(options.workspaceId === undefined ? {} : { "anthropic-workspace-id": options.workspaceId }),
-      },
-      body: JSON.stringify(buildRequestBody(evaluationCase.request)),
-    })
-    details.httpStatus = response.status
-    const requestId = response.headers.get("request-id")
-    if (requestId !== null) details.requestId = requestId
-    raw = await response.text()
-  } catch {
-    return end(signal.aborted ? "timeout" : "network_error")
+export function classify(reply: HostReply, target: Target): Pick<ResultRow, "outcome" | "usage" | "httpStatus" | "rejection"> & { text?: string } {
+  // The command became an ordinary prompt: primary requests were spent.
+  if (reply.turns > 0) return { outcome: "primary_turn", usage: null }
+  // A subscription sign-in reports no key source; anything else would bill a key.
+  if (target === "live" && reply.keySource !== "none") return { outcome: "unexpected_credential", usage: null }
+  if (typeof reply.result !== "object" || reply.result === null) return { outcome: "host_failure", usage: null }
+
+  const { isAnswered, text, reason, status, usage: reported } = reply.result as HostResult
+  if (reason === "aborted") return { outcome: "timeout", usage: null }
+  if (reason === "api-error") return { outcome: "api_error", usage: null, ...(typeof status === "number" ? { httpStatus: status } : {}) }
+  const usage = readUsage(reported) ?? null
+  const truncated = usage !== null && usage.outputTokens >= MAX_TOKENS
+  if (isAnswered !== true || typeof text !== "string") {
+    if (reason !== "empty-reply") return { outcome: "host_failure", usage }
+    // The host reports a refusal, a tool call and an exhausted budget alike; only the last is recognisable.
+    return { outcome: truncated ? "truncated" : "empty_reply", usage }
   }
-
-  let message: ApiMessage | null
-  try { message = JSON.parse(raw) as ApiMessage | null } catch { message = null }
-  if (response.status >= 300 && response.status < 400) return end("redirect")
-  if (response.status !== 200) {
-    // Only the provider's error code is kept: its message could quote the request.
-    const type = message?.error?.type
-    if (typeof type === "string" && /^[a-z_]{1,64}$/.test(type)) details.errorType = type
-    return end("http_error")
-  }
-  if (message === null || typeof message !== "object" || !Array.isArray(message.content)) return end("unreadable_response")
-
-  const usage = readUsage(message.usage) ?? null
-  if (typeof message.stop_reason === "string") details.stopReason = message.stop_reason
-  if (message.model !== SEMANTIC_MODEL) return end("model_mismatch", usage)
-  if (message.stop_reason === "refusal") return end("refusal", usage)
-  const blocks = message.content as { type?: unknown; text?: unknown }[]
-  // Thinking blocks are expected: Haiku 5.5 thinks by default. Anything else (a tool call) is not.
-  if (blocks.some((block) => !["text", "thinking", "redacted_thinking"].includes(String(block?.type)))) return end("unexpected_block", usage)
-  const text = blocks.filter((block) => block.type === "text").map((block) => String(block.text)).join("")
   // Without usage the token ceiling is no longer enforceable.
-  if (usage === null) return end("usage_missing", null, text)
-  if (message.stop_reason === "max_tokens") return end("truncated", usage, text)
+  if (usage === null) return { outcome: "usage_missing", usage, text }
+  if (truncated) return { outcome: "truncated", usage, text }
   const parsed = parseSemanticCandidate(text)
-  if (!parsed.ok) {
-    details.rejection = parsed.reason
-    return end("invalid", usage, text)
-  }
-  return end("valid", usage, text)
+  return parsed.ok ? { outcome: "valid", usage, text } : { outcome: "invalid", usage, text, rejection: parsed.reason }
 }

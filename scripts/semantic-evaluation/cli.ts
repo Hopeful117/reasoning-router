@@ -1,21 +1,21 @@
 /**
  * Story 0043 Stage B command line.
  *
- *   check  --cases <file>                                          no network: hash, plan and limits
- *   run    --cases <file> --fake-url http://127.0.0.1:<port> --out <dir> [--resume]
- *   run    --cases <file> --live [--resume]                        refused until authorized
- *   replay --cases <file> (--out <dir> | --live)                   no network: scores recorded candidates
- *
- * A live run reads its key from RR_STAGE_B_API_KEY only, so an ambient ANTHROPIC_API_KEY is never spent.
+ *   check     --cases <file>                                       plan and limits; no process, no network
+ *   preflight                                                      installed Claude Code and sign-in; no provider request
+ *   run       --cases <file> --fake-url http://127.0.0.1:<port> --out <dir> [--resume]
+ *   run       --cases <file> --live [--resume]                     signed-in account; refused until authorized
+ *   replay    --cases <file> (--out <dir> | --live)                scores recorded candidates; no network
  */
 import { parseArgs } from "node:util"
-import {
-  buildRequestBody, DATASET_SHA256, LIMITS, LIVE_AUTHORIZATION, LIVE_DIRECTORY, LIVE_ORIGIN, loadCases, readCandidates, runCampaign, selectCases,
-} from "./stage-b.ts"
+import { assertSubscriptionSignIn, claudeComplete, claudeVersion, preflight } from "./claude-host.ts"
 import { replay } from "./replay.ts"
+import {
+  assertLiveAuthorized, completeArgs, DATASET_SHA256, LIMITS, LIVE_AUTHORIZATION, LIVE_DIRECTORY, loadCases, MAX_TOKENS, readCandidates, runCampaign, selectCases,
+} from "./stage-b.ts"
 
-const FAKE_KEY = "sk-ant-test-local-fake-key"
 const print = (value: unknown) => console.log(JSON.stringify(value, null, 2))
+const checkInstallation = () => preflight(completeArgs("Preflight « é » 100% <ok>."), MAX_TOKENS)
 
 async function main(): Promise<void> {
   const { positionals, values } = parseArgs({
@@ -26,18 +26,21 @@ async function main(): Promise<void> {
     },
   })
   const command = positionals[0]
+  if (command === "preflight") {
+    await checkInstallation()
+    return print({ claudeVersion: claudeVersion(), preflight: "passed", signIn: assertSubscriptionSignIn() })
+  }
   if (values.cases === undefined) throw new Error("--cases <file> is required")
   if (values.live && (values.out !== undefined || values["fake-url"] !== undefined)) throw new Error("--live accepts neither --out nor --fake-url")
   const cases = selectCases(loadCases(values.cases))
 
   if (command === "check") {
-    const characters = cases.map((c) => buildRequestBody(c.request).messages[0]!.content.length)
     return print({
       dataset: DATASET_SHA256,
-      requests: cases.length,
+      calls: cases.length,
       cases: cases.map((c) => c.id),
-      promptCharacters: { largest: Math.max(...characters), total: characters.reduce((sum, n) => sum + n, 0) },
-      request: { ...buildRequestBody(""), messages: "one user message: the production prompt" },
+      call: { ...completeArgs(""), prompt: "the production prompt" },
+      serializedMaxTokens: MAX_TOKENS,
       limits: LIMITS,
       liveAuthorization: LIVE_AUTHORIZATION,
     })
@@ -46,18 +49,20 @@ async function main(): Promise<void> {
   const directory = values.live ? LIVE_DIRECTORY : values.out
   if (directory === undefined) throw new Error("--out <dir> is required")
   if (command === "replay") return print(replay(cases, readCandidates(directory)))
-  if (command !== "run") throw new Error("expected a command: check, run or replay")
+  if (command !== "run") throw new Error("expected a command: check, preflight, run or replay")
 
-  const origin = values.live ? LIVE_ORIGIN : values["fake-url"]
-  if (origin === undefined) throw new Error("--fake-url or --live is required")
-  if (!values.live && origin === LIVE_ORIGIN) throw new Error("the live origin requires --live")
-  const workspaceId = process.env.RR_STAGE_B_WORKSPACE_ID
+  const fakeUrl = values["fake-url"]
+  if (values.live) {
+    assertLiveAuthorized(DATASET_SHA256, LIMITS.maxCalls)
+    assertSubscriptionSignIn()
+  } else if (fakeUrl === undefined) throw new Error("--fake-url or --live is required")
+  await checkInstallation()
   const summary = await runCampaign({
     cases,
     datasetSha256: DATASET_SHA256,
-    origin,
-    apiKey: values.live ? process.env.RR_STAGE_B_API_KEY ?? "" : FAKE_KEY,
-    ...(values.live && workspaceId !== undefined ? { workspaceId } : {}),
+    target: values.live ? "live" : "fake",
+    claudeVersion: claudeVersion(),
+    complete: claudeComplete(fakeUrl),
     directory,
     resume: values.resume,
   })

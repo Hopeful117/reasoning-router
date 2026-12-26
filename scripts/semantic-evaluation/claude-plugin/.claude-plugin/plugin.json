@@ -1,0 +1,6 @@
+{
+  "name": "story-0043-stage-b",
+  "version": "0.0.1",
+  "description": "Evaluation only (Story 0043 Stage B): one command that relays one $.model.complete call. Never packaged or installed.",
+  "license": "MIT"
+}

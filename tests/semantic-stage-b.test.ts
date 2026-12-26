@@ -1,21 +1,19 @@
-/** Story 0043 Stage B harness against a loopback fake Messages API. No provider request is possible here. */
+/** Story 0043 Stage B harness with a stand-in for Claude Code. No process or provider request is started here. */
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
 import { mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs"
-import { createServer, type IncomingHttpHeaders, type ServerResponse } from "node:http"
-import type { AddressInfo } from "node:net"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import test, { type TestContext } from "node:test"
-import { buildSemanticPrompt } from "../src/adapters/claude-desktop/semantic-shadow.ts"
+import { buildSemanticPrompt, type CompleteArgs } from "../src/adapters/claude-desktop/semantic-shadow.ts"
+import { assertSubscriptionSignIn, claudeComplete, parseOutput, signedInEnvironment, type HostReply } from "../scripts/semantic-evaluation/claude-host.ts"
 import { replay } from "../scripts/semantic-evaluation/replay.ts"
 import {
-  assertOriginAllowed, assertOutsideRepository, LIMITS, LIVE_AUTHORIZATION, LIVE_ORIGIN, loadCases, MAX_TOKENS, readCandidates, readLedger,
+  assertLiveAuthorized, assertOutsideRepository, classify, LIMITS, LIVE_AUTHORIZATION, loadCases, MAX_TOKENS, readCandidates, readLedger,
   runCampaign, selectCases, sha256, type CampaignOptions, type CaseLabel, type EvaluationCase, type Limits,
 } from "../scripts/semantic-evaluation/stage-b.ts"
 
 const ROOT = join(import.meta.dirname, "..")
-const KEY = "sk-ant-test-SENTINEL"
 const CANDIDATE = { taskType: "debug", reasoningDemand: "high", scope: "single", risks: ["correctness"], uncertainty: [] }
 const USAGE = { input_tokens: 330, output_tokens: 90, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 }
 
@@ -26,21 +24,17 @@ const evaluationCase = (id: string, request = `Synthetic request ${id}.`, label:
   ({ id, cat: "test", lang: "EN", request, label: { ...LABEL, ...label } })
 const casesOf = (n: number) => Array.from({ length: n }, (_, i) => evaluationCase(`T${i + 1}`))
 
-type Hit = { path: string; headers: IncomingHttpHeaders; body: Record<string, unknown> }
-type Reply = (res: ServerResponse, index: number) => void
+type Reply = (index: number) => HostReply | Promise<HostReply>
 
-const json = (res: ServerResponse, status: number, body: unknown) => {
-  res.writeHead(status, { "content-type": "application/json", "request-id": "req_fake" })
-  res.end(JSON.stringify(body))
-}
-const message = (overrides: Record<string, unknown> = {}) => ({
-  type: "message", role: "assistant", model: "claude-haiku-5-5", stop_reason: "end_turn", usage: USAGE,
-  content: [{ type: "thinking", thinking: "", signature: "fake" }, { type: "text", text: JSON.stringify(CANDIDATE) }],
-  ...overrides,
-})
-const ok: Reply = (res) => json(res, 200, message())
-const replyWith = (overrides: Record<string, unknown>): Reply => (res) => json(res, 200, message(overrides))
-const silent: Reply = () => undefined
+const host = (result: unknown, extra: Partial<HostReply> = {}): HostReply => ({ result, turns: 0, keySource: "none", ...extra })
+/** The result shapes observed from `$.model.complete` with Claude Code 2.1.358. */
+const answered = (overrides: Record<string, unknown> = {}) =>
+  host({ isAnswered: true, text: JSON.stringify(CANDIDATE), usage: USAGE, model: "claude-haiku-5-5", ...overrides })
+const NO_USAGE = { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 }
+const failed = (status: number, error: string) => host({ isAnswered: false, reason: "api-error", status, error, usage: NO_USAGE })
+const empty = (outputTokens = 5) => host({ isAnswered: false, reason: "empty-reply", usage: { ...USAGE, output_tokens: outputTokens } })
+const aborted = host({ isAnswered: false, reason: "aborted", usage: NO_USAGE })
+const ok: Reply = () => answered()
 
 function temporaryDirectory(t: TestContext): string {
   const directory = mkdtempSync(join(tmpdir(), "rr-stage-b-"))
@@ -48,171 +42,186 @@ function temporaryDirectory(t: TestContext): string {
   return directory
 }
 
-async function setup(t: TestContext, reply: Reply) {
-  const hits: Hit[] = []
-  const server = createServer((req, res) => {
-    let raw = ""
-    req.on("data", (chunk) => { raw += chunk })
-    req.on("end", () => {
-      hits.push({ path: req.url ?? "", headers: req.headers, body: JSON.parse(raw || "{}") })
-      reply(res, hits.length)
-    })
-  })
-  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done))
-  t.after(() => { server.close(); server.closeAllConnections() })
+function setup(t: TestContext, reply: Reply) {
+  const calls: CompleteArgs[] = []
   const directory = join(temporaryDirectory(t), "campaign")
   const run = (cases: EvaluationCase[], limits: Partial<Limits> = {}, extra: Partial<CampaignOptions> = {}) => runCampaign({
-    cases, datasetSha256: "test", origin: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, apiKey: KEY, directory,
+    cases, datasetSha256: "test", target: "fake", claudeVersion: "test", directory,
+    complete: async (args) => { calls.push(args); return reply(calls.length) },
     limits: { ...LIMITS, ...limits }, ...extra,
   })
-  return { hits, directory, run }
+  return { calls, directory, run }
 }
 
-test("sends each case once, with the content the native path serializes", async (t) => {
-  const { hits, directory, run } = await setup(t, ok)
+test("makes one call per case, with the production arguments", async (t) => {
+  const { calls, directory, run } = setup(t, ok)
   const cases = casesOf(3)
   const summary = await run(cases)
   assert.deepEqual(summary, {
     planned: 3, dispatched: 3, neverSent: [], outcomes: { valid: 3 }, chargedInputTokens: 990, chargedOutputTokens: 270, usageUnknown: 0, stopped: null,
   })
-  assert.equal(hits.length, 3)
-  for (const [index, hit] of hits.entries()) {
-    assert.equal(hit.path, "/v1/messages")
-    assert.equal(hit.headers.authorization, `Bearer ${KEY}`)
-    assert.equal(hit.headers["anthropic-version"], "2026-10-21")
-    // Exact equality also proves that no tool, system, thinking or streaming field is sent.
-    assert.deepEqual(hit.body, {
-      model: "claude-haiku-5-5",
-      max_tokens: 2304,
-      output_config: { effort: "low" },
-      messages: [{ role: "user", content: buildSemanticPrompt(cases[index]!.request, undefined) }],
-    })
-  }
+  assert.deepEqual(calls, cases.map((c) => (
+    { model: "claude-haiku-5-5", effort: "low", prompt: buildSemanticPrompt(c.request, undefined), maxTokens: 256, timeoutMs: 30_000 }
+  )))
   assert.equal(readCandidates(directory).size, 3)
 })
 
-test("the ledger holds no key, request or candidate text, and files are private", async (t) => {
-  const { directory, run } = await setup(t, (res) => json(res, 400, { type: "error", error: { type: "invalid_request_error", message: "quoted Synthetic request" } }))
-  await run(casesOf(1))
+test("the ledger holds no request, candidate or host text, and files are private", async (t) => {
+  const { directory, run } = setup(t, (index) => index === 1 ? answered() : failed(400, "quoted Synthetic request"))
+  await run(casesOf(2))
   const ledger = readFileSync(join(directory, "ledger.jsonl"), "utf8")
-  assert.match(ledger, /invalid_request_error/)
-  assert.doesNotMatch(ledger, /SENTINEL|Synthetic request|taskType/)
-  assert.equal(statSync(join(directory, "ledger.jsonl")).mode & 0o077, 0)
+  assert.match(ledger, /"httpStatus":400/)
+  assert.doesNotMatch(ledger, /Synthetic request|taskType/)
+  for (const file of ["ledger.jsonl", "candidates.jsonl"]) assert.equal(statSync(join(directory, file)).mode & 0o077, 0)
 })
 
-test("the request ceiling blocks the next request before it is sent", async (t) => {
-  const { hits, run } = await setup(t, ok)
-  const summary = await run(casesOf(31))
-  assert.equal(summary.stopped, "request_ceiling")
-  assert.equal(hits.length, 30)
-  assert.deepEqual(summary.neverSent, ["T31"])
+test("the call ceiling blocks the next call before it starts", async (t) => {
+  const { calls, run } = setup(t, ok)
+  const summary = await run(casesOf(26))
+  assert.equal(summary.stopped, "call_ceiling")
+  assert.equal(calls.length, 25)
+  assert.deepEqual(summary.neverSent, ["T26"])
 })
 
 test("limits can be lowered but never raised", async (t) => {
-  const { hits, run } = await setup(t, ok)
-  await assert.rejects(run(casesOf(1), { maxRequests: 31 }), /maxRequests=31/)
+  const { calls, run } = setup(t, ok)
+  await assert.rejects(run(casesOf(1), { maxCalls: 26 }), /maxCalls=26/)
   await assert.rejects(run(casesOf(1), { maxOutputTokens: 8_001 }), /maxOutputTokens/)
-  assert.equal(hits.length, 0)
+  assert.equal(calls.length, 0)
 })
 
 test("the token ceilings stop the campaign on reported usage", async (t) => {
-  const { hits, run } = await setup(t, replyWith({ usage: { ...USAGE, output_tokens: 100 } }))
+  const { calls, run } = setup(t, () => answered({ usage: { ...USAGE, output_tokens: 100 } }))
   const summary = await run(casesOf(5), { maxOutputTokens: 200 })
   assert.equal(summary.stopped, "token_ceiling")
-  assert.equal(hits.length, 2)
+  assert.equal(calls.length, 2)
 
-  const cached = await setup(t, replyWith({ usage: { ...USAGE, input_tokens: 0, cache_read_input_tokens: 300 } }))
+  const cached = setup(t, () => answered({ usage: { ...USAGE, input_tokens: 0, cache_read_input_tokens: 300 } }))
   assert.equal((await cached.run(casesOf(5), { maxInputTokens: 500 })).stopped, "token_ceiling")
-  assert.equal(cached.hits.length, 2)
+  assert.equal(cached.calls.length, 2)
 })
 
-const stops: [string, Reply][] = [
-  ["http_error", (res) => json(res, 500, { type: "error", error: { type: "api_error" } })],
-  ["http_error", (res) => json(res, 429, { type: "error", error: { type: "rate_limit_error" } })],
-  ["redirect", (res) => { res.writeHead(307, { location: "/elsewhere" }); res.end() }],
-  ["network_error", (res) => { res.destroy() }],
-  ["unreadable_response", (res) => { res.writeHead(200); res.end("<html>") }],
-  ["unexpected_block", replyWith({ stop_reason: "tool_use", content: [{ type: "tool_use", id: "t", name: "x", input: {} }] })],
-  ["refusal", replyWith({ stop_reason: "refusal", content: [] })],
-  ["model_mismatch", replyWith({ model: "claude-opus-5-6" })],
-  ["usage_missing", replyWith({ usage: undefined })],
+const stops: [string, HostReply][] = [
+  ["api_error", failed(500, "server_error")],
+  ["api_error", failed(429, "rate_limit")],
+  ["api_error", failed(401, "authentication_failed")],
+  ["empty_reply", empty()],
+  ["usage_missing", answered({ usage: undefined })],
+  ["host_failure", host(undefined)],
+  ["host_failure", host({ isAnswered: false, reason: "threw" })],
+  ["primary_turn", host(undefined, { turns: 1 })],
 ]
-for (const [reason, reply] of stops) {
-  test(`stops at the first ${reason}, without a retry (${stops.findIndex((s) => s[1] === reply) + 1})`, async (t) => {
-    const { hits, run } = await setup(t, reply)
+for (const [index, [reason, reply]] of stops.entries()) {
+  test(`stops at the first ${reason}, without another call (${index + 1})`, async (t) => {
+    const { calls, run } = setup(t, () => reply)
     const summary = await run(casesOf(3))
     assert.equal(summary.stopped, reason)
-    assert.equal(hits.length, 1)
+    assert.equal(calls.length, 1)
     assert.deepEqual(summary.neverSent, ["T2", "T3"])
   })
 }
 
 test("two consecutive timeouts stop the campaign and are charged at the full reservation", async (t) => {
-  const { hits, run } = await setup(t, silent)
-  const summary = await run(casesOf(3), { timeoutMs: 100 })
+  const { calls, run } = setup(t, () => aborted)
+  const summary = await run(casesOf(3))
   assert.equal(summary.stopped, "consecutive_timeouts")
-  assert.equal(hits.length, 2)
+  assert.equal(calls.length, 2)
   assert.equal(summary.usageUnknown, 2)
   assert.equal(summary.chargedOutputTokens, 2 * MAX_TOKENS)
 })
 
-test("separated timeouts do not stop, and the deadline also covers a stalled body", async (t) => {
-  const { hits, directory, run } = await setup(t, (res, index) => {
-    if (index % 2 === 0) return ok(res, index)
-    res.writeHead(200, { "content-type": "application/json" })
-    res.write("{")
-  })
-  const summary = await run(casesOf(4), { timeoutMs: 300 })
+test("separated timeouts do not stop", async (t) => {
+  const { directory, run } = setup(t, (index) => index % 2 === 0 ? answered() : aborted)
+  const summary = await run(casesOf(4))
   assert.equal(summary.stopped, null)
   assert.deepEqual(summary.outcomes, { timeout: 2, valid: 2 })
-  assert.equal(hits.length, 4)
   assert.deepEqual([...readCandidates(directory).keys()], ["T2", "T4"])
 })
 
 test("invalid and truncated candidates are recorded and the campaign goes on", async (t) => {
-  const { run } = await setup(t, (res, index) => index === 1
-    ? json(res, 200, message({ content: [{ type: "text", text: "not json" }] }))
-    : index === 2 ? json(res, 200, message({ stop_reason: "max_tokens", content: [{ type: "thinking", thinking: "", signature: "x" }] })) : ok(res, index))
+  const { run } = setup(t, (index) => index === 1 ? answered({ text: "not json" }) : index === 2 ? empty(MAX_TOKENS) : answered())
   assert.deepEqual((await run(casesOf(3))).outcomes, { invalid: 1, truncated: 1, valid: 1 })
 })
 
 test("relaunching never resets the budget or resends a case", async (t) => {
-  const { hits, directory, run } = await setup(t, (res, index) => index === 2 ? json(res, 500, {}) : ok(res, index))
-  assert.equal((await run(casesOf(4))).stopped, "http_error")
+  const { calls, directory, run } = setup(t, (index) => index === 2 ? failed(500, "server_error") : answered())
+  assert.equal((await run(casesOf(4))).stopped, "api_error")
   await assert.rejects(run(casesOf(4)), /must be explicit/)
   await assert.rejects(run(casesOf(4), {}, { resume: true, datasetSha256: "other" }), /another dataset/)
-  assert.equal(hits.length, 2)
+  assert.equal(calls.length, 2)
 
-  const resumed = await run(casesOf(4), { maxRequests: 3 }, { resume: true })
-  assert.equal(resumed.stopped, "request_ceiling")
-  assert.equal(hits.length, 3)
+  const resumed = await run(casesOf(4), { maxCalls: 3 }, { resume: true })
+  assert.equal(resumed.stopped, "call_ceiling")
+  assert.equal(calls.length, 3)
   assert.deepEqual(readLedger(directory).flatMap((row) => row.type === "dispatch" ? [row.caseId] : []), ["T1", "T2", "T3"])
 })
 
-test("a dispatch is on disk before the request arrives, and a second concurrent run is refused", async (t) => {
+test("a dispatch is on disk before the call starts, and a second concurrent run is refused", async (t) => {
   let seen: string[] = []
   let concurrent: Promise<unknown> | undefined
-  const context = await setup(t, (res, index) => {
+  const context: ReturnType<typeof setup> = setup(t, async () => {
     seen = readLedger(context.directory).map((row) => row.type)
     concurrent = context.run(casesOf(1), {}, { resume: true }).then(() => "ran", (error: NodeJS.ErrnoException) => error.code)
-    void concurrent.then(() => ok(res, index))
+    await concurrent
+    return answered()
   })
   await context.run(casesOf(1))
   assert.deepEqual(seen, ["campaign", "dispatch"])
   assert.equal(await concurrent, "EEXIST")
-  assert.equal(context.hits.length, 1)
+  assert.equal(context.calls.length, 1)
 })
 
-test("live use needs a recorded authorization that matches the dataset and the limit", () => {
-  const authorization = { datasetSha256: "a", maxRequests: 25, approvedOn: "2026-01-01", reference: "test" }
-  assert.throws(() => assertOriginAllowed(LIVE_ORIGIN, "a", 25, null), /not authorized/)
-  assert.throws(() => assertOriginAllowed(LIVE_ORIGIN, "b", 25, authorization), /another dataset/)
-  assert.throws(() => assertOriginAllowed(LIVE_ORIGIN, "a", 26, authorization), /above the recorded/)
-  assert.doesNotThrow(() => assertOriginAllowed(LIVE_ORIGIN, "a", 25, authorization))
-  for (const origin of ["https://example.com", "http://127.0.0.1.example.com:80", "http://localhost:1", `${LIVE_ORIGIN}/`]) {
-    assert.throws(() => assertOriginAllowed(origin, "a", 1, authorization), /refusing origin/)
-  }
+test("live use needs a recorded authorization that matches the dataset and the limit", async (t) => {
+  const authorization = { datasetSha256: "a", maxCalls: 25, approvedOn: "2026-01-01", reference: "test" }
+  assert.throws(() => assertLiveAuthorized("a", 25, null), /not authorized/)
+  assert.throws(() => assertLiveAuthorized("b", 25, authorization), /another dataset/)
+  assert.throws(() => assertLiveAuthorized("a", 26, authorization), /above the recorded/)
+  assert.doesNotThrow(() => assertLiveAuthorized("a", 25, authorization))
   assert.equal(LIVE_AUTHORIZATION, null, "recording an authorization must update this test on purpose")
+  const { calls, run } = setup(t, ok)
+  await assert.rejects(run(casesOf(1), {}, { target: "live" }), /not authorized/)
+  assert.equal(calls.length, 0)
+})
+
+test("a signed-in run cannot select a key, another endpoint or a cloud provider", () => {
+  assert.deepEqual(signedInEnvironment({
+    PATH: "/bin", HOME: "/home/x", CLAUDE_CONFIG_DIR: "/c", ANTHROPIC_API_KEY: "k", ANTHROPIC_AUTH_TOKEN: "t", ANTHROPIC_BASE_URL: "u",
+    CLAUDE_CODE_USE_BEDROCK: "1", CLAUDE_CODE_EXTRA_BODY: "{}", CLAUDE_CODE_MAX_OUTPUT_TOKENS: "9",
+  }), { PATH: "/bin", HOME: "/home/x", CLAUDE_CONFIG_DIR: "/c" })
+  const status = (authMethod: string, loggedIn = true, apiProvider = "firstParty") => JSON.stringify({ loggedIn, authMethod, apiProvider, email: "x" })
+  assert.equal(assertSubscriptionSignIn(status("claude.ai")), "claude.ai")
+  for (const refused of [status("api_key"), status("none", false), status("claude.ai", true, "bedrock"), ""]) {
+    assert.throws(() => assertSubscriptionSignIn(refused), /claude/)
+  }
+})
+
+test("a live reply that did not use the subscription is an outcome that stops the campaign", () => {
+  assert.equal(classify(answered(), "live").outcome, "valid")
+  assert.equal(classify({ ...answered(), keySource: "ANTHROPIC_API_KEY" }, "live").outcome, "unexpected_credential")
+  assert.equal(classify({ ...answered(), keySource: undefined }, "live").outcome, "unexpected_credential")
+})
+
+test("a fake run accepts only a loopback address", async () => {
+  for (const url of ["https://api.anthropic.com", "http://127.0.0.1.example.com:80", "http://localhost:1"]) {
+    await assert.rejects(claudeComplete(url)({ model: "m", effort: "low", prompt: "p", maxTokens: 1, timeoutMs: 1 }), /refusing/)
+  }
+})
+
+test("the plugin relays one call unchanged, and its result is read back from the process output", async () => {
+  const handlers = new Map<string, (...args: unknown[]) => Promise<{ text: string }>>()
+  const { register } = await import(join(ROOT, "scripts/semantic-evaluation/claude-plugin/hooks/register.js")) as { register: (on: unknown) => void }
+  register((name: string, ...rest: unknown[]) => { handlers.set(name, rest.at(-1) as never) })
+  const args = { prompt: "« é » 100% : \n<ok>" }
+  const result = { isAnswered: true, text: "a:END «é» %" }
+  const received: unknown[] = []
+  const complete = async (value: unknown) => { received.push(value); return result }
+  const { text } = await handlers.get("command.run")!({ model: { complete } }, { args: encodeURIComponent(JSON.stringify(args)) })
+  assert.deepEqual(received, [args])
+
+  const output = (end: object) => [{ type: "system", subtype: "init", apiKeySource: "none" }, { type: "result", ...end }].map((e) => JSON.stringify(e)).join("\n")
+  assert.deepEqual(parseOutput(output({ num_turns: 0, result: `story-0043-stage-b: ${text}` })), { result, turns: 0, keySource: "none" })
+  assert.deepEqual(parseOutput(output({ num_turns: 1, result: "an ordinary answer" })), { result: undefined, turns: 1, keySource: "none" })
+  assert.deepEqual(parseOutput("not json"), { result: undefined, turns: 0, keySource: undefined })
 })
 
 test("campaign files are refused inside the repository, including through a link", (t) => {
