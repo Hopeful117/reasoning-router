@@ -4,17 +4,25 @@ Notable changes to Reasoning Router will be documented here. The Claude Desktop 
 
 ## Unreleased
 
-- [Story 0046](docs/stories/0046-claude-5-6-models.md): Claude Desktop AUTO supports Opus 5.6 and Sonnet 5.6, not released.
-  - Sessions on these models are now routed, or get effort-only routing. Before, every turn was preserved.
-  - New options `enableSonnet56` and `enableOpus56`, off by default. When both versions of a model are enabled, 5.6 is requested first. A session already on the recommended tier keeps its own version. With both options off, 5.5 sessions route as before.
-  - Needs Claude Code 2.1.354 or later for the 5.6 models. Qualified on a local fake API only; effort levels are not recalibrated for 5.6.
-- [Story 0044](docs/stories/0044-bounded-demand-routing.md): new Claude Desktop plugin option `semanticRouting`, off by default and not released.
-  - In AUTO, a valid Haiku 5.5 assessment may raise the reasoning demand used to choose the model and effort. It never lowers it, and its scope, risks and task type are never applied. `/reasoning-router status` shows the values before and after.
-  - It uses the same single call, limits and 2-second deadline as `semanticShadow`. Any failure keeps today's routing. With the option off, routing is unchanged.
 - [Story 0022](docs/stories/0022-multidimensional-openai-routing.md): multidimensional OpenAI routing in the OpenCode adapter, an unreleased development capability.
   - OpenCode AUTO (effort only, exact Luna route, model preserved): effort follows reasoning demand; any engaged risk keeps at least `xhigh`; `max` stays reserved for the EXPERT projection. Breadth no longer raises effort.
   - OpenAI ADVISOR: the recommended model follows capability need (deliberation base, Sol 6.2 for engaged risk, Astra 6.2 for EXPERT) and effort follows demand on that model's scale, capped at `high`. New rationale text.
   - On the V1.2 calibration and Story 0012 corpora, 12 of 115 classified records change AUTO effort and 12 change ADVISOR profile; no task with an engaged risk gets a lower AUTO effort. OpenCode runtime behavior is not qualified. The Claude Desktop plugin is unchanged (its bundle is byte-identical to 0.4.0).
+
+## Claude Desktop plugin 0.8.0 — prepared, not published
+
+Bundles [Story 0044](docs/stories/0044-bounded-demand-routing.md) (PR #90) and [Story 0046](docs/stories/0046-claude-5-6-models.md) (PR #92): support for Opus 5.6 and Sonnet 5.6, and experimental demand-only semantic routing. The three new options are off by default.
+
+- **Claude 5.6 sessions are now supported by AUTO.** In 0.7.0, AUTO preserved every turn of a session running on Opus 5.6 or Sonnet 5.6. They now get the same guards, routing and effort-only fallback as 5.5 sessions. **This applies without enabling a new option:** in AUTO, effort can change on these sessions, and a 5.5 target that is already enabled can be requested from them. MANUAL and ADVISOR still change nothing.
+- **New options `enableSonnet56` and `enableOpus56`, off by default:** AUTO may request these models. When both versions of a model are enabled, 5.6 is requested first, and 5.5 is used if 5.6 fails during the session. A session already on the recommended tier keeps its own version. With both options off, 5.5 sessions route as before.
+  - The 5.6 models need Claude Code 2.1.354 or later.
+  - Effort levels are not recalibrated for 5.6. A turn routed from Opus 5.6 to Sonnet or Haiku runs without the earlier reasoning blocks.
+- **New option `semanticRouting`, experimental and off by default:** in AUTO, a valid Haiku 5.5 assessment may raise the reasoning demand used to choose the model and effort. It never lowers it, and its scope, risks and task type are never applied. The requested model is never less capable than without the raise. `/reasoning-router status` shows the values before and after.
+  - When enabled, it sends the current request and the bounded conversation to `claude-haiku-5-5`, with the same single call, 20-invocation session limit and requested 2-second deadline as `semanticShadow`. Each call counts against the user's usage, and a raised turn uses a more expensive profile. Any failure keeps the routing without the raise.
+- Options that existed in 0.7.0 keep their names, meanings and defaults.
+- Qualified with `npm run qualify:claude` on Claude Code 2.1.335 (reference) and 2.1.358 (local fake API, no paid inference). The fake API accepts any model, so the 2.1.335 run does not show that this version supports the 5.6 models. `semanticRouting` also gave the expected profile on 4 live requests in one headless Claude Code 2.1.358 session on 2026-12-26 (3 Haiku calls, 2 raises; PR #93). The 5.6 models have only been tested on the fake API.
+- Not verified: the Claude Desktop app with either feature, live acceptance of the 5.6 models by the provider, how often a raise happens in real use, and any gain in answer quality.
+- Not yet tagged, published or installed.
 
 ## Claude Desktop plugin 0.7.0 — 2026-12-26
 
