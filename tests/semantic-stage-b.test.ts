@@ -178,9 +178,9 @@ test("live use needs a recorded authorization that matches the dataset and the l
   assert.throws(() => assertLiveAuthorized("b", 25, authorization), /another dataset/)
   assert.throws(() => assertLiveAuthorized("a", 26, authorization), /above the recorded/)
   assert.doesNotThrow(() => assertLiveAuthorized("a", 25, authorization))
-  assert.deepEqual([LIVE_AUTHORIZATION?.reference, LIVE_AUTHORIZATION?.maxCalls], ["Story 0045 §6: one campaign", 40], "changing the authorization must update this test on purpose")
+  assert.equal(LIVE_AUTHORIZATION, null, "recording an authorization must update this test on purpose")
   const { calls, run } = setup(t, ok)
-  await assert.rejects(run(casesOf(1), {}, { target: "live" }), /another dataset/)
+  await assert.rejects(run(casesOf(1), {}, { target: "live" }), /not authorized/)
   assert.equal(calls.length, 0)
 })
 

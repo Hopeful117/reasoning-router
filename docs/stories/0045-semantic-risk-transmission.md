@@ -1,6 +1,6 @@
 # Story 0045 — Transmitting the risks the candidate finds (Gate 1)
 
-**Status:** GATE 1 PROPOSAL (2026-12-26). The owner asked for this offline study. Gate 2 is **not authorized**. One live campaign of at most 40 Haiku calls is authorized (§6). No production code, routing or prompt change.
+**Status:** STOP RULE NOT MET (2026-12-26). The one authorized campaign ran (40 Haiku calls, §11): the proposed rules deliver 5 of 15 required risks, and 10 were needed. **Recommendation: keep the current admission table and close the Story; owner confirmation pending.** No production code, routing or prompt changed. Sections 2 to 6 are the proposal as it stood before the campaign.
 **Base:** `main` at `4e62880`. Stage B results: Story 0043 §18.
 **Scope:** Explain why 6 of the 9 required risks found by Haiku in Stage B are not delivered (F5), propose admission rules that deliver them without admitting false alerts, and compare the rules offline.
 **Relation to Story 0044:** compatible. Story 0044 routes demand and scope only, and no candidate risk may reach a profile (its I1). The rules here change only which risks SHADOW reports as admitted.
@@ -100,7 +100,7 @@ This confirms the rules on the cases they were written for. It does not reduce t
 Keep **A + B + C with the demand guard** as the single candidate to test. Do not put it in the core yet.
 
 1. **Exact replay, offline: done** (§3.1).
-2. **One small campaign**, authorized by the owner on 2026-12-26 and not run yet: at most 40 Haiku calls, one for each request of §4. Their labels were frozen before any answer from Haiku, and 25 of them are benign. It is distinct from the campaign of Story 0044.
+2. **One small campaign**, authorized by the owner on 2026-12-26 and run the same day (§11): at most 40 Haiku calls, one for each request of §4. Their labels were frozen before any answer from Haiku, and 25 of them are benign. It is distinct from the campaign of Story 0044.
 3. **Only then** a Gate 2 that changes admission in SHADOW, with routing unchanged.
 
 **Proposed stop rule for step 2:** continue only with at least 10 of 15 required risks delivered and at most 1 false alert on the 25 benign cases. Otherwise keep the current table and close the Story.
@@ -131,5 +131,38 @@ E1 and N3: delivering them means calling the model on requests that seem to need
 ## 10. Owner decisions
 
 - **D1.** Accept A + B + C with the demand guard as the one candidate to test (recommended), a smaller set, or stop here.
-- **D2.** Authorize the campaign of §6 step 2, at most 40 calls. **Authorized on 2026-12-26 for one campaign.**
+- **D2.** Authorize the campaign of §6 step 2, at most 40 calls. **Authorized on 2026-12-26 for one campaign, now used.**
 - **D3.** Accept the stop rule of §6.
+- **D4.** Confirm the closure recommended in §11.
+
+## 11. Campaign results (live, 2026-12-26)
+
+**Execution.** 40 calls, 40 valid candidates, no stop. 12,921 input and 5,276 output tokens; at most 2.1 s per call, process startup included. Source: the report pasted by the owner. The requests and labels are those frozen in §4, unchanged.
+
+| Rule | Delivered (of 15) | False alerts, 25 cases with no required risk |
+|---|---|---|
+| Current | 2 | 1 (TB1) |
+| Everything | 15 | 5 (RB3, TB1, TB2, AM1, AM2) |
+| `correctness` on every `implement` | 6 | 2 (RB3, TB1) |
+| A | 0 | 0 |
+| B | 6 | 2 (RB3, TB1) |
+| C | 5 | 1 (TB1) |
+| A + B + C | 7 | 1 (RB3) |
+| **A + B + C with the demand guard (the candidate under test)** | **5** | **0** |
+
+**Verdict.** The stop rule (§6) asked for at least 10 delivered and at most 1 false alert. The second part is met, the first is not, with or without the guard. 5 of 15 is 33% (95% Wilson interval 15–58%).
+
+**Why the rules fail on real answers.**
+- **The demand guard blocks real risks.** Haiku rates RR2 and RR3 (wrong totals, missing last day) as `low`, exactly like RB3 (lint warnings). It gives `low` to 7 of the 15 risky requests. A low demand does not mean a low risk.
+- **The ambiguity check blocks real risks too.** Haiku calls 5 of the 15 risky requests ambiguous (TR1, TR2, TR3, UR5, UR8). Rule C therefore loses UR5 and UR8 (TR1 would also be stopped by its `transform` task type). The check also stops the false alerts on TB2 and AM1, so removing it is not free.
+- **Haiku's `debug` answer is not a better signal** for rule B (§3.1): it also answers `debug` for RB3, RB4 and RB5, and RB3 carries `correctness`.
+- UR1, UR4 and UR7 stay blocked for the reasons given in §4.
+
+**What the campaign does show.** Haiku names all 15 required risks, as it named all 9 in Stage B. It names a false one on 5 of the 25 other requests, far less often than the pessimistic candidates of §4 assumed. The information is in the answers; the fields we ask for do not separate the good risks from the false ones.
+
+**Recommendation.**
+1. Keep the Story 0038 table unchanged, and keep candidate risks out of routing (Story 0044 I1).
+2. Do not tune these rules on the 40 cases. They have now been seen, and a rule fitted to them would need new cases.
+3. If the subject is reopened, change the question rather than the filter: have Haiku say, for each risk, whether the request states it or it is only possible (the bounded evidence of Story 0038 §5, approach B). That is a prompt and schema change, with its own Story, new cases and a new authorization. Not recommended now, because no routing path uses these risks.
+
+**Limits.** 40 synthetic requests, one answer each, one model, labels written by the author and not reviewed by the owner.
