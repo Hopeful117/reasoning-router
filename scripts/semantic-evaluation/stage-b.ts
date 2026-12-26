@@ -1,5 +1,5 @@
 /**
- * Story 0043 Stage B: candidate-only campaign through Claude Code. Evaluation tooling, never bundled.
+ * Stories 0043 (Stage B) and 0044 (Increment 0): candidate-only campaign through Claude Code. Evaluation tooling, never bundled.
  *
  * One call per selected case, sequential, never repeated. Every limit is checked before a call, and every
  * dispatch is written to the ledger before it starts, so a crash or a second launch cannot reset the
@@ -27,13 +27,21 @@ import type { Complete, HostReply } from "./claude-host.ts"
 
 const REPOSITORY = resolve(import.meta.dirname, "../..")
 
-/** The frozen v2 dataset (owner label review, 2026-12-26). A label change is a new version with its own hash. */
-export const DATASET_SHA256 = "b6ea7ca3188393c6725c34e299251c615ec332b48db46dea3efd200f33ebe6aa"
-/** §16.1: no prior turns exist for these cases, so a candidate-only run cannot evaluate them. */
-export const EXCLUDED_CASES: readonly string[] = ["C1", "C2", "C3", "G1", "G2"]
+/** `directory`: the live ledger has one fixed place per dataset, so another directory cannot reset the budget. */
+export type Dataset = { story: string; excluded: readonly string[]; directory: string }
+const liveDirectory = (name: string) => join(homedir(), ".reasoning-router", name)
 
-/** The live ledger has one fixed place, so relaunching with another directory cannot reset the budget. */
-export const LIVE_DIRECTORY = join(homedir(), ".reasoning-router", "story-0043-stage-b")
+/** Frozen datasets by SHA-256. A label change is a new version with its own hash. */
+export const DATASETS: Readonly<Record<string, Dataset>> = {
+  // v2 (owner label review, 2026-12-26). §16.1: no prior turns exist for the excluded cases.
+  b6ea7ca3188393c6725c34e299251c615ec332b48db46dea3efd200f33ebe6aa: {
+    story: "0043", excluded: ["C1", "C2", "C3", "G1", "G2"], directory: liveDirectory("story-0043-stage-b"),
+  },
+  // `story-0044-cases.json`. The deterministic result is uncertain for the excluded cases, so they have no profile to raise.
+  "2aa37e5290c9a80ff1aec83c99578c6fe89111a0cce27a9e94bb0b02f62d5a59": {
+    story: "0044", excluded: ["H7", "E10b"], directory: liveDirectory("story-0044-increment-0"),
+  },
+}
 
 /**
  * Claude Code adds 2048 tokens to the plugin's 256 (Story 0035; observed again on 2.1.358). Haiku 5.5
@@ -43,13 +51,8 @@ export const HOST_HEADROOM_TOKENS = 2048
 export const MAX_TOKENS = SEMANTIC_MAX_TOKENS + HOST_HEADROOM_TOKENS
 
 export type LiveAuthorization = { datasetSha256: string; maxCalls: number; approvedOn: string; reference: string }
-/** Null would mean that Stage B is not authorized. Only the owner's explicit approval may be recorded here. */
-export const LIVE_AUTHORIZATION: LiveAuthorization | null = {
-  datasetSha256: DATASET_SHA256,
-  maxCalls: 25,
-  approvedOn: "2026-12-26",
-  reference: "Story 0043 §17.6: one campaign",
-}
+/** Null: no live campaign is authorized. Only the owner's explicit approval may be recorded here. Both past campaigns are used (Story 0043 §18, Story 0044 §9). */
+export const LIVE_AUTHORIZATION: LiveAuthorization | null = null
 
 export type Limits = {
   maxCalls: number
@@ -118,17 +121,15 @@ export function sha256(content: string | Uint8Array): string {
   return createHash("sha256").update(content).digest("hex")
 }
 
-export function loadCases(path: string, expectedSha256: string = DATASET_SHA256): EvaluationCase[] {
+/** Loads the scored cases of a known dataset. */
+export function loadCases(path: string, datasets: Readonly<Record<string, Dataset>> = DATASETS): { datasetSha256: string; dataset: Dataset; cases: EvaluationCase[] } {
   const content = readFileSync(path)
-  const actual = sha256(content)
-  if (actual !== expectedSha256) throw new Error(`dataset hash mismatch: expected ${expectedSha256}, got ${actual}`)
+  const datasetSha256 = sha256(content)
+  const dataset = datasets[datasetSha256]
+  if (dataset === undefined) throw new Error(`unknown dataset: hash mismatch, got ${datasetSha256}`)
   const cases = JSON.parse(content.toString("utf8")) as EvaluationCase[]
   if (new Set(cases.map((c) => c.id)).size !== cases.length) throw new Error("duplicate case id in dataset")
-  return cases
-}
-
-export function selectCases(cases: readonly EvaluationCase[]): EvaluationCase[] {
-  return cases.filter((c) => !EXCLUDED_CASES.includes(c.id))
+  return { datasetSha256, dataset, cases: cases.filter((c) => !dataset.excluded.includes(c.id)) }
 }
 
 /** The arguments the production adapter passes, except the deadline: 30 s is a measurement bound (§16.5). */
@@ -137,7 +138,7 @@ export function completeArgs(request: string, timeoutMs: number = LIMITS.timeout
 }
 
 export function assertLiveAuthorized(datasetSha256: string, maxCalls: number, authorization: LiveAuthorization | null = LIVE_AUTHORIZATION): void {
-  if (authorization === null) throw new Error("Stage B is not authorized: LIVE_AUTHORIZATION is null")
+  if (authorization === null) throw new Error("live run not authorized: LIVE_AUTHORIZATION is null")
   if (authorization.datasetSha256 !== datasetSha256) throw new Error("the recorded authorization names another dataset")
   if (maxCalls > authorization.maxCalls) throw new Error("call limit above the recorded authorization")
 }
