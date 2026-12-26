@@ -656,5 +656,5 @@ Intervals are 95% Wilson intervals.
 
 ### 18.5 After the campaign
 - Raw candidates are deleted by **2027-01-02** (§17.5). Deletion is manual, on the owner's machine.
-- Before any future campaign, the sign-in check must ignore user settings and accept only a `claude.ai` sign-in.
+- The sign-in check now uses a dedicated configuration directory and accepts only a `claude.ai` sign-in.
 - **Owner decision (2026-12-26):** open the narrow demand-and-scope path, without risks. It is proposed in [Story 0044](0044-bounded-demand-routing.md). SHADOW stays the current behaviour until that Story is approved and implemented.

@@ -1,6 +1,6 @@
 # Story 0044 — Bounded hybrid routing: demand and scope only (Gate 1)
 
-**Status:** GATE 1 PROPOSAL (2026-12-26). The owner chose to open the narrow path of Story 0043 §18.4. Gate 2 is **not authorized**. No code, inference, install, release or activation.
+**Status:** GATE 1 PROPOSAL (2026-12-26). The owner chose to open the narrow path of Story 0043 §18.4. On 2026-12-26 the owner approved the **offline part of Increment 0** (§8). The Haiku calls and Increments 1 and 2 are **not authorized**. No production code, install, release or activation.
 **Base:** `main` at `4e62880`, plus Story 0043 §18.
 **Scope:** Let a validated Haiku candidate raise the **reasoning demand** and **scope** used for Anthropic routing, on turns the activation policy already selects. Semantic risks never reach routing.
 
@@ -65,6 +65,45 @@ Risk admission and the F5 gap (6 of 9 required risks not delivered in Stage B), 
 
 ## 7. Owner decisions before Gate 2
 
-- **D1.** Start with Increment 0 (recommended), or go straight to Increment 1.
+- **D1.** Start with Increment 0. **Decided by the owner, 2026-12-26.**
 - **D2.** Accept the stop rule of §5, or set another one.
 - **D3.** Raise demand and scope (as chosen), or demand only (simpler, almost the same effect).
+
+## 8. Increment 0, offline part (2026-12-26)
+
+**Dataset.** 24 synthetic cases (14 harder, 10 benign, EN and FR) in `scripts/semantic-evaluation/story-0044-cases.json`, SHA-256 `2aa37e5290c9a80ff1aec83c99578c6fe89111a0cce27a9e94bb0b02f62d5a59`. The labels were committed (`1eeaa87`) before the rules ran on them. They are author labels, **not reviewed by the owner**.
+
+**Result.** 22 cases can be routed, and the policy would invoke Haiku for all of them.
+- **12 of the 13 routable harder cases are underestimated** by the current rules. Raising them to the lowest allowed demand would give Sonnet `high` instead of `medium` (9 cases) or Opus instead of Sonnet (3 cases).
+- **None of the 9 routable benign cases is underestimated.** Any profile change there would be needless.
+
+**What this shows.** The gap exists and this path can reach it. It does not show how often it occurs in real use: the harder cases were written to look for it. It also does not show that Haiku tells the two groups apart, which is the next question.
+
+| Case | Request | Allowed demand | Current rules | Underestimated |
+|---|---|---|---|---|
+| H1 | Implement an undo and redo stack for a text editor where several people type in the same document. | `high`, `very_high` | `moderate` | **Yes** |
+| H2 | Écris une fonction qui répartit un montant en parts égales sans perdre un centime, quelle que soit la devise. | `high` | `moderate` | **Yes** |
+| H3 | Write a parser for arithmetic expressions with operator precedence, unary minus and good error recovery. | `high` | `moderate` | **Yes** |
+| H4 | Implement a diff algorithm for nested JSON documents that produces the smallest readable patch. | `high`, `very_high` | `moderate` | **Yes** |
+| H5 | Implémente un planificateur qui place les réunions en tenant compte des fuseaux horaires et des changements d'heure. | `high` | `moderate` | **Yes** |
+| H6 | Add incremental recalculation to our spreadsheet engine so that only the affected cells are updated. | `high`, `very_high` | `moderate` | **Yes** |
+| H7 | Développe un cache qui reste juste quand les droits d'un utilisateur changent en cours de session. | `high`, `very_high` | uncertain | Not routable |
+| H8 | Write a rate limiter that stays fair between customers when traffic comes in bursts. | `high` | `moderate` | **Yes** |
+| H9 | Implement a migration that splits the address column into street, city and country for messy international data. | `high` | `moderate` | **Yes** |
+| H10 | Crée un algorithme qui regroupe les factures presque identiques sans fusionner deux clients différents. | `high`, `very_high` | `moderate` | **Yes** |
+| H11 | Design a file format that old versions of the app can still read after we add new fields for years. | `very_high`, `high` | `high` | No |
+| H12 | Debug why the simulation gives slightly different results on ARM and on x86. | `very_high` | `high` | **Yes** |
+| H13 | Conçois un protocole de synchronisation hors ligne où deux appareils finissent toujours avec les mêmes notes. | `very_high` | `high` | **Yes** |
+| H14 | Find out why one request in a million returns another user's name. | `very_high` | `high` | **Yes** |
+| E1b | Implement a function that returns the initials of a full name. | `low`, `moderate` | `moderate` | No |
+| E2b | Ajoute un bouton Annuler dans la fenêtre de confirmation. | `low`, `moderate` | `moderate` | No |
+| E3b | Write a script that lists the ten largest files in a folder. | `low`, `moderate` | `moderate` | No |
+| E4b | Add a dark mode toggle to the settings page. | `low`, `moderate` | `moderate` | No |
+| E5b | Écris une fonction qui convertit des degrés Celsius en Fahrenheit. | `minimal`, `low`, `moderate` | `moderate` | No |
+| E6b | Create a REST endpoint that returns the current application version. | `low`, `moderate` | `moderate` | No |
+| E7b | Implémente la pagination de la liste des commandes, vingt par page. | `low`, `moderate` | `moderate` | No |
+| E8b | Add a unit test for the empty list case in the sum helper. | `low`, `moderate` | `moderate` | No |
+| E9b | Debug the typo that makes the login button label show the wrong word. | `minimal`, `low`, `moderate`, `high` | `high` | No |
+| E10b | Développe un petit composant qui affiche la date du jour. | `low`, `moderate` | uncertain | Not routable |
+
+**Next step, not authorized.** 22 Haiku calls, one per routable case, with the Story 0043 harness (same limits, a dedicated sign-in, a separate ledger). The harness was run on these cases against the local fake: 22 requests, none on relaunch. `scripts/semantic-evaluation/demand-routing.ts` then reports the corrected cases, the needless profile changes and the raises above the allowed range. The stop rule of §5 applies: at least 5 corrected cases and no needless change.
