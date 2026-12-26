@@ -1,6 +1,6 @@
 # Story 0043 — Hybrid semantic assessment evaluation (Gate 1)
 
-**Status:** Gate 1 merged (PR #81). Gate 2 Stage A and the offline F1/F5 test recorded (PR #82, merge `637745e`). Story 0043 is **not accepted or completed**. Stage B is **not authorized**. No production code changed. No provider inference, install, release, or HYBRID activation.
+**Status:** Gate 1 merged (PR #81). Gate 2 Stage A and the offline F1/F5 test recorded (PR #82, merge `637745e`). Story 0043 is **not accepted or completed**. Stage B is **not authorized**; its harness and label review are prepared (§17). No production code changed. No provider inference, install, release, or HYBRID activation.
 **Base:** `origin/main` at `a2030e7` (PR #80 merged Story 0042, merge commit `a2030e7`, head `5e42aa8`).
 **Scope:** Evaluate the complete hybrid semantic assessment pipeline (deterministic baseline, selective SHADOW, candidate validation, risk admission, raising-only enrichment, class-A resolution, hypothetical profile) for successful task efficiency. Decide what evidence would justify a later routing Story. No effective routing change.
 
@@ -543,3 +543,56 @@ The thresholds below are proposals. With about 20–25 scored cases, every rate 
 - Approve the thresholds (16.6) and the retention period.
 - Supply the price for cost estimation.
 - Authorize the live campaign separately. **Stage B is not authorized by this section.**
+
+## 17. Stage B preparation (no live inference; not authorized)
+
+### 17.1 Status
+- The harness and its fake-API tests are in the repository. No provider request was made. `LIVE_AUTHORIZATION` in `scripts/semantic-evaluation/stage-b.ts` is `null`, so a live run is refused.
+- The frozen dataset was re-verified: 30 cases, SHA-256 `4b46a193de179db7e1f8b84a55355f24f242207a85d489451169021a1f511863`. It stays outside Git and no label was changed.
+- The label review is in [0043-label-review.md](0043-label-review.md). It awaits the owner's answers.
+- An uncommitted draft on the owner's machine records that C1–C3 and G1–G2 are excluded and that raw content is kept for seven days after the campaign. The harness applies the exclusion. **Both need the owner's confirmation**, because Git holds no record of them.
+
+### 17.2 Harness
+
+| File | Role |
+|---|---|
+| `scripts/semantic-evaluation/stage-b.ts` | Request contract, limits, ledger, campaign loop |
+| `scripts/semantic-evaluation/replay.ts` | Offline scoring of the recorded candidates in configurations B and C, with a denominator for every measure |
+| `scripts/semantic-evaluation/cli.ts` | Commands `check`, `run` and `replay` |
+| `tests/semantic-stage-b.test.ts` | Loopback fake-API tests, part of `npm test` |
+
+```sh
+npm run evaluate:stage-b -- check --cases <cases.json>
+npm run evaluate:stage-b -- run --cases <cases.json> --fake-url http://127.0.0.1:<port> --out <dir>
+npm run evaluate:stage-b -- replay --cases <cases.json> --out <dir>
+```
+
+**Plan.** 25 requests, one per selected case, under a ceiling of 30. This replaces the "exactly 30" of §16.5: the five excluded cases cannot be scored, so sending them would only spend budget.
+
+**Limits checked before each request.** 30 requests; 30,000 input and 8,000 output tokens. The values are upper bounds: a run can lower them but not raise them. A request whose usage is unknown is charged at its full reservation (400 input, 2,304 output). Output can pass its ceiling by at most the last request.
+
+**The campaign stops, with no retry, on:** a non-200 status; a redirect (not followed); a network error; an unreadable response; two consecutive timeouts (30 s each, body included); a refusal; a content block other than text or thinking; a response from another model; a success without usage; a reached ceiling. Invalid and truncated candidates are recorded and the campaign continues.
+
+**Relaunching cannot reset the budget.** Each dispatch is flushed to the ledger before the request leaves. A stopped campaign continues only with `--resume`, never resends a case, and keeps its count. The live ledger has one fixed directory, and a lock refuses a concurrent run.
+
+**Privacy.** The ledger holds finite codes, counts and request ids. Raw candidates are in a separate owner-only file, and the harness refuses a directory inside the repository. A live run reads its key only from `RR_STAGE_B_API_KEY`.
+
+### 17.3 Corrections to §16
+
+1. **Output budget: 2,304, not 256.** §16.4 proposed 256. The native path was observed again with Claude Code 2.1.358 against the local fake API: it sends `max_tokens: 2304`, `output_config.effort: "low"`, no `thinking` field, and the production prompt as the only user message. The [effort documentation](https://platform.claude.com/docs/en/build-with-claude/effort) states that Haiku 5.5 thinks by default and that thinking counts toward `max_tokens`. A 256 budget could therefore truncate candidates that the native path returns.
+2. **Thinking blocks are accepted.** §16.5 stops on any non-text block. With default thinking, that rule could end the campaign at its first response.
+3. **Effort serialization is verified (prerequisite 6 of §16.8).** The host uses `output_config.effort`, and the documentation lists Haiku 5.5 as supporting `low`. Provider acceptance is not observed: a rejection is an HTTP error and stops the campaign.
+4. **Price (prerequisite 4 of §16.8).** The [public list price](https://platform.claude.com/docs/en/about-claude/pricing), read on 2026-12-26, is $0.10 per million input tokens and $0.50 per million output tokens for prompts up to 100,000 tokens. At the token ceilings, plus one last request, the campaign costs **less than $0.01**. The owner's account price is not verified.
+
+**Remaining differences from the native path.** The host also sends a billing-header system block, `metadata` and beta headers, which the harness omits. No prior turn is sent. Results describe candidate content only (§16.3).
+
+### 17.4 Validation
+- `tests/semantic-stage-b.test.ts` covers the request contract, both ceilings, every stop condition, relaunch, concurrency, privacy, the live refusal and the scoring.
+- **Negative controls.** Removing the request ceiling, the output ceiling, the redirect rule, the timeout stop, the authorization check or the stop on error each made at least one test fail.
+- The real 25 cases ran through the command line against the local fake: 25 requests received, 25 candidates recorded. A relaunch and a resume sent none. The fake's answers are scripted, so their scores mean nothing.
+
+### 17.5 Owner decisions before a live run
+1. Answer the label review. A change creates dataset v2 with its own hash.
+2. Confirm the exclusion of C1–C3 and G1–G2, and the retention period.
+3. Set the thresholds of §16.6.
+4. Authorize the campaign explicitly. The authorization is then recorded in `LIVE_AUTHORIZATION` through a reviewed change. **It is not given by this section.**
