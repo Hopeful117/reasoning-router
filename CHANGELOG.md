@@ -4,6 +4,10 @@ Notable changes to Reasoning Router will be documented here. The Claude Desktop 
 
 ## Unreleased
 
+- [Story 0046](docs/stories/0046-claude-5-6-models.md): Claude Desktop AUTO supports Opus 5.6 and Sonnet 5.6, not released.
+  - Sessions on these models are now routed, or get effort-only routing. Before, every turn was preserved.
+  - New options `enableSonnet56` and `enableOpus56`, off by default. When both versions of a model are enabled, 5.6 is requested first. A session already on the recommended tier keeps its own version. With both options off, 5.5 sessions route as before.
+  - Needs Claude Code 2.1.354 or later for the 5.6 models. Qualified on a local fake API only; effort levels are not recalibrated for 5.6.
 - [Story 0044](docs/stories/0044-bounded-demand-routing.md): new Claude Desktop plugin option `semanticRouting`, off by default and not released.
   - In AUTO, a valid Haiku 5.5 assessment may raise the reasoning demand used to choose the model and effort. It never lowers it, and its scope, risks and task type are never applied. `/reasoning-router status` shows the values before and after.
   - It uses the same single call, limits and 2-second deadline as `semanticShadow`. Any failure keeps today's routing. With the option off, routing is unchanged.

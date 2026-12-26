@@ -6,6 +6,7 @@ import {
   decideAnthropicProfile,
   decideRaisedProfile,
   recommendAnthropicProfile,
+  resolveTierVersion,
   type AnthropicModelID,
   type AnthropicProfile,
   type AnthropicProfileDecision,
@@ -94,7 +95,7 @@ export type TurnSummary = {
   /** Story 0021 recommended profile. */
   recommendedModel?: AnthropicModelID
   recommendedEffort?: AnthropicTargetEffort
-  /** Opus 5.5 effort for the same demand: the effort-only fallback target (Story 0021 D5). */
+  /** Opus effort for the same demand: the effort-only fallback target (Story 0021 D5). */
   targetEffort?: AnthropicTargetEffort
   /** Decided at the turn's first main-loop step; for ADVISOR, what AUTO would have done. */
   decision?: TurnDecisionKind
@@ -392,7 +393,7 @@ export class TurnCorrelator {
     record.level = recommendation.level
     record.confidence = recommendation.confidence
     record.reasoningDemand = recommendation.reasoningDemand
-    record.recommendedModel = recommendation.profile.model
+    this.nameVersions(record, undefined)
     record.recommendedEffort = recommendation.profile.effort
     record.targetEffort = recommendation.fallbackEffort
     return summarize(record)
@@ -638,12 +639,26 @@ export class TurnCorrelator {
     this.carry = { answered, beforeAnswered: prior === undefined || prior === "broken" ? undefined : prior.answered }
   }
 
+  /**
+   * Story 0046: names the version of each recommended tier for display. Provisional at turn start, then
+   * settled at the first step, once the native model is known, with the rule the decision itself uses.
+   */
+  private nameVersions(record: TurnRecord, nativeModel: unknown): void {
+    if (record.recommendation === undefined) return
+    const input = { nativeModel, enabledTargets: this.config.enabledTargets, unavailableTargets: this.unavailable }
+    record.recommendedModel = resolveTierVersion(record.recommendation.profile.model, input)
+    if (record.demandRaise === undefined) return
+    const { fromProfile } = record.demandRaise
+    record.demandRaise = { ...record.demandRaise, fromProfile: { ...fromProfile, model: resolveTierVersion(fromProfile.model, input) } }
+  }
+
   private decide(record: TurnRecord, input: StepInput): AnthropicProfileDecision {
     const recommendation = record.recommendation
     if (recommendation === undefined) return { kind: "preserve", reason: "NATIVE_MODEL_UNSUPPORTED" }
     record.stepModel = input.model
     if (typeof input.model === "string") record.nativeModel = input.model.slice(0, MAX_MODEL_ID_LENGTH)
     if (isAnthropicEffort(input.effort)) record.nativeEffort = input.effort
+    this.nameVersions(record, input.model)
     if (this.contextEstimate !== undefined) record.contextEstimateAtDecision = this.contextEstimate
     const decisionInput = {
       recommendation,

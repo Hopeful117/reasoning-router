@@ -263,7 +263,7 @@ test("AUTO with an enabled target rewrites model and effort together and keeps t
   assert.equal(latest.requestedModel, HAIKU)
   const status = (await h.call("command.run", { command: "reasoning-router", args: "status" })) as { text: string }
   assert.match(status.text, /Haiku 5\.5 \/ low requested \(native Opus 5\.5 \/ medium\)/)
-  assert.match(status.text, /targets Haiku 5\.5 on, Sonnet 5\.5 on, Opus 5\.5 on/)
+  assert.match(status.text, /targets Haiku 5\.5 on, Sonnet 5\.5 on, Sonnet 5\.6 off, Opus 5\.5 on, Opus 5\.6 off/)
   assert.match(status.text, /1 model-switch turn\(s\)/)
 })
 

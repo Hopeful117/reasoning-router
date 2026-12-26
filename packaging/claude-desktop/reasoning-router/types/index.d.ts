@@ -1,7 +1,7 @@
 // $.state contract of the Reasoning Router mod (Stories 0013 and 0014). Values are prompt-free.
 export type RouterMode = 'manual' | 'advisor' | 'auto'
 
-export type RouterModel = 'claude-haiku-5-5' | 'claude-sonnet-5-5' | 'claude-opus-5-5'
+export type RouterModel = 'claude-haiku-5-5' | 'claude-sonnet-5-5' | 'claude-sonnet-5-6' | 'claude-opus-5-5' | 'claude-opus-5-6'
 export type RouterEffort = 'low' | 'medium' | 'high' | 'xhigh'
 export type RouterPreserveReason =
   | 'NATIVE_MODEL_UNSUPPORTED'

@@ -9,7 +9,7 @@ import {
   type ProfileDecisionInput,
 } from "../../src/core/anthropic-profile-policy.ts"
 
-const ALL = new Set(Object.keys(ANTHROPIC_MODEL_CATALOG))
+const ALL = new Set(["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"])
 const NONE = new Set<string>()
 
 /**
@@ -44,9 +44,9 @@ const decide = (overrides: Partial<ProfileDecisionInput> & Pick<ProfileDecisionI
     ...overrides,
   })
 
-test("the catalog holds exactly the three Claude 5.5 IDs; aliases, variants, and Fable are outside it", () => {
-  assert.deepEqual(Object.keys(ANTHROPIC_MODEL_CATALOG), ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"])
-  for (const id of ["haiku", "opus", "claude-opus-5-5[1m]", "claude-fable-5-2", "claude-mythos-5-2", "claude-opus-5", "toString", "", 5, undefined]) {
+test("the catalog holds exactly the Claude 5.5 IDs, Sonnet 5.6 and Opus 5.6; aliases, variants, and Fable are outside it", () => {
+  assert.deepEqual(Object.keys(ANTHROPIC_MODEL_CATALOG), ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-sonnet-5-6", "claude-opus-5-5", "claude-opus-5-6"])
+  for (const id of ["haiku", "claude-haiku-5-6", "claude-opus-5-6[1m]", "claude-fable-5-6", "opus", "claude-opus-5-5[1m]", "claude-fable-5-2", "claude-mythos-5-2", "claude-opus-5", "toString", "", 5, undefined]) {
     assert.equal(isCatalogModel(id), false, String(id))
   }
   assert.equal(DEFAULT_MODEL_SWITCH_CONTEXT_LIMIT, 100_000)
@@ -124,4 +124,49 @@ test("non-catalog native models, unknown or numeric effort, and native max prese
     assert.deepEqual(decide({ recommendation: recommendation("TRIVIAL"), nativeEffort }), { kind: "preserve", reason: "NATIVE_EFFORT_UNKNOWN" })
   }
   assert.deepEqual(decide({ recommendation: recommendation("TRIVIAL"), nativeEffort: "max" }), { kind: "preserve", reason: "EXPLICIT_MAX" })
+})
+
+test("Story 0046: each 5.6 target is requested only when its own option is enabled, and is preferred over 5.5", () => {
+  const complex = recommendation("COMPLEX")
+  const advanced = recommendation("ADVANCED")
+  const only = (...models: string[]) => new Set(models)
+  assert.deepEqual(decide({ recommendation: complex }), { kind: "profile", model: "claude-sonnet-5-5", effort: "high" }, "5.6 off: unchanged")
+  assert.deepEqual(decide({ recommendation: complex, enabledTargets: only("claude-sonnet-5-6") }), { kind: "profile", model: "claude-sonnet-5-6", effort: "high" })
+  assert.deepEqual(decide({ recommendation: complex, enabledTargets: only("claude-sonnet-5-5", "claude-sonnet-5-6") }), { kind: "profile", model: "claude-sonnet-5-6", effort: "high" })
+  assert.deepEqual(
+    decide({ recommendation: advanced, nativeModel: "claude-sonnet-5-6", enabledTargets: only("claude-opus-5-5", "claude-opus-5-6") }),
+    { kind: "profile", model: "claude-opus-5-6", effort: "high" },
+  )
+})
+
+test("Story 0046: a native model of the recommended tier is kept, whichever version is enabled", () => {
+  const every = new Set(Object.keys(ANTHROPIC_MODEL_CATALOG))
+  const advanced = recommendation("ADVANCED")
+  const complex = recommendation("COMPLEX")
+  for (const nativeModel of ["claude-opus-5-5", "claude-opus-5-6"]) {
+    assert.deepEqual(decide({ recommendation: advanced, nativeModel, enabledTargets: every }), { kind: "effort-only", effort: "high" }, nativeModel)
+  }
+  for (const nativeModel of ["claude-sonnet-5-5", "claude-sonnet-5-6"]) {
+    assert.deepEqual(decide({ recommendation: complex, nativeModel, enabledTargets: every }), { kind: "effort-only", effort: "high" }, nativeModel)
+  }
+})
+
+test("Story 0046: a latched 5.6 target gives way to an enabled 5.5 one; otherwise the turn is effort only", () => {
+  const complex = recommendation("COMPLEX")
+  const both = new Set(["claude-sonnet-5-5", "claude-sonnet-5-6"])
+  assert.deepEqual(
+    decide({ recommendation: complex, enabledTargets: both, unavailableTargets: new Set(["claude-sonnet-5-6"]) }),
+    { kind: "profile", model: "claude-sonnet-5-5", effort: "high" },
+  )
+  assert.deepEqual(decide({ recommendation: complex, enabledTargets: both, unavailableTargets: both }), { kind: "effort-only", effort: "high", blocked: "TARGET_UNAVAILABLE" })
+})
+
+test("Story 0046: native 5.6 models get the same guards and effort-only fallback as 5.5", () => {
+  const trivial = recommendation("TRIVIAL")
+  for (const nativeModel of ["claude-opus-5-6", "claude-sonnet-5-6"]) {
+    assert.deepEqual(decide({ recommendation: trivial, nativeModel }), { kind: "profile", model: "claude-haiku-5-5", effort: "low" })
+    assert.deepEqual(decide({ recommendation: trivial, nativeModel, enabledTargets: NONE }), { kind: "effort-only", effort: "low", blocked: "TARGET_NOT_ENABLED" })
+    assert.deepEqual(decide({ recommendation: trivial, nativeModel, nativeEffort: "max" }), { kind: "preserve", reason: "EXPLICIT_MAX" })
+    assert.deepEqual(decide({ recommendation: trivial, nativeModel, contextEstimate: 100_001 }), { kind: "effort-only", effort: "low", blocked: "CONTEXT_ABOVE_LIMIT" })
+  }
 })
