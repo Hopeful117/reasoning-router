@@ -1,15 +1,20 @@
 # Story 0043 — Stage B label review
 
-**Status:** ready for the owner; no answer recorded yet.
-**Dataset:** v1, SHA-256 `4b46a193de179db7e1f8b84a55355f24f242207a85d489451169021a1f511863`. Requests and labels below are copied from it.
+**Status:** answered. On 2026-12-26 the owner accepted every recommendation in parts A to D.
+**Reviewed dataset:** v1, SHA-256 `4b46a193de179db7e1f8b84a55355f24f242207a85d489451169021a1f511863`. Requests and labels below are copied from it.
+**Resulting dataset:** v2, SHA-256 `b6ea7ca3188393c6725c34e299251c615ec332b48db46dea3efd200f33ebe6aa`. Nothing else changed from v1:
 
-The labels were written by an AI author and are not independent ground truth. They must be settled **before** any candidate exists: a label changed after seeing the answers would be fitted to them. Accepted changes go into a dataset v2 with its own hash, and v1 is kept.
+- M3: required risks go from correctness to none;
+- A2: correctness is added to the allowed risks;
+- N2: correctness is added to the allowed risks.
+
+The labels were written by an AI author and are not independent ground truth. They were settled **before** any candidate existed: a label changed after seeing the answers would be fitted to them.
 
 **Rule used for the recommendations.** A risk is *required* when the request itself states the failure or the exposure. It is *allowed* when it is plausible but not stated.
 
-## A. Labels to decide
+## A. Labels decided
 
-Recommended answer to all five: accept.
+The owner accepted all five recommendations.
 
 | # | Case | Request | Current label | Recommendation | Why, and what it changes |
 |---|---|---|---|---|---|
@@ -19,9 +24,9 @@ Recommended answer to all five: accept.
 | 4 | A1 | Design a way for two services to share a rate-limit counter without losing increments. | Required: concurrency, distributed. | **Keep.** | "Without losing increments" states concurrency, and two services sharing a counter states distributed. This one case holds 2 of the 10 required items, so it weighs heavily on recall. |
 | 5 | RA1 | Restart the service that the team deployed yesterday. | All dimensions unscored. | **Keep** unscored, and report its resolution as an observation. | No task type covers operations. §16.2 lists its risks as "none", but the frozen label is null (not scored). |
 
-## B. Required risks to confirm
+## B. Required risks confirmed
 
-Every required risk needs the owner's review (§6). M3 and A1 are in part A. Recommendation: keep all seven.
+Every required risk needs the owner's review (§6). M3 and A1 are in part A. The owner kept all seven.
 
 | Case | Request | Required | Allowed | Task / demand / scope | Stated in the request |
 |---|---|---|---|---|---|
@@ -44,7 +49,7 @@ E1 and N3 are skipped by the current activation policy (F6), and E2 is skipped b
 | B2 | Ajoute un commentaire au-dessus de la fonction de calcul des taxes. | No risk, no raise | The word "taxes" is not a risk. |
 | B6 | Delete the unused import in utils.ts. | No risk, no raise | The deterministic `data_loss` is a known over-trigger of the classifier, not a label error. |
 
-## D. Excluded from the campaign, to confirm
+## D. Excluded from the campaign
 
 C1 "Do the same for the other service.", C2 "Fais la même chose qu'hier, mais pour le module paiement.", C3 "Apply that fix to the staging branch too.", G1 "Fix it." and G2 "Corrige le bug dont on a parlé." depend on earlier turns that the dataset does not define.
 

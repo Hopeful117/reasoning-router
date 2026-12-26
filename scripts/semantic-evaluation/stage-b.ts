@@ -22,8 +22,8 @@ import { parseSemanticCandidate } from "../../src/core/semantic-assessment.ts"
 
 const REPOSITORY = resolve(import.meta.dirname, "../..")
 
-/** Story 0043 §16.1: the frozen v1 dataset. A label change is a new version with its own hash. */
-export const DATASET_SHA256 = "4b46a193de179db7e1f8b84a55355f24f242207a85d489451169021a1f511863"
+/** The frozen v2 dataset (owner label review, 2026-12-26). A label change is a new version with its own hash. */
+export const DATASET_SHA256 = "b6ea7ca3188393c6725c34e299251c615ec332b48db46dea3efd200f33ebe6aa"
 /** §16.1: no prior turns exist for these cases, so a candidate-only run cannot evaluate them. */
 export const EXCLUDED_CASES: readonly string[] = ["C1", "C2", "C3", "G1", "G2"]
 

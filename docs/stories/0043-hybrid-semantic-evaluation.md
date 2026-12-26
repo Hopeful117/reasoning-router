@@ -548,9 +548,9 @@ The thresholds below are proposals. With about 20–25 scored cases, every rate 
 
 ### 17.1 Status
 - The harness and its fake-API tests are in the repository. No provider request was made. `LIVE_AUTHORIZATION` in `scripts/semantic-evaluation/stage-b.ts` is `null`, so a live run is refused.
-- The frozen dataset was re-verified: 30 cases, SHA-256 `4b46a193de179db7e1f8b84a55355f24f242207a85d489451169021a1f511863`. It stays outside Git and no label was changed.
-- The label review is in [0043-label-review.md](0043-label-review.md). It awaits the owner's answers.
-- An uncommitted draft on the owner's machine records that C1–C3 and G1–G2 are excluded and that raw content is kept for seven days after the campaign. The harness applies the exclusion. **Both need the owner's confirmation**, because Git holds no record of them.
+- The owner answered the [label review](0043-label-review.md) on 2026-12-26 and accepted every recommendation. The campaign uses dataset **v2**, SHA-256 `b6ea7ca3188393c6725c34e299251c615ec332b48db46dea3efd200f33ebe6aa`: three labels changed (M3, A2, N2), and required-risk items go from 10 to 9. v1 (`4b46a193de179db7e1f8b84a55355f24f242207a85d489451169021a1f511863`) is kept. Both files stay outside Git.
+- C1–C3 and G1–G2 are excluded, by the same decision.
+- An uncommitted draft on the owner's machine records that raw content is kept for seven days after the campaign. **This needs the owner's confirmation**, because Git holds no other record of it.
 
 ### 17.2 Harness
 
@@ -592,7 +592,6 @@ npm run evaluate:stage-b -- replay --cases <cases.json> --out <dir>
 - The real 25 cases ran through the command line against the local fake: 25 requests received, 25 candidates recorded. A relaunch and a resume sent none. The fake's answers are scripted, so their scores mean nothing.
 
 ### 17.5 Owner decisions before a live run
-1. Answer the label review. A change creates dataset v2 with its own hash.
-2. Confirm the exclusion of C1–C3 and G1–G2, and the retention period.
-3. Set the thresholds of §16.6.
-4. Authorize the campaign explicitly. The authorization is then recorded in `LIVE_AUTHORIZATION` through a reviewed change. **It is not given by this section.**
+1. Confirm the retention period.
+2. Set the thresholds of §16.6.
+3. Authorize the campaign explicitly. The authorization is then recorded in `LIVE_AUTHORIZATION` through a reviewed change. **It is not given by this section.**
