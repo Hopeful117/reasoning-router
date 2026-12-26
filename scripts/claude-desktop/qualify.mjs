@@ -167,8 +167,11 @@ const profiles = (requests) => requests.map((r) => `${modelOf(r)}/${effortOf(r)}
 // Story 0014: model and effort routing for owner-enabled targets.
 const HAIKU = "claude-haiku-5-5"
 const SONNET = "claude-sonnet-5-5"
+const SONNET_56 = "claude-sonnet-5-6"
+const OPUS_56 = "claude-opus-5-6"
 const UNSUPPORTED_MODEL = "claude-opus-5"
 const ALL_TARGETS = { enableHaiku55: true, enableSonnet55: true, enableOpus55: true, modelSwitchContextLimit: 100000 }
+const ALL_TARGETS_56 = { ...ALL_TARGETS, enableSonnet56: true, enableOpus56: true }
 const README_PROMPT = "Open README.md and summarize it in detail."
 const COMPLEX_PROMPT = "Refactor the payment module across services, add migrations and tests, and handle rollback safely."
 const RENAME_PROMPT = "Rename getUser to fetchUser across all 40 files in the repository."
@@ -447,6 +450,66 @@ const SCENARIOS = [
       ok(status !== null, "status reports effort only on native Haiku 5.5")
       const requests = messageRequests(out[2].requests)
       ok(status !== null && requests.length >= 1 && requests.every((r) => modelOf(r) === HAIKU && effortOf(r) === status[1]), `serialized ${profiles(requests)} all ${HAIKU}/${status?.[1]}`)
+    },
+  },
+  {
+    name: "0046 AUTO routes a native Opus 5.6 session to Haiku 5.5",
+    model: OPUS_56,
+    options: ALL_TARGETS_56,
+    steps: routedSteps(README_PROMPT),
+    check: (out, ok) => {
+      const requests = messageRequests(out[2].requests)
+      ok(requests.length >= 2 && requests.every((r) => modelOf(r) === HAIKU && effortOf(r) === "medium"), `serialized ${profiles(requests)} all ${HAIKU}/medium`)
+      ok(messageRequests(out[0].requests).every((r) => modelOf(r) === OPUS_56), "the MANUAL turn before stayed on native Opus 5.6")
+      ok(/native Opus 5\.6 \/ medium/.test(out[3].text), "status shows the native Opus 5.6 profile")
+    },
+  },
+  {
+    name: "0046 with Sonnet 5.5 and 5.6 enabled, AUTO requests Sonnet 5.6, serialized like a native session",
+    model: OPUS_56,
+    options: ALL_TARGETS_56,
+    baseline: { name: "native Sonnet 5.6 baseline", model: SONNET_56, effort: "medium", steps: [{ send: COMPLEX_PROMPT }] },
+    steps: routedSteps(COMPLEX_PROMPT),
+    check: (out, ok, base) => {
+      const requests = messageRequests(out[2].requests)
+      ok(requests.length >= 1 && requests.every((r) => modelOf(r) === SONNET_56 && effortOf(r) === "medium"), `serialized ${profiles(requests)} all ${SONNET_56}/medium`)
+      const native = messageRequests(base[0].requests)
+      ok(native.length > 0 && requests.every((r) => requestShape(r) === requestShape(native[0])), "thinking, effort placement, tool list and betas equal the native Sonnet 5.6 session's")
+      ok(/Sonnet 5\.6 \/ medium requested \(native Opus 5\.6 \/ medium\)/.test(out[3].text), "status shows the Sonnet 5.6 profile")
+    },
+  },
+  {
+    name: "0046 AUTO routes an ADVANCED prompt from a native Haiku 5.5 session to Opus 5.6 / high",
+    model: HAIKU,
+    options: ALL_TARGETS_56,
+    steps: routedSteps(ADVANCED_PROMPT),
+    check: (out, ok) => {
+      const requests = messageRequests(out[2].requests)
+      ok(requests.length >= 1 && requests.every((r) => modelOf(r) === OPUS_56 && effortOf(r) === "high"), `serialized ${profiles(requests)} all ${OPUS_56}/high`)
+    },
+  },
+  ...[[OPUS_56, "Opus 5\\.6"], [SONNET_56, "Sonnet 5\\.6"]].map(([model, label]) => ({
+    name: `0046 with no target enabled, a native ${model} session is effort only`,
+    model,
+    steps: routedSteps(README_PROMPT),
+    check: (out, ok) => {
+      const requests = messageRequests(out[2].requests)
+      ok(requests.length >= 2 && requests.every((r) => modelOf(r) === model && effortOf(r) === "low"), `serialized ${profiles(requests)} all ${model}/low`)
+      ok(new RegExp(`effort only: ${label} / low`).test(out[3].text), "status reports effort only on the native model")
+    },
+  })),
+  {
+    name: "0046 an unavailable Sonnet 5.6 is latched and the next turn uses the enabled Sonnet 5.5",
+    model: OPUS_56,
+    options: ALL_TARGETS_56,
+    api: { unavailableModels: [SONNET_56] },
+    steps: [...routedSteps(COMPLEX_PROMPT).slice(0, 3), { send: COMPLEX_PROMPT }, { send: "/reasoning-router status" }],
+    check: (out, ok) => {
+      const first = messageRequests(out[2].requests)
+      const second = messageRequests(out[3].requests)
+      ok(first.some((r) => modelOf(r) === SONNET_56 && r.reply === "not_found"), `routed turn requested ${profiles(first)}, answered not_found`)
+      ok(second.length >= 1 && second.every((r) => modelOf(r) === SONNET), `next turn serialized ${profiles(second)} all ${SONNET}`)
+      ok(/unavailable targets Sonnet 5\.6/.test(out[4].text), "status lists only the latched version")
     },
   },
   {

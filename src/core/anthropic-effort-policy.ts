@@ -21,9 +21,16 @@ export const ANTHROPIC_AUTO_TARGET = {
 /**
  * Native models on which the effort-only fallback is qualified (owner decision, 2026-12-10, extending
  * Story 0014 D8). Each is documented with the same effort levels (low through max) in the Claude Code
- * model configuration; qualification uses the local fake API, not provider acceptance.
+ * model configuration; qualification uses the local fake API, not provider acceptance. Story 0046 adds
+ * the 5.6 models, documented with the same levels.
  */
-export const ANTHROPIC_EFFORT_ONLY_MODELS = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"] as const
+export const ANTHROPIC_EFFORT_ONLY_MODELS = [
+  "claude-opus-5-6",
+  "claude-opus-5-5",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-5",
+  "claude-haiku-5-5",
+] as const
 
 export type AnthropicTargetEffort = Exclude<AnthropicEffort, "max">
 
