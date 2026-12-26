@@ -1,6 +1,6 @@
 # Story 0029 — Option-selection continuation
 
-**Status:** GATE 1 APPROVED (2026-12-10, owner "Oui, approuver": D1–D4 as recommended, Section 9). GATE 2 AUTHORIZED and IMPLEMENTED locally (2026-12-10, Section 11): uncommitted, not installed, not pushed, not merged. Owner acceptance is pending.
+**Status:** GATE 1 APPROVED (2026-12-10, owner "Oui, approuver": D1–D4 as recommended, Section 9). GATE 2 AUTHORIZED and IMPLEMENTED (2026-12-10, Sections 11 and 12). MERGED to `main` 2026-12-10 via PR #60 (commit `e6c941b`, merge commit `288df7f`). RELEASED in Claude Desktop plugin 0.6.3 (2026-12-10, tag `claude-desktop-v0.6.3` on `b19b81c`). Owner acceptance is not recorded. Later sections that say "uncommitted" or "not committed" describe the state when they were written and are kept as history.
 **Origin:** Story 0028 Measurement B (section 7b): 20 of 20 explicit option selections were `uncertain`.
 **Reference revision:** `origin/main` `6d79f4b`.
 **Related:** [Story 0017](0017-context-aware-assessment.md) (D2 approvals, D3 references), [Story 0028](0028-continuity-approval-evaluation.md), [ADR 0002](../decisions/0002-shared-task-intelligence-architecture.md).

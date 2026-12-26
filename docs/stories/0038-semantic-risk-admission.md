@@ -3,7 +3,7 @@
 **Status:** **ACCEPTED by the owner** within its documented implementation and validation scope (decisions 1–6 at their recorded defaults, §11). Gate 2 approved, implemented, committed (`6a5159d`) and merged in PR #75 (merge commit `2c93341eb6f5ff2e9c61c4cb8166dad4188974cf`). Limitations preserved: known under-admission cases remain; the Anthropic any-admitted-risk floor (decision 5) is unchanged and needs a separate Story; live effect is unmeasured.
 **Earlier status (history):** "Owner acceptance is pending; formal closure is not recorded." Validation was offline and fake-API only; no live inference. (The earlier phrase "not committed" in this status was accurate before the commit and is kept as history.)
 **Base:** `origin/main` at `6446199fa999ac66e29c51f7cf54634da6511027` (PR #74 merged Story 0037).
-**Branch:** `story/0038-semantic-risk-admission` (no commits beyond base).
+**Branch:** `story/0038-semantic-risk-admission` (merged via PR #75, merge commit `2c93341`).
 
 ## 1. Objective
 
