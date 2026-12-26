@@ -1,9 +1,10 @@
 /**
  * Story 0035 Increment B: Claude Desktop SHADOW adapter over `$.model.complete`.
  *
- * SHADOW only observes. The primary routing decision is computed before and independently of this
- * module; the comparison it returns is recorded for display and is never applied. Every failure
- * maps to a finite outcome code and falls back to the deterministic result.
+ * This module only observes: it returns a comparison for display and the candidate's demand code. The
+ * correlator applies that demand only when `semanticRouting` is on and only to raise (Story 0044);
+ * nothing else of the candidate reaches routing. Every failure maps to a finite outcome code and falls
+ * back to the deterministic result.
  *
  * Lifecycle guarantees, all volatile and session-scoped:
  * - one invocation per eligible main-loop turn (duplicate `turn.start` for the same turn is skipped);
@@ -25,7 +26,7 @@ import {
   type UncertaintyResolution,
 } from "../../core/semantic-assessment.ts"
 import { decideSemanticActivation, type SkipReason } from "../../core/semantic-activation.ts"
-import type { TaskAssessment } from "../../core/task-assessment.ts"
+import type { ReasoningDemand, TaskAssessment } from "../../core/task-assessment.ts"
 import type { ContextMessage } from "../../core/classification.ts"
 
 /** O-6: the approved candidate target. No substitution if the host refuses it. */
@@ -77,6 +78,8 @@ export type SemanticTurnSummary = {
   /** Story 0041: finite skip reason, present only for `skipped_policy`. */
   policyReason?: SkipReason
   comparison?: ShadowComparison
+  /** Story 0044: the valid, on-time candidate's demand. No other candidate dimension is carried for routing. */
+  candidateDemand?: ReasoningDemand
   /** Reported usage of this turn's response, when the host returned one. */
   usage?: SemanticUsage
 }
@@ -333,7 +336,11 @@ export class SemanticShadow {
     this.failures = 0
     this.count("candidate")
     const priorEntries = input.messages?.filter((m) => m.role !== "tool").length ?? 0
-    return { outcome: "candidate", comparison: compareShadow(input.assessment, parsed.value, priorEntries) }
+    return {
+      outcome: "candidate",
+      comparison: compareShadow(input.assessment, parsed.value, priorEntries),
+      candidateDemand: parsed.value.reasoningDemand,
+    }
   }
 
   private failed(outcome: SemanticOutcome): SemanticTurnSummary {
@@ -352,15 +359,20 @@ export class SemanticShadow {
   }
 }
 
-/** Status line for the session's SHADOW state. Finite codes and counts only. */
-export function describeSemanticState(enabled: boolean, shadow: SemanticShadow): string {
-  if (!enabled) return "Semantic SHADOW: off (default). No auxiliary model call is made."
+/** What the owner enabled: comparison only (`shadow`), or a higher demand applied to routing (`routing`, Story 0044). */
+export type SemanticUse = "off" | "shadow" | "routing"
+
+/** Status line for the session's semantic state. Finite codes and counts only. */
+export function describeSemanticState(use: SemanticUse, shadow: SemanticShadow): string {
+  if (use === "off") return "Semantic SHADOW: off (default). No auxiliary model call is made."
   const { invocations, remaining, breakerOpen, breakerReason, inFlight, counts, policySkips, usage, usageResponses } = shadow.state
   const breaker = breakerOpen ? `open (${breakerReason})` : "closed"
   const outcomes = [...counts].map(([outcome, n]) => `${outcome} ${n}`).join(", ") || "none yet"
   const policy = [...policySkips].map(([reason, n]) => `${reason} ${n}`).join(", ") || "none"
   return [
-    `Semantic SHADOW: on. Hypothetical comparison only; routing is unchanged.`,
+    use === "routing"
+      ? "Semantic routing: on. A valid Haiku 5.5 assessment may only raise the reasoning demand; its scope, risks and task type are never applied."
+      : "Semantic SHADOW: on. Hypothetical comparison only; routing is unchanged.",
     `Invocations ${invocations} of ${SEMANTIC_INVOCATION_LIMIT} (${remaining} remaining); breaker ${breaker}; ${inFlight ? "one invocation still in flight" : "none in flight"}.`,
     `Outcomes: ${outcomes}.`,
     `Policy skips (no call made): ${policy}.`,
@@ -385,16 +397,18 @@ function describeResolution(comparison: ShadowComparison | undefined): string {
   return ` Resolution: not proposed (${resolution.reason}).`
 }
 
-/** Latest turn's SHADOW comparison, labelled as hypothetical. */
-export function describeSemanticTurn(summary: SemanticTurnSummary | undefined): string | undefined {
+/** Latest turn's comparison, labelled as hypothetical, or with what may be applied when routing uses it. */
+export function describeSemanticTurn(summary: SemanticTurnSummary | undefined, use: SemanticUse = "shadow"): string | undefined {
   if (summary === undefined) return undefined
   const usage = summary.usage === undefined ? "" : ` Usage: ${describeUsage(summary.usage)}.`
+  const name = use === "routing" ? "semantic assessment" : "semantic SHADOW"
   if (summary.comparison === undefined || summary.comparison.kind !== "compared") {
     const policy = summary.policyReason === undefined ? "" : ` (${summary.policyReason})`
-    return `Latest turn semantic SHADOW: ${summary.outcome}${policy} (not compared).${describeResolution(summary.comparison)}${usage}`
+    return `Latest turn ${name}: ${summary.outcome}${policy} (not compared).${describeResolution(summary.comparison)}${usage}`
   }
   const c = summary.comparison
   // Story 0038: non-admitted candidate risks stay visible as finite codes; they are never applied.
   const notAdmitted = c.risksNotAdmitted.length > 0 ? ` (not admitted: ${c.risksNotAdmitted.join(", ")})` : ""
-  return `Latest turn semantic SHADOW (hypothetical, not applied): demand ${c.reasoningDemand}, scope ${c.scope}, risks ${c.risks}${notAdmitted}, task type ${c.taskType}, uncertainty ${c.uncertainty}, profile ${c.profile}.${usage}`
+  const label = use === "routing" ? "only a higher demand can be applied" : "hypothetical, not applied"
+  return `Latest turn ${name} (${label}): demand ${c.reasoningDemand}, scope ${c.scope}, risks ${c.risks}${notAdmitted}, task type ${c.taskType}, uncertainty ${c.uncertainty}, ${use === "routing" ? "profile with every dimension" : "profile"} ${c.profile}.${usage}`
 }

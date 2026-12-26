@@ -263,7 +263,7 @@ test("the status line reports usage numbers only", async () => {
   const shadow = new SemanticShadow()
   const { call } = fakeComplete([ok({ isAnswered: true, text: CANDIDATE, usage: USAGE })])
   await shadow.run(turn("s1"), call)
-  const text = describeSemanticState(true, shadow)
+  const text = describeSemanticState("shadow", shadow)
   assert.ok(text.includes("Reported auxiliary usage (1 responses): input 120, output 18, cache read 4, cache creation 0"))
   assert.ok(!text.includes("Refactor"), "no request text in the status")
 })

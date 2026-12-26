@@ -1,10 +1,10 @@
 /**
- * Story 0044 Increment 0: what routing would do if a candidate could raise demand and scope, never risks.
- * Offline scoring of recorded candidates; nothing here is used by the product.
+ * Story 0044: offline scoring of recorded candidates with the product's own raise (`raiseDemand`): demand only,
+ * never scope or risks.
  */
 import { recommendAnthropicProfile } from "../../src/core/anthropic-profile-policy.ts"
 import { decideSemanticActivation } from "../../src/core/semantic-activation.ts"
-import { overlayCandidate, parseSemanticCandidate } from "../../src/core/semantic-assessment.ts"
+import { parseSemanticCandidate, raiseDemand } from "../../src/core/semantic-assessment.ts"
 import { assessTask, type ReasoningDemand, type TaskAssessment } from "../../src/core/task-assessment.ts"
 import type { Ratio } from "./replay.ts"
 import type { EvaluationCase } from "./stage-b.ts"
@@ -23,7 +23,7 @@ export function scoreDemandRouting(cases: readonly EvaluationCase[], texts: Read
     const before = assessTask({ request: { text: request } })
     const parsed = parseSemanticCandidate(texts.get(id))
     if (!parsed.ok || before.status !== "assessed" || label.demand_allowed === null || decideSemanticActivation(before).kind !== "invoke") return []
-    const after = overlayCandidate(before, { ...parsed.value, risks: [] })
+    const after = raiseDemand(before, parsed.value.reasoningDemand)
     const ranks = label.demand_allowed.map(rank)
     return [{
       id, before, after, lowest: Math.min(...ranks), highest: Math.max(...ranks),

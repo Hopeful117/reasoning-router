@@ -38,6 +38,12 @@
       "title": "Semantic SHADOW (experimental)",
       "description": "Sends the current request and bounded conversation to the Claude 5.5 Haiku model on each eligible turn to compare a semantic assessment with the deterministic one. It never changes routing. Each turn may add one model call against your usage. Off by default.",
       "default": false
+    },
+    "semanticRouting": {
+      "type": "boolean",
+      "title": "Semantic routing: raise demand (experimental)",
+      "description": "Sends the current request and bounded conversation to the Claude 5.5 Haiku model on each eligible turn. In AUTO, its answer may raise the reasoning demand used to choose the model and effort; it never lowers it, and its scope, risks and task type are never applied. Each turn may add one model call and up to about 2 seconds, and a raised turn uses a more expensive profile. Off by default.",
+      "default": false
     }
   }
 }
