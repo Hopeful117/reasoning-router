@@ -10,7 +10,7 @@ Please do not include credentials, private prompts, or sensitive repository cont
 
 ## Data handling
 
-The intended initial design performs deterministic local classification and does not persist raw prompts or send them to an additional classification service. This is a design goal, not a claim about an existing implementation.
+The intended initial design performs deterministic local classification and does not persist raw prompts or send them to an additional classification service. This is a design goal, not a claim about an existing implementation. One opt-in exception exists: the Claude Desktop plugin option `semanticShadow` (from 0.7.0, off by default) sends the current request and the bounded conversation to `claude-haiku-5-5` for a comparison that never changes routing.
 
 ## Dependencies
 
