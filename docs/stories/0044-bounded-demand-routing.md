@@ -24,7 +24,7 @@
 ## 2. What Stage B says about this path
 
 - On the assessed subset, the candidate's demand is right in 15 of 16 cases and its scope in 15 of 16 (Story 0043 §18.2).
-- **At most 2 of the 25 cases would change profile** (A1 and A2), and only if Haiku answered `very_high` for them. The aggregate report cannot tell; the raw candidates can. `very_high` is within the labels of both cases, so neither would be an unnecessary escalation.
+- **None of the 25 cases would change profile.** The aggregate report left A1 and A2 open. The recorded answers, read on 2026-12-26, give `high` for both, which is already the deterministic demand.
 - The one useful scope finding (A2) changes no profile by itself.
 - **The dataset has no assessed case whose deterministic demand is too low.** The four wrong ones are too high, and this path can only raise. Stage B therefore shows no harm and **no demonstrated benefit**.
 
@@ -51,7 +51,7 @@
 
 | Increment | Content | Authorization |
 |---|---|---|
-| **0. Measure the benefit** | Read the A1 and A2 demand from the recorded candidates. Write about 20 labelled cases, including requests whose demand the rules underestimate and benign requests that must not be raised. Run the deterministic side offline. | Offline: covered by a Gate 2 approval of Increment 0. The Haiku calls need a separate approval. |
+| **0. Measure the benefit** | Read the A1 and A2 demand from the recorded candidates (done, §2). Write about 20 labelled cases, including requests whose demand the rules underestimate and benign requests that must not be raised. Run the deterministic side offline. | Offline: covered by a Gate 2 approval of Increment 0. The Haiku calls need a separate approval. |
 | **1. Implement, off by default** | A core function without risks, the option, the status line, tests and `npm run qualify:claude` against the fake API | Separate |
 | **2. Live qualification** | A few real turns in Claude Desktop, then the owner's decision on a release | Separate |
 
