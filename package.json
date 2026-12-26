@@ -47,6 +47,7 @@
     "evaluate:classification": "node --experimental-strip-types scripts/classification-calibration/cli.ts",
     "evaluate:classification:story0012": "node --experimental-strip-types scripts/classification-calibration/story0012-cli.ts",
     "benchmark": "node --experimental-strip-types scripts/classification-calibration/story0012-benchmark.ts",
+    "evaluate:stage-b": "node --experimental-strip-types scripts/semantic-evaluation/cli.ts",
     "test:integration:server": "npm run build:gui && node scripts/story0004-server-proof.mjs",
     "test:integration:tui": "npm run build:gui && node scripts/story0004-server-proof.mjs --tui"
   },
