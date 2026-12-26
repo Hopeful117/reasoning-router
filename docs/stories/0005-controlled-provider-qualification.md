@@ -1,6 +1,6 @@
 # Story 0005 — Controlled Provider Qualification
 
-**Status:** GATE 1 PROPOSAL — OWNER REVIEW REQUIRED — NO IMPLEMENTATION AUTHORIZED
+**Status:** SUSPENDED — RUNTIME QUALIFICATION BLOCKED. This file on `main` is the original Gate 1 proposal; the later record is on the unmerged branch `story/0005-controlled-provider-qualification` (`587101f`).
 **Depends on:** Story 0003 — ACCEPTED WITH DOCUMENTED LIMITATIONS; Story 0004 — ACCEPTED WITH DOCUMENTED LIMITATIONS
 
 ## Objective

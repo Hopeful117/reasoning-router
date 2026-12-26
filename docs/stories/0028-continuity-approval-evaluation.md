@@ -1,6 +1,6 @@
 # Story 0028 — Continuity and option-selection evaluation
 
-**Status:** GATE 1 APPROVED (2026-12-10, owner: D1–D3 as recommended, Section 7). Gate 2 is **not** authorized by this approval. No implementation, installation, commit, push or merge.
+**Status:** GATE 1 APPROVED (2026-12-10, owner: D1–D3 as recommended, Section 7). Gate 2 is **not** authorized by this approval. No implementation. Document merged via PR #60 (merge commit `288df7f`).
 **Origin:** Story 0027 Section 5 (approved 2026-12-10 as a small separate Story, D2).
 **Reference revision:** `origin/main` `6d79f4b`.
 **Related:** [Story 0017](0017-context-aware-assessment.md) (D2 approvals, D3 references), [Story 0027](0027-task-lifecycle-awareness.md), [ADR 0002](../decisions/0002-shared-task-intelligence-architecture.md).

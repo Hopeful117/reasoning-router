@@ -1,6 +1,6 @@
 # Story 0008 — Classifier Accuracy and Safety Improvements
 
-**Status:** OWNER ACCEPTED — FINAL IMPLEMENTATION REVIEW IN PROGRESS
+**Status:** OWNER ACCEPTED (2026-12-04, Section 18) — MERGED to `main` 2026-12-04 via PR #7 (merge commit `e335d36`)
 **Depends on:** Story 0002 — ACCEPTED WITH DOCUMENTED LIMITATIONS; Story 0007 — ACCEPTED AS EVALUATION AND CALIBRATION INFRASTRUCTURE
 **Independent of:** Story 0005 — SUSPENDED; no provider/runtime qualification is in scope
 

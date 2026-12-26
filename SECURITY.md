@@ -2,7 +2,7 @@
 
 ## Current support
 
-Reasoning Router is an early-stage project with no released or supported runtime implementation yet. Security fixes and support commitments for releases will be published here when releases exist.
+Reasoning Router is an early-stage project. The Claude Desktop plugin has been released since 0.2.0 (2026-12-08); the latest release is 0.6.4 (2026-12-10, see [CHANGELOG](CHANGELOG.md)). The OpenCode adapter is unreleased. No security-fix or support commitment has been published for any release; commitments will be published here if they are made.
 
 ## Reporting a concern
 

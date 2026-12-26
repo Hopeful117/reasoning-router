@@ -4,14 +4,12 @@ Notable changes to Reasoning Router will be documented here. The Claude Desktop 
 
 ## Unreleased
 
-- [Story 0029](docs/stories/0029-option-selection-continuation.md) (merged via PR #60): a short choice of a numbered option the prior assistant message enumerated resolves to the prior request.
-
 - [Story 0022](docs/stories/0022-multidimensional-openai-routing.md): multidimensional OpenAI routing in the OpenCode adapter, an unreleased development capability.
   - OpenCode AUTO (effort only, exact Luna route, model preserved): effort follows reasoning demand; any engaged risk keeps at least `xhigh`; `max` stays reserved for the EXPERT projection. Breadth no longer raises effort.
   - OpenAI ADVISOR: the recommended model follows capability need (deliberation base, Sol 6.2 for engaged risk, Astra 6.2 for EXPERT) and effort follows demand on that model's scale, capped at `high`. New rationale text.
   - On the V1.2 calibration and Story 0012 corpora, 12 of 115 classified records change AUTO effort and 12 change ADVISOR profile; no task with an engaged risk gets a lower AUTO effort. OpenCode runtime behavior is not qualified. The Claude Desktop plugin is unchanged (its bundle is byte-identical to 0.4.0).
 
-## Claude Desktop plugin 0.6.4 — prepared, not published
+## Claude Desktop plugin 0.6.4 — 2026-12-10
 
 Bundles [Story 0030](docs/stories/0030-context-reference-defects.md) (merged via PR #63): approvals that name the proposed action now resolve to the prior request.
 
@@ -19,12 +17,13 @@ Bundles [Story 0030](docs/stories/0030-context-reference-defects.md) (merged via
 - Effect on AUTO: an approval of a high-demand proposal keeps its escalation (for example, Sonnet/high instead of Sonnet/medium for "Apply the proposed fix").
 - Qualified with `npm run qualify:claude` on Claude Code 2.1.335 (local fake API).
 - The same shared classifier change applies to OpenCode. The OpenCode evaluation is deferred by the owner; OpenCode routing for these phrasings is not measured in this release.
-- Not yet tagged, published or installed.
+- Release record: tag `claude-desktop-v0.6.4` and [GitHub release](https://github.com/Hopeful117/reasoning-router/releases/tag/claude-desktop-v0.6.4) published (merge `3729c9d`, PR #64). Installation into Claude Desktop and an owner-led runtime check are not recorded in this repository.
 
 ## Claude Desktop plugin 0.6.3 — 2026-12-10
 
 Bundles the Claude Desktop AUTO change of [Story 0029](docs/stories/0029-option-selection-continuation.md) (owner decision, extends Story 0014 D8). Routing for the other platforms is unchanged by this entry.
 
+- [Story 0029](docs/stories/0029-option-selection-continuation.md) (merged via PR #60): a short choice of a numbered option the prior assistant message enumerated resolves to the prior request.
 - Effort-only fallback now covers native Opus, Sonnet and Haiku 5.5 when a model switch is blocked or no target applies; other native models still preserve the request.
 - Qualified with `npm run qualify:claude` (two new scenarios for native Sonnet 5.5 and Haiku 5.5) on Claude Code 2.1.335 with a local fake API. Provider acceptance of effort on these models is not verified.
 - Release record: tag `claude-desktop-v0.6.3` and GitHub release published (merge `b19b81c`, PR #61). Installation into Claude Desktop and the owner-led runtime check are still pending.
@@ -38,15 +37,19 @@ Bundles [Story 0026](docs/stories/0026-native-panel-ux-and-usability.md) (PR #58
 - Activity shows one compact, prompt-free line per completed turn, newest first, limited to ten.
 - Desktop rendering was confirmed by the owner. Qualification passed on Claude Code 2.1.335 with a local fake API.
 
-Release record: the 0.6.1 release (tag `claude-desktop-v0.6.1`, `671d83c`) carries Story 0024 Increment 1 and Story 0025 Increments A to D. The naming and release record of the 0.5.x candidates are still an owner decision (Story 0026 D8).
+Release record: the 0.6.1 release (tag `claude-desktop-v0.6.1`, `671d83c`) carries Story 0024 Increment 1 and Story 0025 Increments A to D. Of the 0.5.x candidates, only 0.5.1 was tagged and released; 0.5.0 was not (see their entries below).
 
-## Claude Desktop plugin 0.5.1 — candidate (not yet released)
+## Claude Desktop plugin 0.5.1 — 2026-12-10
+
+Git tag `claude-desktop-v0.5.1` (on `64d1219`, PR #50) and [GitHub release](https://github.com/Hopeful117/reasoning-router/releases/tag/claude-desktop-v0.5.1). First release that contains the 0.5.0 candidate changes below.
 
 - New `/reasoning-router help` lists every subcommand, including `observe on|off`, with one line each. It is display-only: no inference, no state change, and no routing change.
 - An invalid argument now points to `help`.
 - No routing policy, classifier, guard, `userConfig`, or OpenCode change.
 
-## Claude Desktop plugin 0.5.0 — release candidate (not yet released)
+## Claude Desktop plugin 0.5.0 — release candidate, never released
+
+Prepared in PR #49 (merge commit `4a468ea`). It has no tag or GitHub release of its own; its changes were first released in 0.5.1.
 
 Bundles [Story 0023](docs/stories/0023-routing-observability.md) (PR #48, merge commit `9fd5609`): opt-in, volatile routing observation for the current session. Routing is unchanged.
 

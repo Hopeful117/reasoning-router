@@ -1,10 +1,10 @@
 # Engineering Story 0016 — Task Assessment Contract and Import Boundary
 
-**Status:** GATE 1 APPROVED 2026-12-08 (decisions D1–D9 as recommended; Section 10). ACCEPTED by the owner 2026-12-08 after Gate 2 implementation and validation (Section 11). MERGED to `main` 2026-12-08 via PR #26 (merge commit `7ce18f1`). Not released.
+**Status:** GATE 1 APPROVED 2026-12-08 (decisions D1–D9 as recommended; Section 10). ACCEPTED by the owner 2026-12-08 after Gate 2 implementation and validation (Section 11). MERGED to `main` 2026-12-08 via PR #26 (merge commit `7ce18f1`). No dedicated release; the code first ships in Claude Desktop plugin 0.3.0 (2026-12-09).
 **Initiative:** Task Intelligence & Routing Quality
 **Platforms:** Claude Desktop and OpenCode (shared core only)
 **Reference revision:** `origin/main` `154ea8b`. Reference classifier: Story 0015, released in Claude Desktop plugin 0.2.2.
-**Depends on:** [ADR 0002](../decisions/0002-shared-task-intelligence-architecture.md) (accepted 2026-12-08; on branch `docs/adr-0002-task-intelligence`, not yet merged), [ADR 0001](../decisions/0001-claude-desktop-second-platform.md), [Story 0015](0015-shared-classifier-safety-hardening.md)
+**Depends on:** [ADR 0002](../decisions/0002-shared-task-intelligence-architecture.md) (accepted 2026-12-08; merged via PR #26 with this Story), [ADR 0001](../decisions/0001-claude-desktop-second-platform.md), [Story 0015](0015-shared-classifier-safety-hardening.md)
 
 ## 1. Objective and authorization boundary
 
