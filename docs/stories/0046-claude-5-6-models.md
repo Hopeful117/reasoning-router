@@ -1,6 +1,6 @@
 # Story 0046 — Claude 5.6 models in Claude Desktop routing
 
-**Status:** IMPLEMENTED (2026-12-26), not released. The owner authorized the work ("Oui, préparer le support 5.6") and chose the version rule of §3 on 2026-12-26. Acceptance is not recorded.
+**Status:** IMPLEMENTED (2026-12-26), released in plugin 0.8.0. One owner's check in Claude Desktop ran as expected (§7). The owner authorized the work ("Oui, préparer le support 5.6") and chose the version rule of §3 on 2026-12-26. Acceptance is not recorded.
 **Extends:** Story 0014 (catalog, targets, guards), Story 0021 (mapping), Story 0044 (raise).
 
 ## 1. Problem
@@ -31,7 +31,7 @@ There is no Haiku 5.6; Haiku 5.5 is the current Haiku. Claude Code needs 2.1.354
 - **Effort is not recalibrated.** Both versions of a tier share the Story 0021 effort row. Anthropic states that an effort level does not produce the same amount of thinking on 5.6 as on 5.5. Whether the row suits 5.6 is not measured.
 - **Reasoning is lost on some model changes.** Per Anthropic's migration guide, only Opus 5.6 among the routed models reads Opus 5.6 thinking blocks. A turn routed from Opus 5.6 to Sonnet or Haiku runs without the earlier reasoning blocks; the request still succeeds.
 - **Safety fallbacks.** Claude Code can answer a flagged Opus 5.6 or Sonnet 5.6 request with an older model. The existing check then stops overriding for that turn, and latches the target if the model was routed.
-- No live model call was made. Provider acceptance, account entitlement and Desktop rendering are not verified.
+- No live model call was made during implementation. See §7 for the later check.
 
 ## 5. Acceptance criteria and evidence
 
@@ -45,3 +45,17 @@ There is no Haiku 5.6; Haiku 5.5 is the current Haiku. Claude Code needs 2.1.354
 ## 6. Non-goals
 
 Release or tag, live evaluation, effort recalibration, upgrading a native 5.5 session to 5.6, Fable, OpenCode.
+
+## 7. Owner's check in Claude Desktop (2026-12-26)
+
+Run by the owner with plugin 0.8.0 (merge `8dc1cca`) in one session, native Opus 5.6 `medium`, AUTO, all five targets enabled, `semanticRouting` off. Source: two `/reasoning-router status` outputs pasted by the owner.
+
+| Turn | Assessment | Requested | Answered by |
+|---|---|---|---|
+| First status | Uncertain | Preserved | `claude-opus-5-6` |
+| Second status | STANDARD, `HIGH` confidence, demand `moderate` | Sonnet 5.6 `medium` | `claude-sonnet-5-6` |
+
+- **The change of model works in the app.** With both Sonnet versions enabled, 5.6 was requested, as decided in §3. No target was latched unavailable.
+- **Cache cost.** The session counted 2 model-switch turns, which wrote 60,467 cache tokens in total. The context estimate at the second decision was 60,399 tokens. The model-switch limit was the default, 100,000.
+
+**Limits.** One session, and one routed turn seen in detail. The effort is only the one requested. Opus 5.6 as a target, the fallback to 5.5 after a failure, and any gain in cost or answer quality were not checked live.

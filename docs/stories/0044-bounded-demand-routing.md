@@ -1,6 +1,6 @@
 # Story 0044 — Bounded hybrid routing: demand only
 
-**Status:** INCREMENT 1 IMPLEMENTED (2026-12-26), off by default, demand only (§10); merged (PR #90, merge `a4146e9`). One live check ran as expected (§11). Not released or activated. The owner chose to open the narrow path of Story 0043 §18.4. On 2026-12-26 the owner approved the **offline part of Increment 0** (§8). The authorized campaign of 22 Haiku calls ran once the same day: **the stop rule is met, continue** (§9). The owner then authorized **Increment 1, demand only**. Increment 2 ran once as a headless live check; Claude Desktop itself is not checked. §1 to §9 record the state before the implementation.
+**Status:** INCREMENT 1 IMPLEMENTED (2026-12-26), off by default, demand only (§10); merged (PR #90, merge `a4146e9`). One live check ran as expected (§11). Released in plugin 0.8.0, off by default. The owner chose to open the narrow path of Story 0043 §18.4. On 2026-12-26 the owner approved the **offline part of Increment 0** (§8). The authorized campaign of 22 Haiku calls ran once the same day: **the stop rule is met, continue** (§9). The owner then authorized **Increment 1, demand only**. Increment 2 ran once as a headless live check; Claude Desktop itself is not checked. §1 to §9 record the state before the implementation.
 **Base:** `main` at `4e62880`, plus Story 0043 §18.
 **Scope:** Let a validated Haiku candidate raise the **reasoning demand** used for Anthropic routing, on turns the activation policy already selects. Its scope, risks and task type never reach routing.
 

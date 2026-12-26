@@ -9,7 +9,7 @@ Notable changes to Reasoning Router will be documented here. The Claude Desktop 
   - OpenAI ADVISOR: the recommended model follows capability need (deliberation base, Sol 6.2 for engaged risk, Astra 6.2 for EXPERT) and effort follows demand on that model's scale, capped at `high`. New rationale text.
   - On the V1.2 calibration and Story 0012 corpora, 12 of 115 classified records change AUTO effort and 12 change ADVISOR profile; no task with an engaged risk gets a lower AUTO effort. OpenCode runtime behavior is not qualified. The Claude Desktop plugin is unchanged (its bundle is byte-identical to 0.4.0).
 
-## Claude Desktop plugin 0.8.0 — prepared, not published
+## Claude Desktop plugin 0.8.0 — 2026-12-26
 
 Bundles [Story 0044](docs/stories/0044-bounded-demand-routing.md) (PR #90) and [Story 0046](docs/stories/0046-claude-5-6-models.md) (PR #92): support for Opus 5.6 and Sonnet 5.6, and experimental demand-only semantic routing. The three new options are off by default.
 
@@ -20,9 +20,10 @@ Bundles [Story 0044](docs/stories/0044-bounded-demand-routing.md) (PR #90) and [
 - **New option `semanticRouting`, experimental and off by default:** in AUTO, a valid Haiku 5.5 assessment may raise the reasoning demand used to choose the model and effort. It never lowers it, and its scope, risks and task type are never applied. The requested model is never less capable than without the raise. `/reasoning-router status` shows the values before and after.
   - When enabled, it sends the current request and the bounded conversation to `claude-haiku-5-5`, with the same single call, 20-invocation session limit and requested 2-second deadline as `semanticShadow`. Each call counts against the user's usage, and a raised turn uses a more expensive profile. Any failure keeps the routing without the raise.
 - Options that existed in 0.7.0 keep their names, meanings and defaults.
-- Qualified with `npm run qualify:claude` on Claude Code 2.1.335 (reference) and 2.1.358 (local fake API, no paid inference). The fake API accepts any model, so the 2.1.335 run does not show that this version supports the 5.6 models. `semanticRouting` also gave the expected profile on 4 live requests in one headless Claude Code 2.1.358 session on 2026-12-26 (3 Haiku calls, 2 raises; PR #93). The 5.6 models have only been tested on the fake API.
-- Not verified: the Claude Desktop app with either feature, live acceptance of the 5.6 models by the provider, how often a raise happens in real use, and any gain in answer quality.
-- Not yet tagged, published or installed.
+- Qualified with `npm run qualify:claude` on Claude Code 2.1.335 (reference) and 2.1.358 (local fake API, no paid inference). The fake API accepts any model, so the 2.1.335 run does not show that this version supports the 5.6 models. `semanticRouting` also gave the expected profile on 4 live requests in one headless Claude Code 2.1.358 session on 2026-12-26 (3 Haiku calls, 2 raises; PR #93).
+- Owner's check in the Claude Desktop app (2026-12-26): from a native Opus 5.6 session, AUTO requested Sonnet 5.6 / medium and `claude-sonnet-5-6` answered ([Story 0046](docs/stories/0046-claude-5-6-models.md) §7).
+- Not verified: Opus 5.6 as a target outside the fake API, `semanticRouting` in the app, whether the provider applied the requested effort, how often a raise happens in real use, and any gain in answer quality.
+- Release record: tag `claude-desktop-v0.8.0` and [GitHub release](https://github.com/Hopeful117/reasoning-router/releases/tag/claude-desktop-v0.8.0) published (merge `8dc1cca`, PR #94). Rebuilt from a clean clone of that commit and requalified on Claude Code 2.1.335 and 2.1.358. Installed by the owner in Claude Desktop.
 
 ## Claude Desktop plugin 0.7.0 — 2026-12-26
 
