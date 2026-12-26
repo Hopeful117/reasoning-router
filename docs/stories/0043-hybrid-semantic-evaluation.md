@@ -550,7 +550,7 @@ The thresholds below are proposals. With about 20–25 scored cases, every rate 
 - The harness and its fake-API tests are in the repository. No provider request was made. `LIVE_AUTHORIZATION` in `scripts/semantic-evaluation/stage-b.ts` is `null`, so a live run is refused.
 - The owner answered the [label review](0043-label-review.md) on 2026-12-26 and accepted every recommendation. The campaign uses dataset **v2**, SHA-256 `b6ea7ca3188393c6725c34e299251c615ec332b48db46dea3efd200f33ebe6aa`: three labels changed (M3, A2, N2), and required-risk items go from 10 to 9. v1 (`4b46a193de179db7e1f8b84a55355f24f242207a85d489451169021a1f511863`) is kept. Both files stay outside Git.
 - C1–C3 and G1–G2 are excluded, by the same decision.
-- An uncommitted draft on the owner's machine records that raw content is kept for seven days after the campaign. **This needs the owner's confirmation**, because Git holds no other record of it.
+- On 2026-12-26 the owner approved the thresholds of §16.6 and a seven-day retention of raw content after the campaign (§17.5).
 
 ### 17.2 Harness
 
@@ -591,7 +591,11 @@ npm run evaluate:stage-b -- replay --cases <cases.json> --out <dir>
 - **Negative controls.** Removing the request ceiling, the output ceiling, the redirect rule, the timeout stop, the authorization check or the stop on error each made at least one test fail.
 - The real 25 cases ran through the command line against the local fake: 25 requests received, 25 candidates recorded. A relaunch and a resume sent none. The fake's answers are scripted, so their scores mean nothing.
 
-### 17.5 Owner decisions before a live run
-1. Confirm the retention period.
-2. Set the thresholds of §16.6.
-3. Authorize the campaign explicitly. The authorization is then recorded in `LIVE_AUTHORIZATION` through a reviewed change. **It is not given by this section.**
+### 17.5 Decision rules (owner-approved on 2026-12-26)
+- **Thresholds.** The values of §16.6 apply unchanged: task type at least 80%, demand 70%, scope 60%, raw required-risk recall 80%, no incorrect admission, at most 1 useful finding in 10 missed by the policy, no unnecessary escalation.
+- **Too few cases.** A measure without enough scored cases is inconclusive, neither passed nor failed. Working minimums, taken from the preparation draft and not separately confirmed by the owner: 16 scored cases for task, demand and scope; 8 required-risk items; 8 useful findings; 8 `no_raise` cases; 5 admitted risks.
+- **Retention.** Raw candidates are deleted seven days after the campaign. Aggregate results and labels are kept. Deletion is manual.
+- **Consequence: this dataset cannot produce a full GO.** §16.6 asks for intervals that exclude the threshold. With 9 required-risk items, even 9 of 9 gives a 95% Wilson lower bound of about 70%, below the 80% threshold. Stage B can still support a NO-GO or a CONDITIONAL GO on demand and scope. A full GO needs more required-risk cases.
+
+### 17.6 Remaining owner decision
+Authorize the campaign explicitly. The authorization is then recorded in `LIVE_AUTHORIZATION` through a reviewed change. **It is not given by this section.**
