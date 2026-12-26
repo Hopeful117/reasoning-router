@@ -1,6 +1,6 @@
 # Story 0045 — Transmitting the risks the candidate finds (Gate 1)
 
-**Status:** STOP RULE NOT MET (2026-12-26). The one authorized campaign ran (40 Haiku calls, §11): the proposed rules deliver 5 of 15 required risks, and 10 were needed. **Recommendation: keep the current admission table and close the Story; owner confirmation pending.** No production code, routing or prompt changed. Sections 2 to 6 are the proposal as it stood before the campaign.
+**Status:** CLOSED BY THE OWNER (2026-12-26), stop rule not met. The one authorized campaign ran (40 Haiku calls, §11): the proposed rules deliver 5 of 15 required risks, and 10 were needed. **The current admission table is kept.** No production code, routing or prompt changed. Sections 2 to 6 are the proposal as it stood before the campaign.
 **Base:** `main` at `4e62880`. Stage B results: Story 0043 §18.
 **Scope:** Explain why 6 of the 9 required risks found by Haiku in Stage B are not delivered (F5), propose admission rules that deliver them without admitting false alerts, and compare the rules offline.
 **Relation to Story 0044:** compatible. Story 0044 routes demand and scope only, and no candidate risk may reach a profile (its I1). The rules here change only which risks SHADOW reports as admitted.
@@ -133,7 +133,7 @@ E1 and N3: delivering them means calling the model on requests that seem to need
 - **D1.** Accept A + B + C with the demand guard as the one candidate to test (recommended), a smaller set, or stop here.
 - **D2.** Authorize the campaign of §6 step 2, at most 40 calls. **Authorized on 2026-12-26 for one campaign, now used.**
 - **D3.** Accept the stop rule of §6.
-- **D4.** Confirm the closure recommended in §11.
+- **D4.** Close the Story and keep the current rules: **confirmed on 2026-12-26.** D1 to D3 no longer apply.
 
 ## 11. Campaign results (live, 2026-12-26)
 
