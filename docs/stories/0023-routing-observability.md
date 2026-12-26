@@ -1,6 +1,6 @@
 # Engineering Story 0023 — Routing Observability & Efficiency
 
-**Status:** GATE 1 APPROVED 2026-12-10 (D1–D12 as recommended). GATE 2 AUTHORIZED and IMPLEMENTED 2026-12-10 (Section 13). COMMITTED as `a11677a`, pushed, PR #48 with the owner's approval, MERGED to `main` as `9fd5609` on 2026-12-10 (CI `validate` passed). Branch deleted with owner authorization. CLOSED FOR ROUTING OBSERVATION; Claude Desktop 0.5.0 release candidate prepared in Section 14, not installed and not released.
+**Status:** GATE 1 APPROVED 2026-12-10 (D1–D12 as recommended). GATE 2 AUTHORIZED and IMPLEMENTED 2026-12-10 (Section 13). COMMITTED as `a11677a`, pushed, PR #48 with the owner's approval, MERGED to `main` as `9fd5609` on 2026-12-10 (CI `validate` passed). Branch deleted with owner authorization. CLOSED FOR ROUTING OBSERVATION; RELEASED in Claude Desktop plugin 0.5.1 (2026-12-10, tag `claude-desktop-v0.5.1` on `64d1219`). The 0.5.0 release candidate of Section 14 was merged via PR #49 but never tagged or released.
 **Initiative:** Task Intelligence & Routing Quality (owner-approved roadmap, 2026-12-09, after step 3). Roadmap step 4, "Routing Effectiveness & Semantic Assessment", is the measurement goal this Story prepares.
 **Platforms:** Claude Desktop (priority: the only platform with a native observation surface in this repository). OpenCode runtime unchanged; a future OpenCode adapter is described in Section 4.8 only.
 **Reference revision:** `origin/main` `24fdc05` (Stories 0019–0022 merged; Claude Desktop plugin 0.4.0 released).

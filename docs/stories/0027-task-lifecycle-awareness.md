@@ -1,6 +1,6 @@
 # Story 0027 — Task lifecycle awareness
 
-**Status:** GATE 1 APPROVED (2026-12-10, owner "Oui, poursuivre": decisions D1–D4 as recommended; Section 9). Outcome: **no-go for a task-phase dimension**; the existing continuity signals stay. The two evaluations in Section 5 are approved as a small separate Story and are **not authorized for Gate 2 or implementation** by this approval. No implementation, installation, commit, push or merge.
+**Status:** GATE 1 APPROVED (2026-12-10, owner "Oui, poursuivre": decisions D1–D4 as recommended; Section 9). Outcome: **no-go for a task-phase dimension**; the existing continuity signals stay. The two evaluations in Section 5 are approved as a small separate Story and are **not authorized for Gate 2 or implementation** by this approval. No implementation. Document merged via PR #60 (merge commit `288df7f`).
 **Reference revision:** `origin/main` `6d79f4b` (Claude Desktop plugin 0.6.2 via PR #59).
 **Related:** [ADR 0002](../decisions/0002-shared-task-intelligence-architecture.md), [Story 0016](0016-task-assessment-contract.md), [Story 0017](0017-context-aware-assessment.md), [Story 0019](0019-reasoning-demand-quality.md), [Story 0021](0021-multidimensional-anthropic-routing.md), [Story 0024](0024-cache-aware-routing.md).
 

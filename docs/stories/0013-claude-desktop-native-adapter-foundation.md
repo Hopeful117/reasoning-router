@@ -1,6 +1,6 @@
 # Engineering Story 0013 — Claude Desktop Native Adapter Foundation
 
-**Status:** GATE 2 AUTHORIZED 2026-12-08 — IMPLEMENTED; STATIC/UNIT VALIDATED; AWAITING OWNER REVIEW (no installation, Desktop activation, or live verification)
+**Status:** GATE 2 AUTHORIZED 2026-12-08 — IMPLEMENTED; OWNER ACCEPTED 2026-12-08 within the evidence boundary of Section 26; MERGED to `main` 2026-12-08 via PR #13 (merge commit `897cff4`). First released in Claude Desktop plugin 0.2.0 (2026-12-08)
 **Primary platform:** Claude Desktop, Code tab (Claude Code mods)
 **Reference runtime:** Claude Desktop 6.28899.6, embedded Claude Code 2.1.330, Agent SDK 0.3.330. No runtime upgrade is required.
 **Provider scope:** Anthropic, effort only, for the exact model `claude-opus-5-5`

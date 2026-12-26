@@ -1,6 +1,6 @@
 # Story 0030 — Context reference defects (Gate 1 proposal)
 
-**Status:** GATE 1 APPROVED for D1 and D2 (2026-12-10). GATE 2 AUTHORIZED and IMPLEMENTED locally (2026-12-10, Section 11): uncommitted; no installation, push or merge. D3 and D4 not approved.
+**Status:** GATE 1 APPROVED for D1 and D2 (2026-12-10). GATE 2 AUTHORIZED and IMPLEMENTED (2026-12-10, Section 11). MERGED to `main` 2026-12-10 via PR #63 (merge commit `8224f4e`). RELEASED in Claude Desktop plugin 0.6.4 (2026-12-10, tag `claude-desktop-v0.6.4` on `3729c9d`). Owner acceptance is not recorded. Later sections that say "uncommitted" or "not committed" describe the state when they were written and are kept as history. D3 and D4 not approved.
 **Numbering:** the brief was titled "Story 0028 — Context-Aware Routing Improvements". Story 0028 already exists (continuity evaluation, merged in PR #60), so this proposal is numbered 0030. Owner to confirm.
 **Reference revision:** `origin/main` `782b4bc` (PR #62; Claude Desktop plugin 0.6.3 release record).
 **Related:** [Story 0017](0017-context-aware-assessment.md) (D2 approvals, D3 references), [Story 0019](0019-reasoning-demand-quality.md) (D4 reasoning demand), [Story 0020](0020-level-projection-corrections.md) (L5/D5 referent floor), [Story 0027](0027-task-lifecycle-awareness.md) (Section 5), [Story 0028](0028-continuity-approval-evaluation.md), [Story 0029](0029-option-selection-continuation.md), [ADR 0002](../decisions/0002-shared-task-intelligence-architecture.md).

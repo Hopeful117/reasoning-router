@@ -1,6 +1,6 @@
 # Story 0009 — Native UI and Practical Usage
 
-**Status:** IMPLEMENTATION COMPLETE — FINAL OWNER REVIEW
+**Status:** OWNER ACCEPTED FOR INTEGRATION (2026-12-04, Section 24), WITH DOCUMENTED DESKTOP LIMITATIONS — MERGED to `main` 2026-12-04 via PR #8 (merge commit `5ec6f16`)
 **Depends on:** Story 0004 — ACCEPTED WITH DOCUMENTED LIMITATIONS; Story 0006 — ACCEPTED WITHIN NARROW FUNCTIONAL SCOPE; Story 0008 — OWNER-ACCEPTED CLASSIFIER IMPROVEMENT MILESTONE
 **Primary platform:** OpenCode Desktop
 **Independent of:** Story 0005 — SUSPENDED; no provider qualification is in scope

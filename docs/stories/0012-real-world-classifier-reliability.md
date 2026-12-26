@@ -1,6 +1,6 @@
 # Engineering Story 0012 — Real-World Classifier Reliability
 
-**Status:** OWNER APPROVED — PR #12 OPEN, CI PASSED — AWAITING MERGE AUTHORIZATION
+**Status:** OWNER APPROVED — MERGED to `main` 2026-12-05 via PR #12 (merge commit `1d6e0d2`)
 **Depends on:** Story 0002 — deterministic shared classifier; Stories 0007–0008 — evaluation and calibration assets
 **Related:** Story 0011 — experimental Desktop Advisor
 **Independent of:** Story 0005 — SUSPENDED; provider/runtime qualification is out of scope
