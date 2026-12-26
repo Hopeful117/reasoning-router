@@ -1,7 +1,7 @@
 # Story 0045 — Transmitting the risks the candidate finds (Gate 1)
 
-**Status:** GATE 1 PROPOSAL (2026-12-26). The owner asked for this offline study. Gate 2 is **not authorized**. No production code, routing, prompt or inference change.
-**Base:** `main` at `4e62880`. Stage B results: Story 0043 §18 (PR #88).
+**Status:** GATE 1 PROPOSAL (2026-12-26). The owner asked for this offline study. Gate 2 is **not authorized**. One live campaign of at most 40 Haiku calls is authorized (§6). No production code, routing or prompt change.
+**Base:** `main` at `4e62880`. Stage B results: Story 0043 §18.
 **Scope:** Explain why 6 of the 9 required risks found by Haiku in Stage B are not delivered (F5), propose admission rules that deliver them without admitting false alerts, and compare the rules offline.
 **Relation to Story 0044:** compatible. Story 0044 routes demand and scope only, and no candidate risk may reach a profile (its I1). The rules here change only which risks SHADOW reports as admitted.
 
@@ -100,7 +100,7 @@ This confirms the rules on the cases they were written for. It does not reduce t
 Keep **A + B + C with the demand guard** as the single candidate to test. Do not put it in the core yet.
 
 1. **Exact replay, offline: done** (§3.1).
-2. **One small campaign**, separately authorized: at most 40 Haiku calls, one for each request of §4. Their labels were frozen before any answer from Haiku, and 25 of them are benign. It is distinct from the campaign of Story 0044.
+2. **One small campaign**, authorized by the owner on 2026-12-26 and not run yet: at most 40 Haiku calls, one for each request of §4. Their labels were frozen before any answer from Haiku, and 25 of them are benign. It is distinct from the campaign of Story 0044.
 3. **Only then** a Gate 2 that changes admission in SHADOW, with routing unchanged.
 
 **Proposed stop rule for step 2:** continue only with at least 10 of 15 required risks delivered and at most 1 false alert on the 25 benign cases. Otherwise keep the current table and close the Story.
@@ -131,5 +131,5 @@ E1 and N3: delivering them means calling the model on requests that seem to need
 ## 10. Owner decisions
 
 - **D1.** Accept A + B + C with the demand guard as the one candidate to test (recommended), a smaller set, or stop here.
-- **D2.** Authorize the campaign of §6 step 2, at most 40 calls. **Requested on 2026-12-26; owner decision pending.**
+- **D2.** Authorize the campaign of §6 step 2, at most 40 calls. **Authorized on 2026-12-26 for one campaign.**
 - **D3.** Accept the stop rule of §6.

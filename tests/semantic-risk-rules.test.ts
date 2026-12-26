@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import test from "node:test"
 import { compareRiskRules, loadSyntheticCases, RISK_RULES, SYNTHETIC_CASES, type RiskCase } from "../scripts/semantic-evaluation/risk-rules.ts"
-import { sha256 } from "../scripts/semantic-evaluation/stage-b.ts"
+import { loadCases, sha256 } from "../scripts/semantic-evaluation/stage-b.ts"
 import type { SemanticCandidate } from "../src/core/semantic-assessment.ts"
 
 const riskCase = (request: string, candidate: Partial<SemanticCandidate>, required: string[] = []): RiskCase => ({
@@ -15,6 +15,9 @@ const outcome = (rule: keyof typeof RISK_RULES, c: RiskCase) => compareRiskRules
 test("the synthetic cases are the frozen ones", () => {
   assert.equal(sha256(readFileSync(SYNTHETIC_CASES)), "e9e48619cb029ce90d860940c114618b165cfaa3b927be8c028a683473bb5f0f")
   assert.equal(new Set(loadSyntheticCases().map((c) => c.id)).size, 40)
+  const { dataset, cases } = loadCases(SYNTHETIC_CASES)
+  assert.deepEqual([dataset.story, cases.length], ["0045", 40])
+  assert.deepEqual(cases.map((c) => [c.label.risks_required, c.label.risks_allowed]), loadSyntheticCases().map((c) => [c.required, c.allowed]))
 })
 
 test("rule A stops a data-loss alert on a plain rename, which the current rule admits", () => {

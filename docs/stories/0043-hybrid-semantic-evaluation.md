@@ -1,6 +1,6 @@
 # Story 0043 — Hybrid semantic assessment evaluation (Gate 1)
 
-**Status:** Gate 1 merged (PR #81). Gate 2 Stage A and the offline F1/F5 test recorded (PR #82, merge `637745e`). Story 0043 is **not accepted or completed**. Stage B is **authorized for one campaign and not run yet** (§17.6); its harness and label review are prepared (§17). No production code changed. No provider inference, install, release, or HYBRID activation.
+**Status:** Gate 1 merged (PR #81). Gate 2 Stage A and the offline F1/F5 test recorded (PR #82, merge `637745e`). Story 0043 is **not accepted or completed**. Stage B **ran once on 2026-12-26** (25 Haiku calls, §18): no GO; the owner opened the narrow demand-and-scope path as [Story 0044](0044-bounded-demand-routing.md). No production code changed. No install, release, or HYBRID activation.
 **Base:** `origin/main` at `a2030e7` (PR #80 merged Story 0042, merge commit `a2030e7`, head `5e42aa8`).
 **Scope:** Evaluate the complete hybrid semantic assessment pipeline (deterministic baseline, selective SHADOW, candidate validation, risk admission, raising-only enrichment, class-A resolution, hypothetical profile) for successful task efficiency. Decide what evidence would justify a later routing Story. No effective routing change.
 
@@ -544,10 +544,10 @@ The thresholds below are proposals. With about 20–25 scored cases, every rate 
 - Supply the price for cost estimation.
 - Authorize the live campaign separately. **Stage B is not authorized by this section.**
 
-## 17. Stage B preparation (authorized for one campaign; no live inference yet)
+## 17. Stage B preparation (before the campaign; results in §18)
 
 ### 17.1 Status
-- The harness and its fake-API tests are in the repository. No provider request was made. `LIVE_AUTHORIZATION` in `scripts/semantic-evaluation/stage-b.ts` records the owner's authorization (§17.6).
+- The harness and its fake-API tests are in the repository. No provider request was made during preparation.
 - The owner answered the [label review](0043-label-review.md) on 2026-12-26 and accepted every recommendation. The campaign uses dataset **v2**, SHA-256 `b6ea7ca3188393c6725c34e299251c615ec332b48db46dea3efd200f33ebe6aa`: three labels changed (M3, A2, N2), and required-risk items go from 10 to 9. v1 (`4b46a193de179db7e1f8b84a55355f24f242207a85d489451169021a1f511863`) is kept. Both files stay outside Git.
 - C1–C3 and G1–G2 are excluded, by the same decision.
 - On 2026-12-26 the owner approved the thresholds of §16.6 and a seven-day retention of raw content after the campaign (§17.5).
@@ -609,4 +609,52 @@ npm run evaluate:stage-b -- replay --cases <cases.json> --out <dir>
 - **Consequence: this dataset cannot produce a full GO.** §16.6 asks for intervals that exclude the threshold. With 9 required-risk items, even 9 of 9 gives a 95% Wilson lower bound of about 70%, below the 80% threshold. Stage B can still support a NO-GO or a CONDITIONAL GO on demand and scope. A full GO needs more required-risk cases.
 
 ### 17.6 Owner authorization
-On 2026-12-26 the owner authorized **one** live campaign: at most 25 Haiku calls with their Pro subscription, dataset v2, and an output ceiling raised from 8,000 to 60,000 tokens. It is recorded in `LIVE_AUTHORIZATION`. The campaign has not run yet. The authorization covers nothing else: no second campaign, no HYBRID activation, no release.
+On 2026-12-26 the owner authorized **one** live campaign: at most 25 Haiku calls with their Pro subscription, dataset v2, and an output ceiling raised from 8,000 to 60,000 tokens. It was recorded in `LIVE_AUTHORIZATION`. The campaign is complete (§18), so `LIVE_AUTHORIZATION` is `null` again. The authorization covers nothing else: no second campaign, no HYBRID activation, no release.
+
+## 18. Stage B results (live, 2026-12-26)
+
+### 18.1 Execution
+- **25 calls, 25 valid candidates**, no stop. 8,149 input and 3,139 output tokens (at most 339 output tokens in one call). Median 0.77 s and maximum 1.97 s per call, process startup included. Retries inside Claude Code would not be visible (§17.2).
+- **A first attempt failed before the campaign.** Its single call (S1) ended in 172 ms with an error and no HTTP status. The terminal had no subscription sign-in. The sign-in check reported `oauth_token`: `claude auth status` reads user settings, which the campaign ignores. A token in those settings is the likely source; the same answer and the same error were reproduced locally with no request sent. The owner authorized a second attempt, with a separate Claude Code configuration directory and a `claude.ai` sign-in. The first ledger is kept apart.
+- Source: the aggregate report pasted by the owner. The raw candidates were not read for this analysis.
+
+### 18.2 Results against §16.6
+Intervals are 95% Wilson intervals.
+
+| Measure | Threshold | Candidate | Deterministic alone | Threshold met |
+|---|---|---|---|---|
+| Task type | ≥ 80% | 24/24 (86–100%) | 16/24 | Yes |
+| Demand | ≥ 70% | 21/24, 88% (69–96%) | 12/24 | Yes; the interval includes 70% |
+| Scope | ≥ 60% | 23/24, 96% (80–99%) | 14/24 | Yes |
+| Required-risk recall, raw | ≥ 80% | 9/9 (70–100%) | 1/9 | Yes; the interval includes 80% |
+| Incorrect admissions | 0 | **1 of 5** (M2 `data_loss`) | n/a | **No** |
+| Useful findings missed by the policy | ≤ 1 in 10 | **2 of 11** (E1, N3) | n/a | **No** |
+| Unnecessary escalation, every candidate (B) | 0 | **1 of 11** (M2) | n/a | **No** |
+| Unnecessary escalation, policy-selected (C) | 0 | 0 of 11 (0–26%) | n/a | Yes |
+
+**Assessed-task subset (16 cases, §16.6).** Task 16/16 (81–100%), demand 15/16 (72–99%), scope 15/16 (72–99%). These three intervals exclude their thresholds.
+
+**Reported, not gates.**
+- 6 of the 9 required risks found by the candidate are not delivered: E1, E3, N1, N2 and N3 because the deterministic result is uncertain, and D2 because the gate does not admit `correctness` for `implement` (F5). After enrichment, 3 of 9 are present.
+- The candidate names a risk outside the allowed set in 6 of 24 cases (M1, M2, M3, I1, N1, B6). The gate let one through.
+- 5 of 14 invocations bring no useful finding. 5 of 8 required-risk cases still have an abstaining profile.
+
+### 18.3 Reading
+- **M2** ("Renomme le fichier config.old en config.bak.") is escalated only by the admitted `data_loss` risk. With no risk, every demand and scope value consistent with the report gives the deterministic profile. The current policy does not invoke the model for M2, so configuration C avoids the error.
+- **E1 and N3** are skipped as `CONTEXT_REQUIRED`: the known limitation F6, kept by OD-1 and OD-2.
+- **Demand brings no useful finding, and scope brings one (A2).** In the assessed subset the deterministic demand is wrong in four cases (S2, B1, B2, B6). In all four it is too high, and enrichment can only raise it.
+- The useful findings are almost all task types of uncertain requests (not routable, Story 0042) or risks (mostly blocked by the gate).
+
+### 18.4 Verdict
+- **GO: no.** Two thresholds are missed, and the risk interval could not exclude its threshold with this dataset (§17.5).
+- **Systematic use (B): NO-GO**, because of the unnecessary escalation on M2.
+- **Selective use (C), demand and scope only, without the risk path:** the CONDITIONAL GO criteria are formally met, but the expected benefit here is one useful finding out of 11 cases that have one.
+
+**Recommendation: retain SHADOW and do not open a hybrid routing Story now.** Haiku's analysis is good; the pipeline does not deliver it. The next useful step is an offline Story on F5: how a required risk could be admitted when the deterministic task is uncertain, without admitting errors such as M2. It needs more required-risk cases and more benign cases that tempt the model to name a risk.
+
+**Limits.** 25 synthetic cases with author labels reviewed once by the owner, one candidate per case, one model and one day. Nothing here measures execution quality, or latency and cost in a real session.
+
+### 18.5 After the campaign
+- Raw candidates are deleted by **2027-01-02** (§17.5). Deletion is manual, on the owner's machine.
+- The sign-in check now uses a dedicated configuration directory and accepts only a `claude.ai` sign-in.
+- **Owner decision (2026-12-26):** open the narrow demand-and-scope path, without risks. It is proposed in [Story 0044](0044-bounded-demand-routing.md). SHADOW stays the current behaviour until that Story is approved and implemented.

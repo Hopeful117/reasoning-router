@@ -6,11 +6,12 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import test, { type TestContext } from "node:test"
 import { buildSemanticPrompt, type CompleteArgs } from "../src/adapters/claude-desktop/semantic-shadow.ts"
-import { assertSubscriptionSignIn, claudeComplete, parseOutput, signedInEnvironment, type HostReply } from "../scripts/semantic-evaluation/claude-host.ts"
+import { assertSubscriptionSignIn, claudeComplete, parseOutput, LOGIN_DIRECTORY, signedInEnvironment, type HostReply } from "../scripts/semantic-evaluation/claude-host.ts"
+import { scoreDemandRouting } from "../scripts/semantic-evaluation/demand-routing.ts"
 import { replay } from "../scripts/semantic-evaluation/replay.ts"
 import {
-  assertLiveAuthorized, assertOutsideRepository, classify, DATASET_SHA256, LIMITS, LIVE_AUTHORIZATION, loadCases, MAX_TOKENS, readCandidates, readLedger,
-  runCampaign, selectCases, sha256, type CampaignOptions, type CaseLabel, type EvaluationCase, type Limits,
+  assertLiveAuthorized, assertOutsideRepository, classify, LIMITS, LIVE_AUTHORIZATION, loadCases, MAX_TOKENS, readCandidates, readLedger,
+  runCampaign, sha256, type CampaignOptions, type CaseLabel, type EvaluationCase, type Limits,
 } from "../scripts/semantic-evaluation/stage-b.ts"
 
 const ROOT = join(import.meta.dirname, "..")
@@ -77,15 +78,15 @@ test("the ledger holds no request, candidate or host text, and files are private
 
 test("the call ceiling blocks the next call before it starts", async (t) => {
   const { calls, run } = setup(t, ok)
-  const summary = await run(casesOf(26))
+  const summary = await run(casesOf(LIMITS.maxCalls + 1))
   assert.equal(summary.stopped, "call_ceiling")
-  assert.equal(calls.length, 25)
-  assert.deepEqual(summary.neverSent, ["T26"])
+  assert.equal(calls.length, LIMITS.maxCalls)
+  assert.deepEqual(summary.neverSent, [`T${LIMITS.maxCalls + 1}`])
 })
 
 test("limits can be lowered but never raised", async (t) => {
   const { calls, run } = setup(t, ok)
-  await assert.rejects(run(casesOf(1), { maxCalls: 26 }), /maxCalls=26/)
+  await assert.rejects(run(casesOf(1), { maxCalls: LIMITS.maxCalls + 1 }), /maxCalls=41/)
   await assert.rejects(run(casesOf(1), { maxOutputTokens: 60_001 }), /maxOutputTokens/)
   assert.equal(calls.length, 0)
 })
@@ -177,7 +178,7 @@ test("live use needs a recorded authorization that matches the dataset and the l
   assert.throws(() => assertLiveAuthorized("b", 25, authorization), /another dataset/)
   assert.throws(() => assertLiveAuthorized("a", 26, authorization), /above the recorded/)
   assert.doesNotThrow(() => assertLiveAuthorized("a", 25, authorization))
-  assert.deepEqual([LIVE_AUTHORIZATION?.datasetSha256, LIVE_AUTHORIZATION?.maxCalls], [DATASET_SHA256, 25], "changing the authorization must update this test on purpose")
+  assert.deepEqual([LIVE_AUTHORIZATION?.reference, LIVE_AUTHORIZATION?.maxCalls], ["Story 0045 §6: one campaign", 40], "changing the authorization must update this test on purpose")
   const { calls, run } = setup(t, ok)
   await assert.rejects(run(casesOf(1), {}, { target: "live" }), /another dataset/)
   assert.equal(calls.length, 0)
@@ -187,10 +188,11 @@ test("a signed-in run cannot select a key, another endpoint or a cloud provider"
   assert.deepEqual(signedInEnvironment({
     PATH: "/bin", HOME: "/home/x", CLAUDE_CONFIG_DIR: "/c", ANTHROPIC_API_KEY: "k", ANTHROPIC_AUTH_TOKEN: "t", ANTHROPIC_BASE_URL: "u",
     CLAUDE_CODE_USE_BEDROCK: "1", CLAUDE_CODE_EXTRA_BODY: "{}", CLAUDE_CODE_MAX_OUTPUT_TOKENS: "9",
-  }), { PATH: "/bin", HOME: "/home/x", CLAUDE_CONFIG_DIR: "/c" })
+    CLAUDE_CODE_OAUTH_TOKEN: "t",
+  }), { PATH: "/bin", HOME: "/home/x", CLAUDE_CONFIG_DIR: LOGIN_DIRECTORY })
   const status = (authMethod: string, loggedIn = true, apiProvider = "firstParty") => JSON.stringify({ loggedIn, authMethod, apiProvider, email: "x" })
   assert.equal(assertSubscriptionSignIn(status("claude.ai")), "claude.ai")
-  for (const refused of [status("api_key"), status("none", false), status("claude.ai", true, "bedrock"), ""]) {
+  for (const refused of [status("api_key"), status("oauth_token"), status("none", false), status("claude.ai", true, "bedrock"), ""]) {
     assert.throws(() => assertSubscriptionSignIn(refused), /claude/)
   }
 })
@@ -238,7 +240,8 @@ test("the dataset is accepted only with the expected hash, and context cases are
   const content = JSON.stringify([evaluationCase("S1"), evaluationCase("C1"), evaluationCase("G2")])
   writeFileSync(path, content)
   assert.throws(() => loadCases(path), /hash mismatch/)
-  assert.deepEqual(selectCases(loadCases(path, sha256(content))).map((c) => c.id), ["S1"])
+  const loaded = loadCases(path, { [sha256(content)]: { story: "test", excluded: ["C1", "G2"], directory: "/unused" } })
+  assert.deepEqual(loaded.cases.map((c) => c.id), ["S1"])
 })
 
 test("the command line refuses a modified dataset", (t) => {
@@ -287,4 +290,34 @@ test("replay reports each measure with its denominator and separates B from C", 
   assert.deepEqual(report.hypotheticalRouting.systematic.changes.ids, ["N1", "K1"])
   assert.deepEqual(report.hypotheticalRouting.selective.changes.ids, ["N1"])
   assert.deepEqual(report.hypotheticalRouting.selective.unnecessaryEscalation, { n: 1, of: 1, ids: ["N1"] })
+})
+
+test("the Story 0044 dataset is the frozen one, and every scored case could be routed", () => {
+  const { dataset, cases } = loadCases(join(ROOT, "scripts/semantic-evaluation/story-0044-cases.json"))
+  assert.equal(dataset.story, "0044")
+  assert.equal(cases.length, 22)
+  const same = new Map(cases.map((c) => [c.id, JSON.stringify({ ...CANDIDATE, reasoningDemand: "minimal", risks: [] })]))
+  const { routable, corrected, needlessChanges, changes } = scoreDemandRouting(cases, same)
+  // A candidate that never raises changes nothing: 12 underestimated cases stay uncorrected.
+  assert.deepEqual([routable, corrected.n, corrected.of, needlessChanges.n, needlessChanges.of, changes.length], [22, 0, 12, 0, 10, 0])
+})
+
+test("demand routing counts corrections and needless changes, and ignores candidate risks", () => {
+  const cases = [
+    evaluationCase("LOW", "Write a parser for arithmetic expressions with operator precedence.", { demand_allowed: ["high"] }),
+    evaluationCase("OVER", "Write a parser for dates.", { demand_allowed: ["high"] }),
+    evaluationCase("FINE", "Write a function that adds two numbers.", { demand_allowed: ["low", "moderate"] }),
+    evaluationCase("RISK", "Write a function that parses dates.", { demand_allowed: ["low", "moderate"] }),
+    evaluationCase("UNCERTAIN", "Restart the service that the team deployed yesterday.", { demand_allowed: ["high"] }),
+  ]
+  const answer = (reasoningDemand: string, risks: string[] = []) => JSON.stringify({ ...CANDIDATE, reasoningDemand, risks })
+  const score = scoreDemandRouting(cases, new Map([
+    ["LOW", answer("high")], ["OVER", answer("very_high")], ["FINE", answer("high")], ["RISK", answer("moderate", ["security", "data_loss"])], ["UNCERTAIN", answer("high")],
+  ]))
+  assert.equal(score.routable, 4)
+  assert.deepEqual(score.corrected, { n: 1, of: 2, ids: ["LOW"] })
+  assert.deepEqual(score.needlessChanges, { n: 1, of: 2, ids: ["FINE"] })
+  assert.deepEqual(score.aboveAllowed.ids, ["OVER", "FINE"])
+  assert.deepEqual(score.changes[0], { id: "LOW", demand: "moderate -> high", profile: "claude-sonnet-5-5 medium -> claude-sonnet-5-5 high" })
+  assert.deepEqual(score.changes.map((c) => c.id), ["LOW", "OVER", "FINE"])
 })

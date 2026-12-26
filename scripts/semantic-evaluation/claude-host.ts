@@ -1,12 +1,12 @@
 /**
- * Story 0043 Stage B transport: one short Claude Code process per case, running one plugin command that
+ * Campaign transport (Stories 0043 and 0044): one short Claude Code process per case, running one plugin command that
  * makes one `$.model.complete` call. Claude Code performs its own sign-in; no credential is read here.
  */
 import { spawn, spawnSync } from "node:child_process"
 import { mkdtempSync, rmSync } from "node:fs"
 import { createServer } from "node:http"
 import type { AddressInfo } from "node:net"
-import { tmpdir } from "node:os"
+import { homedir, tmpdir } from "node:os"
 import { join } from "node:path"
 import type { CompleteArgs } from "../../src/adapters/claude-desktop/semantic-shadow.ts"
 
@@ -26,9 +26,16 @@ export function claudeVersion(): string {
   return probe.stdout.trim()
 }
 
+/**
+ * A sign-in kept apart from `~/.claude`. In Stage B, `claude auth status` reported a token from the user's
+ * settings that the campaign ignores, and the first attempt failed (Story 0043 §18.1).
+ */
+export const LOGIN_DIRECTORY = join(homedir(), ".reasoning-router", "claude-login")
+
 /** The owner's own sign-in, without any variable that could select a key, another endpoint or a cloud provider. */
 export function signedInEnvironment(source: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
-  return Object.fromEntries(Object.entries(source).filter(([name]) => !/^(ANTHROPIC_|AWS_BEARER_TOKEN|CLAUDE_CODE_(USE|SKIP|MAX|EXTRA)_)/.test(name)))
+  const kept = Object.entries(source).filter(([name]) => !/^(ANTHROPIC_|AWS_BEARER_TOKEN|CLAUDE_CODE_(OAUTH|USE|SKIP|MAX|EXTRA)_)/.test(name))
+  return { ...Object.fromEntries(kept), CLAUDE_CONFIG_DIR: LOGIN_DIRECTORY }
 }
 
 /**
@@ -39,8 +46,8 @@ export function assertSubscriptionSignIn(status: string = authStatus()): string 
   let parsed: { loggedIn?: unknown; authMethod?: unknown; apiProvider?: unknown }
   try { parsed = JSON.parse(status) } catch { throw new Error("`claude auth status` returned no readable answer") }
   const { loggedIn, authMethod, apiProvider } = parsed
-  if (loggedIn !== true || apiProvider !== "firstParty" || (authMethod !== "claude.ai" && authMethod !== "oauth_token")) {
-    throw new Error("Claude Code is not signed in with a claude.ai account: run `claude auth login`")
+  if (loggedIn !== true || apiProvider !== "firstParty" || authMethod !== "claude.ai") {
+    throw new Error("Claude Code is not signed in with a claude.ai account: run `CLAUDE_CONFIG_DIR=~/.reasoning-router/claude-login claude auth login`")
   }
   return authMethod
 }
