@@ -41,6 +41,10 @@ export const DATASETS: Readonly<Record<string, Dataset>> = {
   "2aa37e5290c9a80ff1aec83c99578c6fe89111a0cce27a9e94bb0b02f62d5a59": {
     story: "0044", excluded: ["H7", "E10b"], directory: liveDirectory("story-0044-increment-0"),
   },
+  // `data/semantic-evaluation/story0045/risk-transmission-cases-v1.json`. Its invented candidates are not used by a campaign.
+  e9e48619cb029ce90d860940c114618b165cfaa3b927be8c028a683473bb5f0f: {
+    story: "0045", excluded: [], directory: liveDirectory("story-0045-campaign"),
+  },
 }
 
 /**
@@ -51,7 +55,7 @@ export const HOST_HEADROOM_TOKENS = 2048
 export const MAX_TOKENS = SEMANTIC_MAX_TOKENS + HOST_HEADROOM_TOKENS
 
 export type LiveAuthorization = { datasetSha256: string; maxCalls: number; approvedOn: string; reference: string }
-/** Null: no live campaign is authorized. Only the owner's explicit approval may be recorded here. Both past campaigns are used (Story 0043 §18, Story 0044 §9). */
+/** Null: no live campaign is authorized. Only the owner's explicit approval may be recorded here. All past campaigns are used (Story 0043 §18, Story 0044 §9, Story 0045 §11). */
 export const LIVE_AUTHORIZATION: LiveAuthorization | null = null
 
 export type Limits = {
@@ -61,9 +65,9 @@ export type Limits = {
   maxOutputTokens: number
   maxConsecutiveTimeouts: number
 }
-/** §16.5 and the owner decision of 2026-12-26 (25 calls). These are also upper bounds: a run may lower them, never raise them. */
+/** §16.5 and the owner decisions of 2026-12-26 (25 calls, then 40 for Story 0045). These are also upper bounds: a run may lower them, never raise them. */
 export const LIMITS: Readonly<Limits> = {
-  maxCalls: 25,
+  maxCalls: 40,
   timeoutMs: 30_000,
   maxInputTokens: 30_000,
   maxOutputTokens: 60_000,
@@ -121,13 +125,21 @@ export function sha256(content: string | Uint8Array): string {
   return createHash("sha256").update(content).digest("hex")
 }
 
+/** Story 0045 cases label risks only. */
+type RiskOnlyCase = { id: string; group: string; lang: string; request: string; required: string[]; allowed: string[] }
+
+const withLabel = (c: EvaluationCase | RiskOnlyCase): EvaluationCase => "label" in c ? c : {
+  id: c.id, cat: c.group, lang: c.lang, request: c.request,
+  label: { task_allowed: null, demand_allowed: null, scope_allowed: null, risks_required: c.required, risks_allowed: c.allowed, raise: "not_scored", context: false },
+}
+
 /** Loads the scored cases of a known dataset. */
 export function loadCases(path: string, datasets: Readonly<Record<string, Dataset>> = DATASETS): { datasetSha256: string; dataset: Dataset; cases: EvaluationCase[] } {
   const content = readFileSync(path)
   const datasetSha256 = sha256(content)
   const dataset = datasets[datasetSha256]
   if (dataset === undefined) throw new Error(`unknown dataset: hash mismatch, got ${datasetSha256}`)
-  const cases = JSON.parse(content.toString("utf8")) as EvaluationCase[]
+  const cases = (JSON.parse(content.toString("utf8")) as (EvaluationCase | RiskOnlyCase)[]).map(withLabel)
   if (new Set(cases.map((c) => c.id)).size !== cases.length) throw new Error("duplicate case id in dataset")
   return { datasetSha256, dataset, cases: cases.filter((c) => !dataset.excluded.includes(c.id)) }
 }

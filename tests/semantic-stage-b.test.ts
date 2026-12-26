@@ -78,15 +78,15 @@ test("the ledger holds no request, candidate or host text, and files are private
 
 test("the call ceiling blocks the next call before it starts", async (t) => {
   const { calls, run } = setup(t, ok)
-  const summary = await run(casesOf(26))
+  const summary = await run(casesOf(LIMITS.maxCalls + 1))
   assert.equal(summary.stopped, "call_ceiling")
-  assert.equal(calls.length, 25)
-  assert.deepEqual(summary.neverSent, ["T26"])
+  assert.equal(calls.length, LIMITS.maxCalls)
+  assert.deepEqual(summary.neverSent, [`T${LIMITS.maxCalls + 1}`])
 })
 
 test("limits can be lowered but never raised", async (t) => {
   const { calls, run } = setup(t, ok)
-  await assert.rejects(run(casesOf(1), { maxCalls: 26 }), /maxCalls=26/)
+  await assert.rejects(run(casesOf(1), { maxCalls: LIMITS.maxCalls + 1 }), /maxCalls=41/)
   await assert.rejects(run(casesOf(1), { maxOutputTokens: 60_001 }), /maxOutputTokens/)
   assert.equal(calls.length, 0)
 })
