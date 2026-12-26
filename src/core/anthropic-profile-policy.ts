@@ -8,28 +8,57 @@ import {
 import { REASONING_LEVELS, type ReasoningLevel } from "./classification.ts"
 import type { ReasoningDemand, TaskRisk, TaskScope } from "./task-assessment.ts"
 
+/** Capability tier; versions of one tier are interchangeable for the policy tables (Story 0046). */
+export type AnthropicTier = "haiku" | "sonnet" | "opus"
+
 /**
- * Story 0014 owner-approved Anthropic model catalog (Gate 1, 2026-12-08). Exact IDs only; an alias,
+ * Story 0014 owner-approved Anthropic model catalog (Gate 1, 2026-12-08), extended with Sonnet 5.6 and
+ * Opus 5.6 by Story 0046; there is no Haiku 5.6. Exact IDs only; an alias,
  * a dated or `[1m]` variant, Fable, Mythos, or any other model is outside the catalog. Capabilities
  * are documented API capabilities, not account entitlement, which the owner declares (D4).
  */
 export const ANTHROPIC_MODEL_CATALOG = {
-  "claude-haiku-5-5": { label: "Haiku 5.5", supportedEfforts: ANTHROPIC_EFFORTS, documentedDefaultEffort: "medium" },
-  "claude-sonnet-5-5": { label: "Sonnet 5.5", supportedEfforts: ANTHROPIC_EFFORTS, documentedDefaultEffort: "high" },
-  "claude-opus-5-5": { label: "Opus 5.5", supportedEfforts: ANTHROPIC_EFFORTS, documentedDefaultEffort: "medium" },
+  "claude-haiku-5-5": { tier: "haiku", label: "Haiku 5.5", supportedEfforts: ANTHROPIC_EFFORTS, documentedDefaultEffort: "medium" },
+  "claude-sonnet-5-5": { tier: "sonnet", label: "Sonnet 5.5", supportedEfforts: ANTHROPIC_EFFORTS, documentedDefaultEffort: "high" },
+  "claude-sonnet-5-6": { tier: "sonnet", label: "Sonnet 5.6", supportedEfforts: ANTHROPIC_EFFORTS, documentedDefaultEffort: "medium" },
+  "claude-opus-5-5": { tier: "opus", label: "Opus 5.5", supportedEfforts: ANTHROPIC_EFFORTS, documentedDefaultEffort: "medium" },
+  "claude-opus-5-6": { tier: "opus", label: "Opus 5.6", supportedEfforts: ANTHROPIC_EFFORTS, documentedDefaultEffort: "medium" },
 } as const
 
 export const ANTHROPIC_CATALOG_EVIDENCE = {
   documentation: "Claude API reference bundled with Claude Code 2.1.330 (model table cached 2026-11-03)",
   serialization: "Claude Code 2.1.330 aliases haiku/sonnet/opus serialize to these IDs (local fake API, 2026-12-08)",
   checkedAt: "2026-12-08",
+  claude56: {
+    documentation: [
+      "https://platform.claude.com/docs/en/about-claude/models/overview",
+      "https://platform.claude.com/docs/en/build-with-claude/effort",
+      "https://code.claude.com/docs/en/model-config",
+    ],
+    minimumRuntime: "Claude Code 2.1.354",
+    checkedAt: "2026-12-26",
+  },
 } as const
 
 export type AnthropicModelID = keyof typeof ANTHROPIC_MODEL_CATALOG
 export type AnthropicProfile = { readonly model: AnthropicModelID; readonly effort: AnthropicTargetEffort }
 
+/**
+ * The policy tables name each tier by its 5.5 model. `resolveTierVersion` turns that name into the
+ * version to request on a given turn (Story 0046).
+ */
+export type AnthropicReferenceModelID = "claude-haiku-5-5" | "claude-sonnet-5-5" | "claude-opus-5-5"
+
 /** Least to most capable; a floor only ever moves a selection up this order (Story 0021 D2). */
-const MODEL_ORDER: readonly AnthropicModelID[] = ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"]
+const MODEL_ORDER: readonly AnthropicReferenceModelID[] = ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"]
+const TIER_ORDER: readonly AnthropicTier[] = ["haiku", "sonnet", "opus"]
+
+/** Story 0046: which enabled version of a tier is requested first. Newest first. */
+export const ANTHROPIC_TIER_VERSIONS = {
+  haiku: ["claude-haiku-5-5"],
+  sonnet: ["claude-sonnet-5-6", "claude-sonnet-5-5"],
+  opus: ["claude-opus-5-6", "claude-opus-5-5"],
+} as const satisfies Record<AnthropicTier, readonly AnthropicModelID[]>
 
 /**
  * Story 0021 D2 (Gate 1, 2026-12-09), an uncalibrated policy hypothesis: the deliberation base model.
@@ -42,18 +71,18 @@ export const ANTHROPIC_DEMAND_BASE_MODEL = {
   moderate: "claude-sonnet-5-5",
   high: "claude-sonnet-5-5",
   very_high: "claude-opus-5-5",
-} as const satisfies Record<ReasoningDemand, AnthropicModelID>
+} as const satisfies Record<ReasoningDemand, AnthropicReferenceModelID>
 
 /**
  * Story 0021 D3: effort from reasoning demand, relative to the selected model; breadth and risk change
- * it only through the model choice. Cells a model cannot be selected for are absent. Never `max`; `xhigh` only through the
+ * it only through the model choice. A tier's versions share its row; effort calibration on 5.6 is not measured. Cells a model cannot be selected for are absent. Never `max`; `xhigh` only through the
  * D4 gate in `recommendAnthropicProfile`.
  */
 export const ANTHROPIC_DEMAND_EFFORT = {
   "claude-haiku-5-5": { minimal: "low", low: "medium" },
   "claude-sonnet-5-5": { minimal: "low", low: "low", moderate: "medium", high: "high" },
   "claude-opus-5-5": { minimal: "low", low: "low", moderate: "medium", high: "high", very_high: "high" },
-} as const satisfies { readonly [M in AnthropicModelID]: Partial<Record<ReasoningDemand, AnthropicTargetEffort>> }
+} as const satisfies { readonly [M in AnthropicReferenceModelID]: Partial<Record<ReasoningDemand, AnthropicTargetEffort>> }
 
 /** Approved default for the model-switch guard (D3): Haiku 5.5's documented price-tier boundary. */
 export const DEFAULT_MODEL_SWITCH_CONTEXT_LIMIT = 100_000
@@ -69,7 +98,7 @@ export type AnthropicProfileRecommendation =
       confidence: "MEDIUM" | "HIGH"
       reasoningDemand: ReasoningDemand
       profile: AnthropicProfile
-      /** The Opus 5.5 effort for the same demand, used by the effort-only fallback (Story 0021 D5). */
+      /** The Opus effort for the same demand, used by the effort-only fallback (Story 0021 D5). */
       fallbackEffort: AnthropicTargetEffort
     }
   | { kind: "abstain"; reason: "UNCERTAIN" | "INVALID_CLASSIFICATION" }
@@ -80,7 +109,7 @@ const RISKS = new Set<string>(["security", "data_loss", "correctness", "concurre
 const LEVELS = new Set<string>(REASONING_LEVELS)
 const INVALID = { kind: "abstain", reason: "INVALID_CLASSIFICATION" } as const
 
-function atLeast(model: AnthropicModelID, floor: AnthropicModelID): AnthropicModelID {
+function atLeast(model: AnthropicReferenceModelID, floor: AnthropicReferenceModelID): AnthropicReferenceModelID {
   return MODEL_ORDER.indexOf(floor) > MODEL_ORDER.indexOf(model) ? floor : model
 }
 
@@ -108,7 +137,7 @@ export function recommendAnthropicProfile(assessment: unknown): AnthropicProfile
   const level = a.level as ReasoningLevel
   const confidence = a.confidence
 
-  let model: AnthropicModelID = ANTHROPIC_DEMAND_BASE_MODEL[demand]
+  let model: AnthropicReferenceModelID = ANTHROPIC_DEMAND_BASE_MODEL[demand]
   if (a.taskType === "implement" || a.taskType === "debug" || a.scope === "multicomponent") model = atLeast(model, "claude-sonnet-5-5")
   if (a.risks.length > 0) model = atLeast(model, "claude-opus-5-5")
 
@@ -155,8 +184,8 @@ export type ProfileDecisionInput = {
 
 /**
  * Story 0014 Section 6 decision for one turn, taken once at its first main-loop step. Any doubt
- * preserves. A blocked model change falls back to the Story 0013 effort policy on the native Opus,
- * Sonnet or Haiku 5.5 model (owner decision 2026-12-10; Story 0014 D8 amended). Other models preserve.
+ * preserves. A blocked model change falls back to the Story 0013 effort policy on the native catalog
+ * model (owner decision 2026-12-10; Story 0014 D8 amended). Other models preserve.
  */
 export function decideAnthropicProfile(input: ProfileDecisionInput): AnthropicProfileDecision {
   if (!isCatalogModel(input.nativeModel)) return { kind: "preserve", reason: "NATIVE_MODEL_UNSUPPORTED" }
@@ -164,12 +193,28 @@ export function decideAnthropicProfile(input: ProfileDecisionInput): AnthropicPr
   if (input.nativeEffort === "max") return { kind: "preserve", reason: "EXPLICIT_MAX" }
 
   const target = input.recommendation.profile
-  if (target.model !== input.nativeModel) {
-    const blocked = modelSwitchBlock(input, target.model)
-    if (blocked === undefined) return { kind: "profile", model: target.model, effort: target.effort }
+  const model = resolveTierVersion(target.model, input)
+  if (model !== input.nativeModel) {
+    const blocked = modelSwitchBlock(input, model)
+    if (blocked === undefined) return { kind: "profile", model, effort: target.effort }
     return effortOnly(input, blocked)
   }
   return effortOnly(input, undefined)
+}
+
+/**
+ * Story 0046: the version of the recommended tier to use. A native model of that tier is kept, so AUTO
+ * never swaps 5.5 and 5.6 on its own; otherwise the newest enabled version, skipping one latched
+ * unavailable when another is enabled. With none enabled the 5.5 name is returned and the caller blocks it.
+ */
+export function resolveTierVersion(
+  model: AnthropicModelID,
+  input: { nativeModel?: unknown; enabledTargets: ReadonlySet<string>; unavailableTargets: ReadonlySet<string> },
+): AnthropicModelID {
+  const { tier } = ANTHROPIC_MODEL_CATALOG[model]
+  if (isCatalogModel(input.nativeModel) && ANTHROPIC_MODEL_CATALOG[input.nativeModel].tier === tier) return input.nativeModel
+  const enabled = ANTHROPIC_TIER_VERSIONS[tier].filter((version) => input.enabledTargets.has(version))
+  return enabled.find((version) => !input.unavailableTargets.has(version)) ?? enabled[0] ?? model
 }
 
 function modelSwitchBlock(input: ProfileDecisionInput, model: AnthropicModelID): ModelSwitchBlock | undefined {
@@ -211,6 +256,7 @@ export function decideRaisedProfile(
   const base = decideAnthropicProfile({ ...input, recommendation: deterministic })
   const native = input.nativeModel
   if (!isCatalogModel(native)) return { decision: raised, withheld: false }
-  const rank = (decision: AnthropicProfileDecision) => MODEL_ORDER.indexOf(decision.kind === "profile" ? decision.model : native)
+  const rank = (decision: AnthropicProfileDecision) => 
+    TIER_ORDER.indexOf(ANTHROPIC_MODEL_CATALOG[decision.kind === "profile" ? decision.model : native].tier)
   return rank(raised) < rank(base) ? { decision: base, withheld: true } : { decision: raised, withheld: false }
 }

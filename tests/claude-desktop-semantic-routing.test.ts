@@ -121,8 +121,11 @@ test("I1: only the candidate's demand counts; its risks, scope, task type and un
 
 test("I2: a raise never gives a lower model, nor a lower effort on the same model, whatever is reachable", () => {
   const EFFORTS = ["low", "medium", "high", "xhigh", "max"]
+  const TIERS = ["haiku", "sonnet", "opus"]
+  const CATALOG = Object.keys(ANTHROPIC_MODEL_CATALOG)
+  const tierOf = (model: string) => ANTHROPIC_MODEL_CATALOG[model as keyof typeof ANTHROPIC_MODEL_CATALOG].tier
   const effective = (decision: AnthropicProfileDecision, native: string, effort: string) => ({
-    model: MODELS.indexOf(decision.kind === "profile" ? decision.model : native),
+    model: TIERS.indexOf(tierOf(decision.kind === "profile" ? decision.model : native)),
     effort: EFFORTS.indexOf(decision.kind === "preserve" ? effort : decision.effort),
   })
   const seed = assessTask({ request: { text: MODERATE } })
@@ -134,9 +137,9 @@ test("I2: a raise never gives a lower model, nor a lower effort on the same mode
         for (const [level, confidence] of [["SIMPLE", "MEDIUM"], ["EXPERT", "HIGH"]] as const)
           for (const from of DEMANDS)
             for (const to of DEMANDS)
-              for (const native of MODELS)
+              for (const native of CATALOG)
                 for (const effort of EFFORTS)
-                  for (let mask = 0; mask < 8; mask += 1) {
+                  for (let mask = 0; mask < 2 ** CATALOG.length; mask += 1) {
                     const base = { ...seed, taskType, scope, risks, level, confidence, reasoningDemand: from } as TaskAssessment
                     const raised = raiseDemand(base, to)
                     const deterministic = recommendAnthropicProfile(base)
@@ -145,7 +148,7 @@ test("I2: a raise never gives a lower model, nor a lower effort on the same mode
                     const input = {
                       nativeModel: native,
                       nativeEffort: effort,
-                      enabledTargets: new Set(MODELS.filter((_, index) => (mask & (1 << index)) !== 0)),
+                      enabledTargets: new Set(CATALOG.filter((_, index) => (mask & (1 << index)) !== 0)),
                       unavailableTargets: new Set<string>(),
                       contextEstimate: 1_000,
                       contextLimit: 100_000,
@@ -161,7 +164,7 @@ test("I2: a raise never gives a lower model, nor a lower effort on the same mode
                     if (result.withheld) withheld += 1
                   }
   assert.ok(checked > 0 && withheld > 0, "the unreachable-target case is exercised")
-  assert.deepEqual(Object.keys(ANTHROPIC_MODEL_CATALOG), MODELS)
+  assert.equal(CATALOG.length, 5)
 })
 
 test("I2: when Opus 5.5 is not enabled, a raise to it keeps the reachable deterministic profile and says so", async () => {

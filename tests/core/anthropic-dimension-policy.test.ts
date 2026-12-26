@@ -24,7 +24,7 @@ const DEMANDS: readonly ReasoningDemand[] = ["minimal", "low", "moderate", "high
 const SCOPES: readonly TaskScope[] = ["single", "multistep", "multicomponent"]
 const RISK_SETS: readonly (readonly TaskRisk[])[] = [[], ["security"], ["data_loss"], ["correctness"], ["concurrency", "distributed"]]
 const TASK_TYPES = ["greeting", "fact", "transform", "explain", "implement", "debug", "design", "audit", "compare", "verify"] as const
-const MODEL_RANK: Record<AnthropicModelID, number> = { "claude-haiku-5-5": 0, "claude-sonnet-5-5": 1, "claude-opus-5-5": 2 }
+const MODEL_RANK: Record<AnthropicModelID, number> = { "claude-haiku-5-5": 0, "claude-sonnet-5-5": 1, "claude-sonnet-5-6": 1, "claude-opus-5-5": 2, "claude-opus-5-6": 2 }
 const EFFORT_RANK = { low: 0, medium: 1, high: 2, xhigh: 3 } as const
 
 type Dimensions = {

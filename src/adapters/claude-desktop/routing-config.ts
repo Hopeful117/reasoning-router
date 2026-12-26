@@ -5,7 +5,9 @@ import type { RoutingConfig } from "./turn-correlation.ts"
 export const TARGET_OPTION_FIELDS: Readonly<Record<AnthropicModelID, string>> = {
   "claude-haiku-5-5": "enableHaiku55",
   "claude-sonnet-5-5": "enableSonnet55",
+  "claude-sonnet-5-6": "enableSonnet56",
   "claude-opus-5-5": "enableOpus55",
+  "claude-opus-5-6": "enableOpus56",
 }
 export const CONTEXT_LIMIT_FIELD = "modelSwitchContextLimit"
 /** Story 0035 O-5: SHADOW observation is off unless the owner enables it. */

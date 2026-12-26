@@ -186,3 +186,25 @@ test("native max and unknown effort at a later step stop overriding for the rest
     assert.equal(correlator.complete({ turnId: "t1", agentId: undefined, reason: "answer" })?.lastStep, reason)
   }
 })
+
+test("Story 0046: the displayed recommendation names the version the decision uses", async () => {
+  const SONNET_56 = "claude-sonnet-5-6"
+  const OPUS_56 = "claude-opus-5-6"
+  const config: RoutingConfig = { enabledTargets: new Set(["claude-sonnet-5-5", SONNET_56]), contextLimit: 100_000 }
+  const correlator = warmed(config)
+  assert.equal((await turn(correlator, COMPLEX, "t1"))?.recommendedModel, SONNET_56)
+  assert.deepEqual(step(correlator, "t1", { model: OPUS_56 }), { kind: "override", model: SONNET_56, effort: "high" })
+  const routed = correlator.complete({ turnId: "t1", agentId: undefined, reason: "error" })
+  assert.equal(routed?.recommendedModel, SONNET_56)
+  assert.equal(routed?.nativeModel, OPUS_56)
+  assert.deepEqual(routed?.session?.unavailableTargets, [SONNET_56], "only the failed version is latched")
+
+  assert.equal((await turn(correlator, COMPLEX, "t2"))?.recommendedModel, "claude-sonnet-5-5")
+  assert.deepEqual(step(correlator, "t2", { model: OPUS_56 }), { kind: "override", model: "claude-sonnet-5-5", effort: "high" })
+  correlator.complete({ turnId: "t2", agentId: undefined, reason: "answer" })
+
+  const native = warmed({ enabledTargets: new Set([SONNET_56]), contextLimit: 100_000 })
+  assert.equal((await turn(native, COMPLEX, "t3"))?.recommendedModel, SONNET_56)
+  assert.deepEqual(step(native, "t3", { model: "claude-sonnet-5-5" }), { kind: "override", effort: "high" })
+  assert.equal(native.complete({ turnId: "t3", agentId: undefined, reason: "answer" })?.recommendedModel, "claude-sonnet-5-5", "a native Sonnet 5.5 is kept")
+})

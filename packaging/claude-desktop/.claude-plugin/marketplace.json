@@ -8,7 +8,7 @@
     {
       "name": "reasoning-router",
       "source": "./reasoning-router",
-      "description": "Reasoning Router for the Claude Desktop Code tab: MANUAL (default), post-submission ADVISOR, and opt-in AUTO model and effort routing for owner-enabled Claude 5.5 targets."
+      "description": "Reasoning Router for the Claude Desktop Code tab: MANUAL (default), post-submission ADVISOR, and opt-in AUTO model and effort routing for owner-enabled Claude 5.5 and 5.6 targets."
     }
   ]
 }
