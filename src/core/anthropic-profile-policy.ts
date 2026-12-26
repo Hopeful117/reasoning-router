@@ -256,7 +256,7 @@ export function decideRaisedProfile(
   const base = decideAnthropicProfile({ ...input, recommendation: deterministic })
   const native = input.nativeModel
   if (!isCatalogModel(native)) return { decision: raised, withheld: false }
-  const rank = (decision: AnthropicProfileDecision) => 
+  const rank = (decision: AnthropicProfileDecision) =>
     TIER_ORDER.indexOf(ANTHROPIC_MODEL_CATALOG[decision.kind === "profile" ? decision.model : native].tier)
   return rank(raised) < rank(base) ? { decision: base, withheld: true } : { decision: raised, withheld: false }
 }
