@@ -1,6 +1,6 @@
 # Story 0044 — Bounded hybrid routing: demand only
 
-**Status:** INCREMENT 1 IMPLEMENTED (2026-12-26), off by default, demand only (§10); not merged, released or activated. The owner chose to open the narrow path of Story 0043 §18.4. On 2026-12-26 the owner approved the **offline part of Increment 0** (§8). The authorized campaign of 22 Haiku calls ran once the same day: **the stop rule is met, continue** (§9). The owner then authorized **Increment 1, demand only**. Increment 2 (live qualification) is **not authorized**. §1 to §9 record the state before the implementation.
+**Status:** INCREMENT 1 IMPLEMENTED (2026-12-26), off by default, demand only (§10); merged (PR #90, merge `a4146e9`). One live check ran as expected (§11). Not released or activated. The owner chose to open the narrow path of Story 0043 §18.4. On 2026-12-26 the owner approved the **offline part of Increment 0** (§8). The authorized campaign of 22 Haiku calls ran once the same day: **the stop rule is met, continue** (§9). The owner then authorized **Increment 1, demand only**. Increment 2 ran once as a headless live check; Claude Desktop itself is not checked. §1 to §9 record the state before the implementation.
 **Base:** `main` at `4e62880`, plus Story 0043 §18.
 **Scope:** Let a validated Haiku candidate raise the **reasoning demand** used for Anthropic routing, on turns the activation policy already selects. Its scope, risks and task type never reach routing.
 
@@ -148,4 +148,23 @@ Risk admission and the F5 gap (6 of 9 required risks not delivered in Stage B), 
 
 **Not shown.** No live call was made with this code. The delay felt in Claude Desktop, the frequency of raises in real use, and any gain in answer quality are unknown. The plugin version is unchanged, because this is not a release.
 
-**Next (Increment 2, not authorized).** A few real turns in Claude Desktop, then the owner's decision on a release.
+**Next.** Increment 2: see §11.
+
+## 11. Increment 2, live check (2026-12-26)
+
+**Execution.** Run once by the owner with `scripts/claude-desktop/live-routing-check.sh`: 4 real requests and 3 Haiku calls in one headless Claude Code 2.1.358 session, native Opus 5.5 `medium`, all three targets enabled, no tools. It used the merged build, loaded from a temporary folder. Source: the report pasted by the owner.
+
+| Request | Candidate | Requested profile | Answered by | First response event |
+|---|---|---|---|---|
+| Greeting | No call (`skipped_policy`) | Effort `low` on native Opus (context still unknown) | Opus 5.5 | 1.67 s |
+| Initials of a full name (E1b) | Lower demand, ignored | Sonnet `medium` | Sonnet 5.5 | 1.14 s |
+| Fair rate limiter (H8) | `moderate` to `high` | Sonnet `high`, raised from `medium` | Sonnet 5.5 | 1.38 s |
+| Meeting scheduler (H5) | `moderate` to `high` | Sonnet `high`, raised from `medium` | Sonnet 5.5 | 1.54 s |
+
+- **The four results are the expected ones.** No error, timeout or invalid candidate.
+- **Isolation held.** For H8 and H5, Haiku also proposed risks (`correctness`, and `distributed` for H5), and for H5 a wider scope. Neither reached the profile.
+- **Wait.** The first event came in 1.1 to 1.5 s on the turns with a Haiku call, Haiku included, and in 1.7 s on the greeting without one. The greeting is the first request of the session, so this is not a controlled comparison.
+- **Haiku usage.** 4,145 input and 247 output tokens over 3 calls. The input grows with the conversation: 363, 831, then 2,951.
+- **Account.** The live session had every inherited `ANTHROPIC_*` and `CLAUDE*` variable removed, except the dedicated configuration folder, whose sign-in had to be `claude.ai`. The warning about `ANTHROPIC_API_KEY` in the output appears before the live part: it comes from the rehearsal, which sets a dummy key for the local fake API.
+
+**Limits.** Three routed turns, chosen from cases already measured. The answering model is reported by the provider, but the effort is only the one requested. The Claude Desktop window, the wait felt there, the frequency of raises in real use and any gain in answer quality remain unknown.
