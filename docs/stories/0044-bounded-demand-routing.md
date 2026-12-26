@@ -1,6 +1,6 @@
 # Story 0044 — Bounded hybrid routing: demand and scope only (Gate 1)
 
-**Status:** GATE 1 PROPOSAL (2026-12-26). The owner chose to open the narrow path of Story 0043 §18.4. On 2026-12-26 the owner approved the **offline part of Increment 0** (§8). They then authorized **one** campaign of at most 22 Haiku calls, not run yet. Increments 1 and 2 are **not authorized**. No production code, install, release or activation.
+**Status:** GATE 1 PROPOSAL (2026-12-26). The owner chose to open the narrow path of Story 0043 §18.4. On 2026-12-26 the owner approved the **offline part of Increment 0** (§8). The authorized campaign of 22 Haiku calls ran once the same day: **the stop rule is met, continue** (§9). Increments 1 and 2 are **not authorized**. No production code, install, release or activation.
 **Base:** `main` at `4e62880`, plus Story 0043 §18.
 **Scope:** Let a validated Haiku candidate raise the **reasoning demand** and **scope** used for Anthropic routing, on turns the activation policy already selects. Semantic risks never reach routing.
 
@@ -66,8 +66,8 @@ Risk admission and the F5 gap (6 of 9 required risks not delivered in Stage B), 
 ## 7. Owner decisions before Gate 2
 
 - **D1.** Start with Increment 0. **Decided by the owner, 2026-12-26.**
-- **D2.** Accept the stop rule of §5, or set another one.
-- **D3.** Raise demand and scope (as chosen), or demand only (simpler, almost the same effect).
+- **D2.** Stop rule of §5: stated to the owner before the campaign, met by its result (§9).
+- **D3.** Raise demand and scope (as chosen), or demand only (simpler). **Demand only is now recommended**: scope changed no profile in any of the 47 scored cases (§9).
 
 ## 8. Increment 0, offline part (2026-12-26)
 
@@ -107,3 +107,23 @@ Risk admission and the F5 gap (6 of 9 required risks not delivered in Stage B), 
 | E10b | Développe un petit composant qui affiche la date du jour. | `low`, `moderate` | uncertain | Not routable |
 
 **Next step, authorized by the owner on 2026-12-26 for one campaign.** 22 Haiku calls, one per routable case, with the Story 0043 harness (same limits, a dedicated sign-in, a separate ledger). The harness was run on these cases against the local fake: 22 requests, none on relaunch. `scripts/semantic-evaluation/demand-routing.ts` then reports the corrected cases, the needless profile changes and the raises above the allowed range. The stop rule of §5 applies: at least 5 corrected cases and no needless change.
+
+## 9. Increment 0, live part (2026-12-26)
+
+**Execution.** 22 calls, 22 valid candidates, no stop. 7,283 input and 1,682 output tokens. Median 0.83 s and maximum 1.79 s per call, process startup included. Source: the aggregate report pasted by the owner.
+
+| Measure (demand and scope only, no risks) | Result | 95% Wilson interval | Stop rule |
+|---|---|---|---|
+| Underestimated cases corrected | **7 of 12** (H1, H4, H5, H6, H8, H9, H13) | 32–81% | At least 5: met |
+| Needless profile changes | **0 of 10** | 0–28% | None: met |
+| Raised above the allowed demand | 0 of 22 | | |
+
+- **Profile changes.** Five go from Sonnet `medium` to Sonnet `high` (H4, H5, H6, H8, H9). Two reach Opus `high`: H1 from Sonnet `medium`, H13 from Sonnet `high`.
+- **Not corrected.** H2, H3 and H10 stay `moderate`; H12 and H14 stay `high`. They keep today's profile, so nothing gets worse.
+- **Every change comes from demand.** For `implement` and `debug`, scope cannot change a profile (§1), and H13 changes because of `very_high`.
+
+**E9b shows why risks are left out.** `hypotheticalRouting` reports an unnecessary escalation for E9b ("Debug the typo that makes the login button label show the wrong word."). That block replays the older overlay, which also applies admitted risks. With risks removed, E9b keeps its profile, so the escalation comes only from a risk that the gate admits for `debug`. This path does not make that error.
+
+**Verdict: continue to Increment 1**, off by default, subject to the owner's authorization.
+
+**Limits.** The harder cases were written to look for this gap, and the labels are not reviewed by the owner. The result shows that Haiku separates these two groups, not how often the gap occurs in real use, nor that a higher profile gives better answers. In Stage B, on requests not written for this purpose, this path changed no profile.
