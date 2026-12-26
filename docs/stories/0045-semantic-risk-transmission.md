@@ -49,6 +49,22 @@ RA1 has no risk label and is not scored. E1 and N3 stay blocked under every rule
 
 **This table is not evidence that the rules generalise.** They were written to fix these cases, so a good score here is expected.
 
+### 3.1 Exact replay (2026-12-26)
+
+The owner ran `rules --live` on the recorded candidates, with no model call. Every bound above holds, and the "possible" entries are now settled:
+
+- **A + B + C, with or without the demand guard: 7 of 9 delivered, no false alert.** The only extra risks are `distributed` and `concurrency` on N1.
+- "Everything" gives false alerts on M1, M2, M3, I1 and B6. `correctness` on every `implement` gives them on M1, M2, I1 and B6.
+
+What the answers add:
+
+- **The guard is right to leave rule C alone.** Haiku gives E3 and E1 a `low` demand together with a correct `security` risk.
+- **The ambiguity check works on M3**, where it stops a false `concurrency`, but it would also block E1: Haiku calls E1 ambiguous. Calling the model on E1 would therefore not be enough. N3 is not called ambiguous, so F6 is its only obstacle.
+- **D2 has a second possible signal.** Haiku answers `debug` where the classifier says `implement`; on M1 and I1 it does not. Rule B could require it. This is one case, seen after the fact: observe it in the campaign, do not adopt it now.
+- **Story 0044.** Haiku answers `high` for A1 and A2, which is already the deterministic demand. The demand-and-scope path would have changed no profile in the 25 cases.
+
+This confirms the rules on the cases they were written for. It does not reduce the overfitting of §5.
+
 ## 4. Other cases
 
 **Synthetic set: 40 cases, EN and FR** ([file](../../data/semantic-evaluation/story0045/risk-transmission-cases-v1.json), SHA-256 `e9e48619cb029ce90d860940c114618b165cfaa3b927be8c028a683473bb5f0f`). Requests, labels and candidates were frozen before the rules were run on them. The candidates are invented and pessimistic: each names the required risks **plus** one or two false ones. The set shows what a rule lets through if Haiku is wrong, not how often Haiku is wrong.
@@ -81,11 +97,13 @@ RA1 has no risk label and is not scored. E1 and N3 stay blocked under every rule
 
 Keep **A + B + C with the demand guard** as the single candidate to test. Do not put it in the core yet.
 
-1. **Exact replay, offline, no call.** The owner runs `rules --live` on the recorded candidates before their deletion on 2027-01-02. It replaces the bounds of §3 with exact results and says whether the guard and rule C hold on real answers.
-2. **One small campaign**, separately authorized: about 40 new cases, half of them benign requests that invite a false alert (repairs of appearance, file moves, vague clean-ups). It can share its calls with Increment 0 of Story 0044.
+1. **Exact replay, offline: done** (§3.1).
+2. **One small campaign**, separately authorized: at most 40 Haiku calls, one for each request of §4. Their labels were frozen before any answer from Haiku, and 25 of them are benign. It is distinct from the campaign of Story 0044.
 3. **Only then** a Gate 2 that changes admission in SHADOW, with routing unchanged.
 
-**Proposed stop rule for step 2:** continue only with no false alert on a benign case and at least 80% of required risks delivered. Otherwise keep the current table and close the Story.
+**Proposed stop rule for step 2:** continue only with at least 10 of 15 required risks delivered and at most 1 false alert on the 25 benign cases. Otherwise keep the current table and close the Story.
+
+The first version of this section asked for 80% of required risks and no false alert. That was not a fair test: with a perfect candidate the rules deliver 11 of 15 (§4), so 80% was almost out of reach. The rule was changed before any answer from Haiku on these requests.
 
 ## 7. Invariants for any Gate 2
 
@@ -102,7 +120,7 @@ npm run evaluate:stage-b -- rules                                      # synthet
 npm run evaluate:stage-b -- rules --cases <cases-v2.json> --live       # recorded Stage B candidates; reads only
 ```
 
-The rules are in `scripts/semantic-evaluation/risk-rules.ts` and are not imported by the plugin. The enumeration of §3 used a temporary script that is not in the repository; the second command supersedes it.
+The rules are in `scripts/semantic-evaluation/risk-rules.ts` and are not imported by the plugin. The enumeration of §3 used a temporary script that is not in the repository; the second command gives the exact results of §3.1.
 
 ## 9. Out of scope
 
@@ -111,5 +129,5 @@ E1 and N3: delivering them means calling the model on requests that seem to need
 ## 10. Owner decisions
 
 - **D1.** Accept A + B + C with the demand guard as the one candidate to test (recommended), a smaller set, or stop here.
-- **D2.** Authorize the campaign of §6 step 2, alone or combined with Story 0044. **Not requested until step 1 is read.**
+- **D2.** Authorize the campaign of §6 step 2, at most 40 calls. **Requested on 2026-12-26; owner decision pending.**
 - **D3.** Accept the stop rule of §6.
