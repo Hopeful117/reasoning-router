@@ -10,6 +10,8 @@ export const TARGET_OPTION_FIELDS: Readonly<Record<AnthropicModelID, string>> = 
 export const CONTEXT_LIMIT_FIELD = "modelSwitchContextLimit"
 /** Story 0035 O-5: SHADOW observation is off unless the owner enables it. */
 export const SEMANTIC_SHADOW_FIELD = "semanticShadow"
+/** Story 0044: a candidate's higher demand reaches routing only when the owner enables it. */
+export const SEMANTIC_ROUTING_FIELD = "semanticRouting"
 const MAX_CONTEXT_LIMIT = 1_000_000
 
 /** Story 0035: only an explicit `true` enables SHADOW; anything else is off. */
@@ -27,5 +29,5 @@ export function routingConfigFromOptions(options: unknown): RoutingConfig {
     typeof limit === "number" && Number.isInteger(limit) && limit >= 0 && limit <= MAX_CONTEXT_LIMIT
       ? limit
       : DEFAULT_MODEL_SWITCH_CONTEXT_LIMIT
-  return { enabledTargets, contextLimit }
+  return { enabledTargets, contextLimit, semanticRouting: values[SEMANTIC_ROUTING_FIELD] === true }
 }

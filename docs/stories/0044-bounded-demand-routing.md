@@ -1,8 +1,8 @@
-# Story 0044 — Bounded hybrid routing: demand and scope only (Gate 1)
+# Story 0044 — Bounded hybrid routing: demand only
 
-**Status:** GATE 1 PROPOSAL (2026-12-26). The owner chose to open the narrow path of Story 0043 §18.4. On 2026-12-26 the owner approved the **offline part of Increment 0** (§8). The authorized campaign of 22 Haiku calls ran once the same day: **the stop rule is met, continue** (§9). Increments 1 and 2 are **not authorized**. No production code, install, release or activation.
+**Status:** INCREMENT 1 IMPLEMENTED (2026-12-26), off by default, demand only (§10); not merged, released or activated. The owner chose to open the narrow path of Story 0043 §18.4. On 2026-12-26 the owner approved the **offline part of Increment 0** (§8). The authorized campaign of 22 Haiku calls ran once the same day: **the stop rule is met, continue** (§9). The owner then authorized **Increment 1, demand only**. Increment 2 (live qualification) is **not authorized**. §1 to §9 record the state before the implementation.
 **Base:** `main` at `4e62880`, plus Story 0043 §18.
-**Scope:** Let a validated Haiku candidate raise the **reasoning demand** and **scope** used for Anthropic routing, on turns the activation policy already selects. Semantic risks never reach routing.
+**Scope:** Let a validated Haiku candidate raise the **reasoning demand** used for Anthropic routing, on turns the activation policy already selects. Its scope, risks and task type never reach routing.
 
 ## 1. Verified facts (read or computed from code)
 
@@ -32,7 +32,7 @@
 
 1. A new option, `semanticRouting`, **off by default** and separate from `semanticShadow`. Only an explicit `true` enables it. It applies in AUTO; ADVISOR shows the result; MANUAL is unchanged.
 2. The candidate is used only when the deterministic result is `assessed`, the policy invokes the model, and the candidate is valid and on time.
-3. Only demand and scope are raised. Task type, risks, confidence, level, status and context dependency stay deterministic. Candidate risks are shown as codes, as today.
+3. Only demand is raised (D3). Task type, scope, risks, confidence, level, status and context dependency stay deterministic. Candidate risks are shown as codes, as today.
 4. The result goes through the existing `recommendAnthropicProfile` and every existing guard: enabled targets, context limit, native `max`, model change, per-turn pinning, subagent pass-through.
 5. Any other outcome (timeout, late, invalid, error, breaker, limit, policy skip) gives exactly today's deterministic profile.
 6. The status line says when a turn's profile was raised by the candidate, with the values before and after.
@@ -42,7 +42,7 @@
 ## 4. Invariants
 
 - I1. No candidate risk reaches a profile. A test must show that changing only the candidate's risks never changes the profile.
-- I2. The profile is never below the deterministic one, in model or effort.
+- I2. The requested model is never less capable than without the raise, and on the same model the effort is never lower.
 - I3. With the option off, routing is byte-identical to today.
 - I4. An uncertain deterministic result still abstains.
 - I5. No second call, no retry, no new data stored. The prompt, model, effort and limits of Story 0035 are unchanged.
@@ -67,7 +67,7 @@ Risk admission and the F5 gap (6 of 9 required risks not delivered in Stage B), 
 
 - **D1.** Start with Increment 0. **Decided by the owner, 2026-12-26.**
 - **D2.** Stop rule of §5: stated to the owner before the campaign, met by its result (§9).
-- **D3.** Raise demand and scope (as chosen), or demand only (simpler). **Demand only is now recommended**: scope changed no profile in any of the 47 scored cases (§9).
+- **D3.** Raise demand and scope (as chosen), or demand only (simpler). **Decided by the owner, 2026-12-26: demand only.** Scope changed no profile in any of the 47 scored cases (§9).
 
 ## 8. Increment 0, offline part (2026-12-26)
 
@@ -127,3 +127,25 @@ Risk admission and the F5 gap (6 of 9 required risks not delivered in Stage B), 
 **Verdict: continue to Increment 1**, off by default, subject to the owner's authorization.
 
 **Limits.** The harder cases were written to look for this gap, and the labels are not reviewed by the owner. The result shows that Haiku separates these two groups, not how often the gap occurs in real use, nor that a higher profile gives better answers. In Stage B, on requests not written for this purpose, this path changed no profile.
+
+## 10. Increment 1, implementation record (2026-12-26)
+
+**Behaviour.** §3 as written, with demand only. `raiseDemand` (core) returns the assessment with a higher demand and nothing else changed. The semantic runner returns the candidate's demand code, and the turn correlator uses it only when `semanticRouting` is exactly `true`. `semanticRouting` and `semanticShadow` share the same single call per turn; if both are on, routing applies.
+
+**A case found by the I2 test.** A raise can lead to a *less* capable model when only one of the two recommended models is reachable:
+
+| Session | Without the raise | With a naive raise |
+|---|---|---|
+| Haiku, Opus target not enabled | Moves to Sonnet | Opus is blocked, so the turn stays on Haiku |
+| Opus, Haiku target not enabled | Stays on Opus, lower effort | Moves down to Sonnet |
+
+`decideRaisedProfile` then keeps the decision made without the raise, and the status says the raise was not used.
+
+**Evidence, all offline.**
+
+- `npm test`: 456 of 456. I1 to I4 and every failure outcome have a test in `tests/claude-desktop-semantic-routing.test.ts`. I2 is checked on every combination of demand, native model, effort and enabled targets. Removing the option guard, the raising-only rule or the I2 guard, or letting a risk through, each makes a test fail.
+- `npm run qualify:claude`: passed on Claude Code 2.1.358 (reference 2.1.335) against the local fake API, 44 scenarios, 7 of them new. With the option on, one request moves from Sonnet 5.5 `medium` to `high`, although the fake candidate also proposes a security risk that would have led to Opus. The rest of the request is identical. A lower demand, an invalid answer, an HTTP error, a missed deadline, ADVISOR and MANUAL give the same primary requests as with the option off.
+
+**Not shown.** No live call was made with this code. The delay felt in Claude Desktop, the frequency of raises in real use, and any gain in answer quality are unknown. The plugin version is unchanged, because this is not a release.
+
+**Next (Increment 2, not authorized).** A few real turns in Claude Desktop, then the owner's decision on a release.

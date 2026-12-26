@@ -4,8 +4,10 @@ import { isAnthropicEffort, type AnthropicTargetEffort } from "../../core/anthro
 import {
   DEFAULT_MODEL_SWITCH_CONTEXT_LIMIT,
   decideAnthropicProfile,
+  decideRaisedProfile,
   recommendAnthropicProfile,
   type AnthropicModelID,
+  type AnthropicProfile,
   type AnthropicProfileDecision,
   type AnthropicProfileRecommendation,
   type ModelSwitchBlock,
@@ -13,6 +15,7 @@ import {
 } from "../../core/anthropic-profile-policy.ts"
 import type { ReasoningMode } from "../../core/mode-policy.ts"
 import type { ContextMessage, ReasoningLevel } from "../../core/classification.ts"
+import { raiseDemand } from "../../core/semantic-assessment.ts"
 import type { SemanticTurnSummary } from "./semantic-shadow.ts"
 import type { ReasoningDemand } from "../../core/task-assessment.ts"
 import {
@@ -122,13 +125,25 @@ export type TurnSummary = {
   conversation?: "provided" | "partial" | "unavailable"
   /** How the admission was matched: while `prompt.submit` was pending, or after it queued. */
   correlation?: "in-flight" | "queued"
-  /** Story 0035 SHADOW: a finite outcome and dimension-level comparison; never applied to routing. */
+  /** Story 0035: a finite outcome and dimension-level comparison. Only `demandRaise` below can affect routing. */
   semantic?: SemanticTurnSummary
+  /** Story 0044: present when `semanticRouting` applied the candidate's higher demand to this turn. */
+  demandRaise?: DemandRaise
   session?: SessionCounters
+}
+
+/** Story 0044: the deterministic values a raise replaced. The raised ones are the turn's own recommendation. */
+export type DemandRaise = {
+  fromDemand: ReasoningDemand
+  fromProfile: AnthropicProfile
+  /** The raise would have led to a less capable model on this turn, so the deterministic decision was used. */
+  withheld?: true
 }
 
 type TurnRecord = TurnSummary & {
   turnId: string
+  /** Story 0044: the recommendation without the candidate, kept only for a raised turn. */
+  deterministic?: Extract<AnthropicProfileRecommendation, { kind: "recommend" }>
   recommendation?: Extract<AnthropicProfileRecommendation, { kind: "recommend" }>
   pinned?: AnthropicProfileDecision
   stepModel?: unknown
@@ -174,6 +189,8 @@ export type StepDecision =
 export type RoutingConfig = {
   enabledTargets: ReadonlySet<string>
   contextLimit: number
+  /** Story 0044: absent or false keeps the candidate out of routing. */
+  semanticRouting?: boolean
 }
 
 export const DEFAULT_ROUTING_CONFIG: RoutingConfig = {
@@ -272,7 +289,7 @@ export class TurnCorrelator {
     now: number
     /** Story 0017: read only for an eligible, correlated, text-only turn, right before assessment. */
     readConversation?: () => Promise<ConversationLayers>
-    /** Story 0035: awaited after the deterministic assessment and before the primary decision is pinned. Its result is observation only. */
+    /** Story 0035: awaited after the deterministic assessment and before the primary decision is pinned. Only a higher demand may reach routing, and only with `semanticRouting` (Story 0044). */
     shadow?: ((input: { text: string; messages: readonly ContextMessage[] | undefined; assessment: TaskAssessment }) => Promise<SemanticTurnSummary>) | undefined
   }): Promise<TurnSummary | undefined> {
     if (input.agentId !== undefined || typeof input.turnId !== "string") return undefined
@@ -355,7 +372,18 @@ export class TurnCorrelator {
       const messages = conversation?.availability === "provided" || conversation?.availability === "partial" ? conversation.value : undefined
       record.semantic = await input.shadow({ text: input.text, messages, assessment })
     }
-    const recommendation = recommendAnthropicProfile(assessment)
+    const deterministic = recommendAnthropicProfile(assessment)
+    const candidateDemand = this.config.semanticRouting === true ? record.semantic?.candidateDemand : undefined
+    const routed = candidateDemand === undefined ? assessment : raiseDemand(assessment, candidateDemand)
+    let recommendation = deterministic
+    if (routed !== assessment && deterministic.kind === "recommend") {
+      const raised = recommendAnthropicProfile(routed)
+      if (raised.kind === "recommend") {
+        recommendation = raised
+        record.deterministic = deterministic
+        record.demandRaise = { fromDemand: deterministic.reasoningDemand, fromProfile: deterministic.profile }
+      }
+    }
     if (recommendation.kind === "abstain") {
       record.abstention = recommendation.reason
       return summarize(record)
@@ -617,7 +645,7 @@ export class TurnCorrelator {
     if (typeof input.model === "string") record.nativeModel = input.model.slice(0, MAX_MODEL_ID_LENGTH)
     if (isAnthropicEffort(input.effort)) record.nativeEffort = input.effort
     if (this.contextEstimate !== undefined) record.contextEstimateAtDecision = this.contextEstimate
-    const decision = decideAnthropicProfile({
+    const decisionInput = {
       recommendation,
       nativeModel: input.model,
       nativeEffort: input.effort,
@@ -626,7 +654,15 @@ export class TurnCorrelator {
       contextEstimate: this.contextEstimate,
       contextLimit: this.config.contextLimit,
       serverToolSeen: this.serverToolSeen,
-    })
+    }
+    let decision: AnthropicProfileDecision
+    if (record.deterministic === undefined || record.demandRaise === undefined) {
+      decision = decideAnthropicProfile(decisionInput)
+    } else {
+      const raised = decideRaisedProfile(decisionInput, record.deterministic)
+      decision = raised.decision
+      if (raised.withheld) record.demandRaise = { ...record.demandRaise, withheld: true }
+    }
     if (decision.kind === "profile") {
       record.decision = "PROFILE"
       record.requestedModel = decision.model
@@ -709,6 +745,6 @@ function completionOf(ended: TurnSummary["ended"]): CompletionStatus {
 }
 
 function summarize(record: TurnRecord): TurnSummary {
-  const { turnId: _turnId, recommendation: _recommendation, pinned: _pinned, stepModel: _stepModel, stopped: _stopped, ...summary } = record
+  const { turnId: _turnId, recommendation: _recommendation, deterministic: _deterministic, pinned: _pinned, stepModel: _stepModel, stopped: _stopped, ...summary } = record
   return { ...summary }
 }

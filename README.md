@@ -67,7 +67,7 @@ Start a new Code tab session and run `/reasoning-router status`.
 
 ## Privacy and safety
 
-The initial design is local and deterministic: no additional classification service, no raw prompt persistence, no provider switching, model switching only through Claude Desktop AUTO to targets the user enabled, and no changes to permissions, tools, or engineering governance. One opt-in exception exists: the Claude Desktop plugin option `semanticShadow` (from 0.7.0, off by default) sends the current request and the bounded conversation to `claude-haiku-5-5` for a comparison that never changes routing. If classification, capability detection, or routing fails, preserve the original request.
+The initial design is local and deterministic: no additional classification service, no raw prompt persistence, no provider switching, model switching only through Claude Desktop AUTO to targets the user enabled, and no changes to permissions, tools, or engineering governance. Opt-in exceptions exist: the Claude Desktop plugin option `semanticShadow` (from 0.7.0, off by default) sends the current request and the bounded conversation to `claude-haiku-5-5` for a comparison that never changes routing. The unreleased option `semanticRouting` (also off by default) makes the same call, and its answer may only raise the reasoning demand used for routing. If classification, capability detection, or routing fails, preserve the original request.
 
 The project distinguishes the effort it requests from options serialized into a provider request and behavior accepted by the provider. A successful hook call alone is not evidence of effective provider-side routing.
 

@@ -54,7 +54,7 @@ test("Story 0041: the status line names the policy skips with finite codes and n
   const shadow = new SemanticShadow()
   const { call } = recordingComplete()
   await shadow.run(turn("greet", "Hello!"), call)
-  const line = describeSemanticState(true, shadow)
+  const line = describeSemanticState("shadow", shadow)
   assert.ok(line.includes("Policy skips (no call made): SKIP_GREETING_OR_ACK 1."))
   assert.ok(!line.includes("Hello"), "no request text")
   const turnLine = describeSemanticTurn({ outcome: "skipped_policy", policyReason: "SKIP_GREETING_OR_ACK" })

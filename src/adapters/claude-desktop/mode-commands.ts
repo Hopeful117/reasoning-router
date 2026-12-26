@@ -2,7 +2,7 @@ import { ANTHROPIC_MODEL_CATALOG, isCatalogModel, type ModelSwitchBlock } from "
 import { parseModeArgument, type ReasoningMode } from "../../core/mode-policy.ts"
 import type { ClassCell, SessionStats } from "../../core/routing-observation.ts"
 import { OTHER_MODEL, UNREPORTED_MODEL, cacheReadRatio } from "../../core/routing-observation.ts"
-import type { RoutingConfig, SessionCounters, TurnSummary } from "./turn-correlation.ts"
+import type { DemandRaise, RoutingConfig, SessionCounters, TurnSummary } from "./turn-correlation.ts"
 
 export const COMMAND_NAME = "reasoning-router"
 export const COMMAND_DESCRIPTION = "Reasoning Router mode: manual, advisor, auto, status, probe, or panel"
@@ -89,6 +89,7 @@ export function statusText(
   if (summary !== null) {
     lines.push(`Latest turn: ${describeSummary(summary, observation !== undefined)}.`)
     lines.push(`Latest turn observation: ${describeObservation(summary)}.`)
+    if (summary.demandRaise !== undefined) lines.push(`Latest turn: ${describeRaise(summary, summary.demandRaise)}.`)
     // Story 0017 D8: availability only; context content is never shown.
     if (summary.conversation !== undefined) lines.push(`Latest turn conversation context: ${summary.conversation}.`)
     if (summary.session !== undefined) lines.push(`Session: ${describeSession(summary.session)}.`)
@@ -237,6 +238,7 @@ export function overviewLines(summary: TurnSummary, observing = false): string[]
     `Assessment: ${summary.level} · ${summary.confidence ?? "?"} confidence${demand}`,
     `Native: ${modelLabel(summary.nativeModel)} / ${summary.nativeEffort ?? "unknown effort"}`,
     `Recommended: ${modelLabel(summary.recommendedModel)} / ${summary.recommendedEffort}`,
+    ...(summary.demandRaise === undefined ? [] : [capitalized(describeRaise(summary, summary.demandRaise))]),
     requestedLine(summary),
     summary.modeAtStart === "advisor"
       ? `Would apply in AUTO: ${decisionText(summary) ?? "pending"}`
@@ -246,6 +248,20 @@ export function overviewLines(summary: TurnSummary, observing = false): string[]
   if (summary.lastStep !== undefined && summary.decision !== "PRESERVE") lines.push(`Last step: ${STEP_TEXT[summary.lastStep]}`)
   if (observing) lines.push(describeObserved(summary))
   return lines
+}
+
+/** Story 0044: the values before and after a raise, and whether the raised profile was withheld. */
+function describeRaise(summary: TurnSummary, raise: DemandRaise): string {
+  const demand = `demand raised by Haiku 5.5: ${raise.fromDemand.replace("_", " ")} to ${summary.reasoningDemand?.replace("_", " ") ?? "?"}`
+  const from = `${modelLabel(raise.fromProfile.model)} / ${raise.fromProfile.effort}`
+  const to = `${modelLabel(summary.recommendedModel)} / ${summary.recommendedEffort}`
+  const profile = from === to ? `profile unchanged (${to})` : `profile ${from} to ${to}`
+  const withheld = raise.withheld === undefined ? "" : "; not used, because the targets available now would give a less capable model"
+  return `${demand}; ${profile}${withheld}`
+}
+
+function capitalized(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
 function requestedLine(summary: TurnSummary): string {

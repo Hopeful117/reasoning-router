@@ -196,3 +196,21 @@ function effortOnly(input: ProfileDecisionInput, blocked: ModelSwitchBlock | und
   // Unsupported model, unknown effort, and max were excluded above; only a match remains.
   return { kind: "preserve", reason: "ALREADY_MATCHING", ...withBlock }
 }
+
+/**
+ * Story 0044 I2: decides a turn whose demand was raised, never on a less capable model than without the raise.
+ * That can happen when only one of the two recommended models is reachable: a raise to Opus 5.5, not enabled,
+ * would leave a Haiku session on Haiku although Sonnet was reachable; a raise from Haiku, not enabled, to
+ * Sonnet would move an Opus session down. The deterministic decision is then used.
+ */
+export function decideRaisedProfile(
+  input: ProfileDecisionInput,
+  deterministic: ProfileDecisionInput["recommendation"],
+): { decision: AnthropicProfileDecision; withheld: boolean } {
+  const raised = decideAnthropicProfile(input)
+  const base = decideAnthropicProfile({ ...input, recommendation: deterministic })
+  const native = input.nativeModel
+  if (!isCatalogModel(native)) return { decision: raised, withheld: false }
+  const rank = (decision: AnthropicProfileDecision) => MODEL_ORDER.indexOf(decision.kind === "profile" ? decision.model : native)
+  return rank(raised) < rank(base) ? { decision: base, withheld: true } : { decision: raised, withheld: false }
+}

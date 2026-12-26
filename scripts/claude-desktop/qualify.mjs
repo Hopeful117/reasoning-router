@@ -535,10 +535,10 @@ const SHADOW_STEPS = [
   { send: "/reasoning-router status" },
 ]
 /** A scenario whose primary requests must match the SHADOW-off baseline for the same steps and API. */
-const sameAsBaseline = (name, { steps, api, baselineApi = api }, check) => ({
+const sameAsBaseline = (name, { steps, api, baselineApi = api, options = SHADOW_OPTIONS }, check) => ({
   name,
   baseline: { name: `${name} (SHADOW off)`, options: ALL_TARGETS, steps, ...(baselineApi === undefined ? {} : { api: baselineApi }) },
-  options: SHADOW_OPTIONS,
+  options,
   steps,
   ...(api === undefined ? {} : { api }),
   check: (out, ok, baseline) => {
@@ -651,6 +651,51 @@ const SEMANTIC_SLOW_MS_FOR_CHECK = 3500
 // Story 0035 SHADOW (Gate 2, fake API only): auxiliary requests carry the assessment prompt; primary
 // requests are compared on everything but session metadata and temporary paths.
 SCENARIOS.push(...SHADOW_SCENARIOS)
+
+/** Story 0044: the candidate may raise the reasoning demand, and nothing else, when `semanticRouting` is on. */
+const ROUTING_OPTIONS = { ...ALL_TARGETS, semanticRouting: true }
+const RAISED = "Implement a retry counter for the upload client."
+/** The first turn makes the context known; without the candidate the second is Sonnet 5.5 / medium. */
+const routingSteps = (marker, mode = "auto") => [
+  { send: `/reasoning-router ${mode}` },
+  { send: "Hello!" },
+  { send: `${marker} ${RAISED}` },
+  { send: "/reasoning-router status" },
+]
+/** Without the model and the effort, which Claude Code also writes in a per-message `output_config`. */
+const profileFree = (requests) => requests.map((text) =>
+  JSON.stringify(JSON.parse(text), (key, value) => (key === "model" || key === "output_config" ? undefined : value)))
+SCENARIOS.push(
+  {
+    name: "Story 0044 routing on: a higher demand raises the effort; the candidate's security risk does not reach Opus",
+    baseline: { name: "Story 0044 (routing off)", options: ALL_TARGETS, steps: routingSteps("SEM_OK") },
+    options: ROUTING_OPTIONS,
+    steps: routingSteps("SEM_OK"),
+    check: (out, ok, baseline) => {
+      const before = primaryOf(baseline[2].requests)
+      const after = primaryOf(out[2].requests)
+      ok(before.length > 0 && before.every((r) => modelOf(r) === SONNET && effortOf(r) === "medium"), `without the option ${profiles(before)}`)
+      ok(after.length > 0 && after.every((r) => modelOf(r) === SONNET && effortOf(r) === "high"), `with the option ${profiles(after)}`)
+      ok(out.flatMap((step) => auxOf(step.requests)).length === 1, "one auxiliary request for the one selected turn")
+      ok(/demand raised by Haiku 5\.5: moderate to high; profile Sonnet 5\.5 \/ medium to Sonnet 5\.5 \/ high/.test(out[3].text), "status shows the values before and after")
+      ok(/Semantic routing: on\./.test(out[3].text), "status reports routing on")
+      const routed = (outputs) => JSON.stringify(profileFree(primarySerialized(outputs)[2]))
+      ok(routed(baseline) === routed(out), "the request differs only in model and effort")
+    },
+  },
+  ...[["SEM_LOWER", "a lower demand", /candidate 1/], ["SEM_MALFORMED", "an invalid answer", /invalid 1/], ["SEM_ERROR", "an HTTP error", /api_error 1/], ["SEM_SLOW", "a missed deadline", /timeout 1/]].map(([marker, label, outcome]) =>
+    sameAsBaseline(`Story 0044 routing on: ${label} keeps the deterministic profile`, { steps: routingSteps(marker), options: ROUTING_OPTIONS }, (out, ok) => {
+      ok(primaryOf(out[2].requests).every((r) => modelOf(r) === SONNET && effortOf(r) === "medium"), `routed turn ${profiles(primaryOf(out[2].requests))}`)
+      ok(outcome.test(out[3].text), `status records the outcome (${outcome.source})`)
+      ok(!/demand raised/.test(out[3].text), "status reports no raise")
+    })),
+  sameAsBaseline("Story 0044 routing on in ADVISOR: the raise is shown and never applied", { steps: routingSteps("SEM_OK", "advisor"), options: ROUTING_OPTIONS }, (out, ok) => {
+    ok(/demand raised by Haiku 5\.5: moderate to high/.test(out[3].text), "status shows the raise")
+  }),
+  sameAsBaseline("Story 0044 routing on in MANUAL: no auxiliary request", { steps: routingSteps("SEM_OK", "manual"), options: ROUTING_OPTIONS }, (out, ok) => {
+    ok(out.every((step) => auxOf(step.requests).length === 0), "zero auxiliary requests in MANUAL")
+  }),
+)
 
 /** `claude plugin validate` with an empty config. */
 function runValidate(claude) {

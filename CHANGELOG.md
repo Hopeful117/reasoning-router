@@ -4,6 +4,9 @@ Notable changes to Reasoning Router will be documented here. The Claude Desktop 
 
 ## Unreleased
 
+- [Story 0044](docs/stories/0044-bounded-demand-routing.md): new Claude Desktop plugin option `semanticRouting`, off by default and not released.
+  - In AUTO, a valid Haiku 5.5 assessment may raise the reasoning demand used to choose the model and effort. It never lowers it, and its scope, risks and task type are never applied. `/reasoning-router status` shows the values before and after.
+  - It uses the same single call, limits and 2-second deadline as `semanticShadow`. Any failure keeps today's routing. With the option off, routing is unchanged.
 - [Story 0022](docs/stories/0022-multidimensional-openai-routing.md): multidimensional OpenAI routing in the OpenCode adapter, an unreleased development capability.
   - OpenCode AUTO (effort only, exact Luna route, model preserved): effort follows reasoning demand; any engaged risk keeps at least `xhigh`; `max` stays reserved for the EXPERT projection. Breadth no longer raises effort.
   - OpenAI ADVISOR: the recommended model follows capability need (deliberation base, Sol 6.2 for engaged risk, Astra 6.2 for EXPERT) and effort follows demand on that model's scale, capped at `high`. New rationale text.

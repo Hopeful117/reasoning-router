@@ -177,6 +177,17 @@ export function overlayCandidate(deterministic: TaskAssessment, candidate: Seman
   return { ...deterministic, reasoningDemand: demand, scope, risks }
 }
 
+/**
+ * Story 0044: the only candidate dimension that may reach routing. Returns the assessment with a higher
+ * reasoning demand, or the same object when nothing is raised. Task type, scope, risks, confidence,
+ * level, status and context dependency always stay deterministic; an uncertain result is never raised.
+ */
+export function raiseDemand(deterministic: TaskAssessment, candidateDemand: ReasoningDemand): TaskAssessment {
+  if (deterministic.status !== "assessed" || deterministic.reasoningDemand === undefined) return deterministic
+  if (ORDER_DEMAND[candidateDemand] <= ORDER_DEMAND[deterministic.reasoningDemand]) return deterministic
+  return { ...deterministic, reasoningDemand: candidateDemand }
+}
+
 function direction(candidate: number, deterministic: number): Direction {
   if (candidate === deterministic) return "agree"
   return candidate > deterministic ? "raise" : "lower"

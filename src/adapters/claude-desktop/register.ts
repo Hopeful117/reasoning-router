@@ -18,7 +18,7 @@ import {
 import type { ModApi, On } from "./mod-types.ts"
 import { PANE_ID, PANE_TITLE, paneSection, renderPane, type PaneSection } from "./panel.ts"
 import { routingConfigFromOptions, semanticShadowFromOptions } from "./routing-config.ts"
-import { describeSemanticState, describeSemanticTurn, SemanticShadow } from "./semantic-shadow.ts"
+import { describeSemanticState, describeSemanticTurn, SemanticShadow, type SemanticUse } from "./semantic-shadow.ts"
 import { conversationFromSession, SESSION_MESSAGES_READ, TranscriptHistory } from "./session-context.ts"
 import { TurnCorrelator, type TurnSummary } from "./turn-correlation.ts"
 
@@ -105,8 +105,8 @@ export const register = (on: On, options?: unknown) => {
   const config = routingConfigFromOptions(options)
   const correlator = new TurnCorrelator(config)
   const history = new TranscriptHistory()
-  // Story 0035: SHADOW is off unless enabled; its state is volatile and session-scoped.
-  const shadowOn = semanticShadowFromOptions(options)
+  // Story 0035 and 0044: no auxiliary call unless one of the two options is on; both share one call per turn.
+  const semanticUse: SemanticUse = config.semanticRouting === true ? "routing" : semanticShadowFromOptions(options) ? "shadow" : "off"
   const semantic = new SemanticShadow()
 
   on("session.start", async ($, e, next) => {
@@ -170,9 +170,9 @@ export const register = (on: On, options?: unknown) => {
     if (action.kind === "status") {
       const latest = await readLatest($)
       const parts = [statusText(await readMode($), latest, await readProbe($), config, correlator.observation)]
-      const semanticTurn = describeSemanticTurn(latest?.semantic)
+      const semanticTurn = describeSemanticTurn(latest?.semantic, semanticUse)
       if (semanticTurn !== undefined) parts.push(semanticTurn)
-      parts.push(describeSemanticState(shadowOn, semantic))
+      parts.push(describeSemanticState(semanticUse, semantic))
       return { text: parts.join("\n"), isTextDisplayOnly: true }
     }
     if (action.kind === "help") return { text: HELP_TEXT, isTextDisplayOnly: true }
@@ -239,7 +239,7 @@ export const register = (on: On, options?: unknown) => {
         return conversationFromSession(rows, text, history.state(rows, turnsBefore))
       },
       // Story 0035: one bounded call, awaited before dispatch; any failure is a finite outcome, never a throw.
-      shadow: shadowOn
+      shadow: semanticUse !== "off"
         ? async (shadowInput) => {
             try {
               return await semantic.run(
